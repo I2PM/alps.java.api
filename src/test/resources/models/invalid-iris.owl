@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+    Test fixture: invalid IRIs as written by some PASS tools.
+    - the default namespace and the ontology IRI contain a space ("SID 18")
+    - element IRIs contain square brackets ("#[Test]_...")
+    - an entity definition contains a space
+    - ex:about is an ordinary property attribute holding a literal: it must NOT be changed
+-->
+<!DOCTYPE rdf:RDF [
+    <!ENTITY pass "http://www.i2pm.net/standard-pass-ont#" >
+    <!ENTITY sid "http://example.org/models/SID 18#" >
+]>
+<rdf:RDF xmlns="http://example.org/models/SID 18#"
+     xml:base="http://example.org/models/SID 18"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:owl="http://www.w3.org/2002/07/owl#"
+     xmlns:ex="http://example.org/other#"
+     xmlns:standard-pass-ont="http://www.i2pm.net/standard-pass-ont#">
+
+    <owl:Ontology rdf:about="http://example.org/models/SID 18"/>
+
+    <owl:NamedIndividual rdf:about="http://example.org/models/SID 18#[Test]_Model">
+        <rdf:type rdf:resource="&pass;PASSProcessModel"/>
+        <standard-pass-ont:hasModelComponentID>[Test]_Model</standard-pass-ont:hasModelComponentID>
+        <standard-pass-ont:contains rdf:resource="http://example.org/models/SID 18#[Test]_Subject"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="&sid;[Test]_Subject" ex:about="a literal with spaces [kept]">
+        <rdf:type rdf:resource="&pass;FullySpecifiedSubject"/>
+        <standard-pass-ont:hasModelComponentID>[Test]_Subject</standard-pass-ont:hasModelComponentID>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://example.org/models/valid#Untouched">
+        <rdf:type rdf:resource="&pass;MessageSpecification"/>
+        <standard-pass-ont:hasModelComponentID>Untouched</standard-pass-ont:hasModelComponentID>
+    </owl:NamedIndividual>
+</rdf:RDF>

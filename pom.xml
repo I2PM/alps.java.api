@@ -58,6 +58,13 @@
             </exclusions>
         </dependency>
 
+        <!-- Logging API only (already a Jena dependency); the application chooses the logging backend. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

@@ -20,14 +20,27 @@ import java.util.Optional;
  */
 public interface PassDocument {
 
-    /** Loads a document from a file; the format is taken from the file extension (see {@link RdfFormat#fromFileName}). */
+    /**
+     * Loads a document from a file with {@link LoadOptions#defaults()}: invalid IRIs are repaired and reported in
+     * {@link #loadIssues()}. The format is taken from the file extension (see {@link RdfFormat#fromFileName}).
+     */
     static PassDocument load(Path file) throws IOException {
-        return GraphDocument.load(file);
+        return GraphDocument.load(file, LoadOptions.defaults());
     }
 
-    /** Loads a document from a stream. {@code baseIri} resolves relative IRIs in the data. */
+    /** Loads a document from a file with the given options. */
+    static PassDocument load(Path file, LoadOptions options) throws IOException {
+        return GraphDocument.load(file, options);
+    }
+
+    /** Loads a document from a stream with {@link LoadOptions#defaults()}. {@code baseIri} resolves relative IRIs. */
     static PassDocument load(InputStream in, RdfFormat format, String baseIri) throws IOException {
-        return GraphDocument.load(in, format, baseIri);
+        return GraphDocument.load(in, format, baseIri, LoadOptions.defaults());
+    }
+
+    /** Loads a document from a stream with the given options. {@code baseIri} resolves relative IRIs. */
+    static PassDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options) throws IOException {
+        return GraphDocument.load(in, format, baseIri, options);
     }
 
     /** Creates an empty document whose new elements get IRIs under {@code baseIri}. */
@@ -37,6 +50,9 @@ public interface PassDocument {
 
     /** The IRI new elements are created under. */
     String baseIri();
+
+    /** What the library had to work around while loading (empty for created documents and clean files). */
+    List<LoadIssue> loadIssues();
 
     /** All process models in the document. */
     List<PassProcessModel> processModels();

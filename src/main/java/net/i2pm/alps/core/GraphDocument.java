@@ -1,5 +1,7 @@
 package net.i2pm.alps.core;
 
+import net.i2pm.alps.api.LoadIssue;
+import net.i2pm.alps.api.LoadOptions;
 import net.i2pm.alps.api.PassDocument;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
@@ -24,6 +26,8 @@ import org.apache.jena.vocabulary.OWL2;
 import org.apache.jena.vocabulary.RDF;
 import org.apache.jena.vocabulary.RDFS;
 import org.apache.jena.vocabulary.XSD;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -55,48 +59,86 @@ public final class GraphDocument implements PassDocument {
     private static final Reasoner RDFS_OVER_PASS =
             ReasonerRegistry.getRDFSSimpleReasoner().bindSchema(Ontologies.schema());
 
+    private static final Logger LOG = LoggerFactory.getLogger(GraphDocument.class);
+
+    /** How many invalid IRIs a strict-mode error message lists before abbreviating. */
+    private static final int MAX_LISTED_ISSUES = 20;
+
     private final Model raw;
     private final InfModel inferred;
     private final String baseIri;
     private final TypeRegistry registry;
+    private final List<LoadIssue> loadIssues;
     private final Map<Resource, GraphElement> views = new HashMap<>();
 
-    private GraphDocument(Model raw, String baseIri, TypeRegistry registry) {
+    private GraphDocument(Model raw, String baseIri, TypeRegistry registry, List<LoadIssue> loadIssues) {
         this.raw = raw;
         this.inferred = ModelFactory.createInfModel(RDFS_OVER_PASS, raw);
         this.baseIri = baseIri;
         this.registry = registry;
+        this.loadIssues = List.copyOf(loadIssues);
     }
 
     // ---------------------------------------------------------------- creating and loading
 
-    public static GraphDocument load(Path file) throws IOException {
-        return load(file, TypeRegistry.standard());
+    public static GraphDocument load(Path file, LoadOptions options) throws IOException {
+        return load(file, options, TypeRegistry.standard());
     }
 
-    public static GraphDocument load(Path file, TypeRegistry registry) throws IOException {
+    public static GraphDocument load(Path file, LoadOptions options, TypeRegistry registry) throws IOException {
         RdfFormat format = RdfFormat.fromFileName(file).orElseThrow(() ->
                 new IOException("Cannot tell the RDF format from the file name: " + file
                         + " (expected .owl, .rdf, .xml, .ttl or .nt)"));
         try (InputStream in = Files.newInputStream(file)) {
             // Path.toUri() percent-encodes spaces and other characters that are not allowed in IRIs.
-            return load(in, format, file.toAbsolutePath().toUri().toString(), registry);
+            return load(in, format, file.toAbsolutePath().toUri().toString(), options, registry, file.toString());
         }
     }
 
-    public static GraphDocument load(InputStream in, RdfFormat format, String baseIri) throws IOException {
-        return load(in, format, baseIri, TypeRegistry.standard());
+    public static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options)
+            throws IOException {
+        return load(in, format, baseIri, options, TypeRegistry.standard(), baseIri);
     }
 
-    public static GraphDocument load(InputStream in, RdfFormat format, String baseIri, TypeRegistry registry)
-            throws IOException {
+    public static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options,
+                                     TypeRegistry registry) throws IOException {
+        return load(in, format, baseIri, options, registry, baseIri);
+    }
+
+    private static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options,
+                                      TypeRegistry registry, String sourceName) throws IOException {
         Model model = ModelFactory.createDefaultModel();
+        List<LoadIssue> issues = List.of();
         try {
-            RDFParser.source(in).lang(lang(format)).base(baseIri).parse(model);
+            if (format == RdfFormat.RDF_XML) {
+                // The PASS tools write RDF/XML; that is where invalid IRIs occur, so check (and repair) them first.
+                boolean repair = options.iriHandling() == LoadOptions.IriHandling.REPAIR;
+                IriRepair.Result scan = IriRepair.scanRdfXml(IriRepair.decode(in.readAllBytes()), repair);
+                issues = scan.issues();
+                if (!repair && !issues.isEmpty()) {
+                    throw new IOException(strictModeMessage(sourceName, issues));
+                }
+                RDFParser.fromString(scan.text(), Lang.RDFXML).base(baseIri).parse(model);
+            } else {
+                RDFParser.source(in).lang(lang(format)).base(baseIri).parse(model);
+            }
         } catch (RiotException e) {
             throw new IOException("Not a readable " + format + " document: " + e.getMessage(), e);
         }
-        return new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry);
+        if (!issues.isEmpty()) {
+            issues.forEach(options.issueListener());
+            LOG.warn("Repaired {} invalid IRI(s) while loading {}; first: {}", issues.size(), sourceName,
+                    issues.get(0).message());
+        }
+        return new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, issues);
+    }
+
+    private static String strictModeMessage(String sourceName, List<LoadIssue> issues) {
+        StringBuilder sb = new StringBuilder("Invalid IRIs in " + sourceName + " (strict loading; use IriHandling.REPAIR"
+                + " to percent-encode them):");
+        issues.stream().limit(MAX_LISTED_ISSUES).forEach(i -> sb.append("\n  ").append(i.message()));
+        if (issues.size() > MAX_LISTED_ISSUES) sb.append("\n  ... and ").append(issues.size() - MAX_LISTED_ISSUES).append(" more");
+        return sb.toString();
     }
 
     public static GraphDocument create(String baseIri) {
@@ -115,7 +157,7 @@ public final class GraphDocument implements PassDocument {
         Resource ontology = model.createResource(stripHash(baseIri), OWL2.Ontology);
         ontology.addProperty(OWL2.imports, model.createResource(Ontologies.STANDARD_PASS_IRI));
         ontology.addProperty(OWL2.imports, model.createResource(Ontologies.ALPS_IRI));
-        return new GraphDocument(model, stripHash(baseIri), registry);
+        return new GraphDocument(model, stripHash(baseIri), registry, List.of());
     }
 
     // ---------------------------------------------------------------- PassDocument
@@ -123,6 +165,11 @@ public final class GraphDocument implements PassDocument {
     @Override
     public String baseIri() {
         return baseIri;
+    }
+
+    @Override
+    public List<LoadIssue> loadIssues() {
+        return loadIssues;
     }
 
     @Override
