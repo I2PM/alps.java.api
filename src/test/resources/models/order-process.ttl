@@ -1,0 +1,168 @@
+# Test fixture for alps.java.api: a small two-subject order process.
+# Hand-written for the test suite. It deliberately covers cases found in real-world models:
+#   - a start subject (role type StartSubject on top of FullySpecifiedSubject)
+#   - states carrying several PASS types at once (DoState + InitialStateOfBehavior + EndState)
+#   - a send/receive pair with message exchange and message specification
+#   - two ALPS layers, the second extending the first
+#   - an element with a type the ontologies do not define (must survive a load/save round trip)
+#   - a model-local OWL class refining a Standard PASS payload class
+
+@prefix :     <http://example.org/alps-test/order-process#> .
+@prefix pass: <http://www.i2pm.net/standard-pass-ont#> .
+@prefix alps: <http://www.imi.kit.edu/abstract-pass-ont#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<http://example.org/alps-test/order-process>
+    a owl:Ontology ;
+    owl:imports <http://www.i2pm.net/standard-pass-ont> , <http://www.imi.kit.edu/abstract-pass-ont> .
+
+# ---------------------------------------------------------------- process model
+
+:OrderProcess
+    a owl:NamedIndividual , pass:PASSProcessModel ;
+    pass:hasModelComponentID "OrderProcess" ;
+    pass:hasModelComponentLabel "Order process"@en , "Bestellprozess"@de ;
+    pass:hasStartSubject :Customer ;
+    pass:contains :BaseLayer , :GuardLayer .
+
+# ---------------------------------------------------------------- base layer
+
+:BaseLayer
+    a owl:NamedIndividual , alps:ModelLayer ;
+    pass:hasModelComponentID "BaseLayer" ;
+    pass:hasModelComponentLabel "Base layer"@en ;
+    pass:hasPriorityNumber "1"^^xsd:positiveInteger ;
+    pass:contains :Customer , :Shop , :OrderExchange , :OrderMessage ,
+                  :SBD_Customer , :SBD_Shop .
+
+:Customer
+    a owl:NamedIndividual , pass:FullySpecifiedSubject , pass:StartSubject ;
+    pass:hasModelComponentID "Customer" ;
+    pass:hasModelComponentLabel "Customer"@en ;
+    pass:hasMaximumSubjectInstanceRestriction "1"^^xsd:nonNegativeInteger ;
+    pass:containsBehavior :SBD_Customer ;
+    pass:containsBaseBehavior :SBD_Customer ;
+    pass:hasOutgoingMessageExchange :OrderExchange .
+
+:Shop
+    a owl:NamedIndividual , pass:FullySpecifiedSubject ;
+    pass:hasModelComponentID "Shop" ;
+    pass:hasModelComponentLabel "Shop"@en ;
+    pass:containsBehavior :SBD_Shop ;
+    pass:containsBaseBehavior :SBD_Shop ;
+    pass:hasIncomingMessageExchange :OrderExchange .
+
+:OrderMessage
+    a owl:NamedIndividual , pass:MessageSpecification ;
+    pass:hasModelComponentID "OrderMessage" ;
+    pass:hasModelComponentLabel "Order"@en ;
+    pass:containsPayloadDescription :OrderPayload .
+
+:OrderExchange
+    a owl:NamedIndividual , pass:MessageExchange ;
+    pass:hasModelComponentID "OrderExchange" ;
+    pass:hasSender :Customer ;
+    pass:hasReceiver :Shop ;
+    pass:hasMessageType :OrderMessage .
+
+# Model-local payload class refining a Standard PASS class (like the DPP model's payload definitions)
+:OrderPayloadDefinition
+    a owl:Class ;
+    rdfs:subClassOf pass:PayloadDataObjectDefinition .
+
+:OrderPayload
+    a owl:NamedIndividual , :OrderPayloadDefinition ;
+    pass:hasModelComponentID "OrderPayload" .
+
+# ---------------------------------------------------------------- customer behavior
+
+:SBD_Customer
+    a owl:NamedIndividual , pass:SubjectBehavior ;
+    pass:hasModelComponentID "SBD_Customer" ;
+    pass:belongsTo :Customer ;
+    pass:hasPriorityNumber "1"^^xsd:positiveInteger ;
+    pass:hasInitialState :C_SendOrder ;
+    pass:contains :C_SendOrder , :C_Done , :C_T1 , :C_T1_Condition .
+
+:C_SendOrder
+    a owl:NamedIndividual , pass:SendState , pass:InitialStateOfBehavior ;
+    pass:hasModelComponentID "C_SendOrder" ;
+    pass:hasModelComponentLabel "Send order"@en ;
+    pass:hasOutgoingTransition :C_T1 .
+
+:C_Done
+    a owl:NamedIndividual , pass:DoState , pass:EndState ;
+    pass:hasModelComponentID "C_Done" ;
+    pass:hasModelComponentLabel "Done"@en ;
+    pass:hasIncomingTransition :C_T1 .
+
+:C_T1
+    a owl:NamedIndividual , pass:SendTransition ;
+    pass:hasModelComponentID "C_T1" ;
+    pass:hasSourceState :C_SendOrder ;
+    pass:hasTargetState :C_Done ;
+    pass:hasTransitionCondition :C_T1_Condition .
+
+:C_T1_Condition
+    a owl:NamedIndividual , pass:SendTransitionCondition ;
+    pass:hasModelComponentID "C_T1_Condition" ;
+    pass:requiresMessageSentTo :Shop ;
+    pass:requiresSendingOfMessage :OrderMessage .
+
+# ---------------------------------------------------------------- shop behavior
+
+:SBD_Shop
+    a owl:NamedIndividual , pass:SubjectBehavior ;
+    pass:hasModelComponentID "SBD_Shop" ;
+    pass:belongsTo :Shop ;
+    pass:hasInitialState :S_Receive ;
+    pass:contains :S_Receive , :S_Handle , :S_T1 , :S_T1_Condition .
+
+:S_Receive
+    a owl:NamedIndividual , pass:ReceiveState , pass:InitialStateOfBehavior ;
+    pass:hasModelComponentID "S_Receive" ;
+    pass:hasModelComponentLabel "Receive order"@en ;
+    pass:hasOutgoingTransition :S_T1 .
+
+# One state that is DoState, initial and end at the same time (seen in real models)
+:S_Handle
+    a owl:NamedIndividual , pass:DoState , pass:EndState ;
+    pass:hasModelComponentID "S_Handle" ;
+    pass:hasModelComponentLabel "Handle order"@en ;
+    pass:hasIncomingTransition :S_T1 .
+
+:S_T1
+    a owl:NamedIndividual , pass:ReceiveTransition ;
+    pass:hasModelComponentID "S_T1" ;
+    pass:hasSourceState :S_Receive ;
+    pass:hasTargetState :S_Handle ;
+    pass:hasTransitionCondition :S_T1_Condition .
+
+:S_T1_Condition
+    a owl:NamedIndividual , pass:ReceiveTransitionCondition ;
+    pass:hasModelComponentID "S_T1_Condition" ;
+    pass:requiresMessageSentFrom :Customer ;
+    pass:requiresReceptionOfMessage :OrderMessage .
+
+# ---------------------------------------------------------------- guard layer (ALPS)
+
+:GuardLayer
+    a owl:NamedIndividual , alps:ModelLayer ;
+    pass:hasModelComponentID "GuardLayer" ;
+    pass:hasModelComponentLabel "Guard layer"@en ;
+    pass:hasPriorityNumber "2"^^xsd:positiveInteger ;
+    alps:extends :BaseLayer ;
+    pass:contains :Shop_Guard , :Shop_Audit .
+
+:Shop_Guard
+    a owl:NamedIndividual , alps:GuardExtension ;
+    pass:hasModelComponentID "Shop_Guard" ;
+    alps:extends :Shop .
+
+# A type no ontology defines (e.g. written by another tool or an LLM): must be preserved as is
+:Shop_Audit
+    a owl:NamedIndividual , <http://example.org/other-tool#AuditNote> ;
+    pass:hasModelComponentID "Shop_Audit" ;
+    rdfs:comment "Produced by another tool; the library must keep it untouched." .

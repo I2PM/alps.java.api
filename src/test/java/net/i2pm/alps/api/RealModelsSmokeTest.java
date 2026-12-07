@@ -1,0 +1,47 @@
+package net.i2pm.alps.api;
+
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Optional: loads every model file under a folder of real-world models that is not part of the repository.
+ * <p>
+ * Enable with {@code mvn test -Dalps.realModels="C:\path\to\models"}. Each file must load, contain at least
+ * one process model, and every element must get a view without errors.
+ */
+class RealModelsSmokeTest {
+
+    @TestFactory
+    Stream<DynamicTest> realModelsLoad() throws IOException {
+        String dir = System.getProperty("alps.realModels");
+        assumeTrue(dir != null && !dir.isBlank(), "set -Dalps.realModels=<folder> to run");
+        List<Path> files;
+        try (Stream<Path> walk = Files.walk(Path.of(dir))) {
+            files = walk.filter(p -> RdfFormat.fromFileName(p).isPresent() && Files.isRegularFile(p)).sorted().toList();
+        }
+        return files.stream().map(file -> DynamicTest.dynamicTest(file.getFileName().toString(), () -> {
+            PassDocument doc = PassDocument.load(file);
+            List<PassProcessModel> models = doc.processModels();
+            assertFalse(models.isEmpty(), "no PASSProcessModel in " + file);
+            int elements = doc.elements(PassElement.class).size();
+            for (PassProcessModel m : models) {
+                for (Subject s : m.subjects()) {
+                    for (SubjectBehavior b : s.behaviors()) {
+                        b.states().forEach(st -> { st.kind(); st.outgoingTransitions(); });
+                    }
+                }
+            }
+            System.out.printf("%-60s models=%d subjects=%d elements=%d%n", file.getFileName(), models.size(),
+                    models.stream().mapToInt(m -> m.subjects().size()).sum(), elements);
+        }));
+    }
+}

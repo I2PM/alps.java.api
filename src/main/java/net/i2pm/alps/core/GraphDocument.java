@@ -1,0 +1,282 @@
+package net.i2pm.alps.core;
+
+import net.i2pm.alps.api.PassDocument;
+import net.i2pm.alps.api.PassElement;
+import net.i2pm.alps.api.PassProcessModel;
+import net.i2pm.alps.api.RdfFormat;
+import net.i2pm.alps.vocab.Alps;
+import net.i2pm.alps.vocab.StandardPass;
+import org.apache.jena.rdf.model.InfModel;
+import org.apache.jena.rdf.model.Model;
+import org.apache.jena.rdf.model.ModelFactory;
+import org.apache.jena.rdf.model.RDFNode;
+import org.apache.jena.rdf.model.Resource;
+import org.apache.jena.rdf.model.Statement;
+import org.apache.jena.reasoner.Reasoner;
+import org.apache.jena.reasoner.ReasonerRegistry;
+import org.apache.jena.riot.Lang;
+import org.apache.jena.riot.RDFDataMgr;
+import org.apache.jena.riot.RDFFormat;
+import org.apache.jena.riot.RDFParser;
+import org.apache.jena.riot.RiotException;
+import org.apache.jena.sys.JenaSystem;
+import org.apache.jena.vocabulary.OWL2;
+import org.apache.jena.vocabulary.RDF;
+import org.apache.jena.vocabulary.RDFS;
+import org.apache.jena.vocabulary.XSD;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * A PASS document backed by an in-memory Jena graph.
+ * <p>
+ * {@link #rawModel()} holds exactly the statements of the document; {@link #model()} adds RDFS inferences over
+ * the bundled ontologies. Views read through {@code model()} and write through it into the raw data.
+ */
+public final class GraphDocument implements PassDocument {
+
+    // Jena must initialize itself before any of its classes is used in a static initializer;
+    // otherwise its datatype registry can end up half-initialized.
+    static {
+        JenaSystem.init();
+    }
+
+    private static final Reasoner RDFS_OVER_PASS =
+            ReasonerRegistry.getRDFSSimpleReasoner().bindSchema(Ontologies.schema());
+
+    private final Model raw;
+    private final InfModel inferred;
+    private final String baseIri;
+    private final TypeRegistry registry;
+    private final Map<Resource, GraphElement> views = new HashMap<>();
+
+    private GraphDocument(Model raw, String baseIri, TypeRegistry registry) {
+        this.raw = raw;
+        this.inferred = ModelFactory.createInfModel(RDFS_OVER_PASS, raw);
+        this.baseIri = baseIri;
+        this.registry = registry;
+    }
+
+    // ---------------------------------------------------------------- creating and loading
+
+    public static GraphDocument load(Path file) throws IOException {
+        return load(file, TypeRegistry.standard());
+    }
+
+    public static GraphDocument load(Path file, TypeRegistry registry) throws IOException {
+        RdfFormat format = RdfFormat.fromFileName(file).orElseThrow(() ->
+                new IOException("Cannot tell the RDF format from the file name: " + file
+                        + " (expected .owl, .rdf, .xml, .ttl or .nt)"));
+        try (InputStream in = Files.newInputStream(file)) {
+            // Path.toUri() percent-encodes spaces and other characters that are not allowed in IRIs.
+            return load(in, format, file.toAbsolutePath().toUri().toString(), registry);
+        }
+    }
+
+    public static GraphDocument load(InputStream in, RdfFormat format, String baseIri) throws IOException {
+        return load(in, format, baseIri, TypeRegistry.standard());
+    }
+
+    public static GraphDocument load(InputStream in, RdfFormat format, String baseIri, TypeRegistry registry)
+            throws IOException {
+        Model model = ModelFactory.createDefaultModel();
+        try {
+            RDFParser.source(in).lang(lang(format)).base(baseIri).parse(model);
+        } catch (RiotException e) {
+            throw new IOException("Not a readable " + format + " document: " + e.getMessage(), e);
+        }
+        return new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry);
+    }
+
+    public static GraphDocument create(String baseIri) {
+        return create(baseIri, TypeRegistry.standard());
+    }
+
+    public static GraphDocument create(String baseIri, TypeRegistry registry) {
+        Model model = ModelFactory.createDefaultModel();
+        String ns = namespaceOf(baseIri);
+        model.setNsPrefix("", ns);
+        model.setNsPrefix("pass", StandardPass.NS);
+        model.setNsPrefix("alps", Alps.NS);
+        model.setNsPrefix("owl", OWL2.NS);
+        model.setNsPrefix("rdfs", RDFS.uri);
+        model.setNsPrefix("xsd", XSD.NS);
+        Resource ontology = model.createResource(stripHash(baseIri), OWL2.Ontology);
+        ontology.addProperty(OWL2.imports, model.createResource(Ontologies.STANDARD_PASS_IRI));
+        ontology.addProperty(OWL2.imports, model.createResource(Ontologies.ALPS_IRI));
+        return new GraphDocument(model, stripHash(baseIri), registry);
+    }
+
+    // ---------------------------------------------------------------- PassDocument
+
+    @Override
+    public String baseIri() {
+        return baseIri;
+    }
+
+    @Override
+    public List<PassProcessModel> processModels() {
+        return elements(PassProcessModel.class);
+    }
+
+    @Override
+    public <T extends PassElement> List<T> elements(Class<T> kind) {
+        List<T> result = new ArrayList<>();
+        // Only elements described in this document, not individuals that live in the ontologies.
+        for (Resource r : inferred.listSubjectsWithProperty(RDF.type, StandardPass.PASSProcessModelElement).toList()) {
+            if (!raw.contains(r, null, (RDFNode) null)) continue;
+            GraphElement view = view(r);
+            if (kind.isInstance(view)) result.add(kind.cast(view));
+        }
+        return result;
+    }
+
+    @Override
+    public Optional<PassElement> element(String iri) {
+        Resource r = inferred.getResource(iri);
+        if (!inferred.contains(r, RDF.type, StandardPass.PASSProcessModelElement)) return Optional.empty();
+        return Optional.of(view(r));
+    }
+
+    @Override
+    public Optional<PassElement> elementById(String id) {
+        for (Statement s : raw.listStatements(null, StandardPass.hasModelComponentID, (RDFNode) null).toList()) {
+            if (s.getObject().isLiteral() && id.equals(s.getObject().asLiteral().getLexicalForm())) {
+                return Optional.of(view(s.getSubject()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public PassProcessModel createProcessModel(String id) {
+        return (PassProcessModel) createElement(id, StandardPass.PASSProcessModel);
+    }
+
+    @Override
+    public void save(Path file) throws IOException {
+        RdfFormat format = RdfFormat.fromFileName(file).orElseThrow(() ->
+                new IOException("Cannot tell the RDF format from the file name: " + file));
+        try (OutputStream out = Files.newOutputStream(file)) {
+            save(out, format);
+        }
+    }
+
+    @Override
+    public void save(OutputStream out, RdfFormat format) throws IOException {
+        try {
+            RDFDataMgr.write(out, raw, writeFormat(format));
+        } catch (RuntimeException e) {
+            throw new IOException("Could not write the document as " + format + ": " + e.getMessage(), e);
+        }
+    }
+
+    // ---------------------------------------------------------------- access for views and extensions
+
+    /** The document's own statements, without inferences. This is what {@link #save} writes. */
+    public Model rawModel() {
+        return raw;
+    }
+
+    /** The document's statements plus RDFS inferences over the bundled ontologies. Writes go to the raw data. */
+    public Model model() {
+        return inferred;
+    }
+
+    /** The registry used to choose views for this document's elements. */
+    public TypeRegistry registry() {
+        return registry;
+    }
+
+    /** The view for a resource. Views are cached, so the same resource always gives the same view object. */
+    public GraphElement view(Resource resource) {
+        Resource r = resource.inModel(inferred);
+        return views.computeIfAbsent(r, key -> registry.select(this, key)
+                .map(entry -> entry.factory().create(this, key))
+                .orElseGet(() -> new GraphElement(this, key)));
+    }
+
+    /** Forgets the cached view of a resource, e.g. after its types changed. */
+    public void invalidate(Resource resource) {
+        views.remove(resource.inModel(inferred));
+    }
+
+    /**
+     * Creates a new element with the given type and {@code hasModelComponentID}.
+     *
+     * @throws IllegalArgumentException if an element with the IRI derived from {@code id} already exists
+     */
+    public GraphElement createElement(String id, Resource type) {
+        Resource r = inferred.getResource(newIri(id));
+        if (raw.contains(r, null, (RDFNode) null)) {
+            throw new IllegalArgumentException("An element with IRI " + r.getURI() + " already exists");
+        }
+        r.addProperty(RDF.type, OWL2.NamedIndividual);
+        r.addProperty(RDF.type, type);
+        r.addProperty(StandardPass.hasModelComponentID, id);
+        invalidate(r);
+        return view(r);
+    }
+
+    boolean hasType(Resource element, Resource type) {
+        return inferred.contains(element, RDF.type, type);
+    }
+
+    boolean isSubClassOf(Resource sub, Resource sup) {
+        return inferred.contains(sub, RDFS.subClassOf, sup);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private String newIri(String id) {
+        StringBuilder local = new StringBuilder();
+        for (char c : id.toCharArray()) {
+            local.append(Character.isLetterOrDigit(c) || c == '_' || c == '-' || c == '.' ? c : '_');
+        }
+        return namespaceOf(baseIri) + local;
+    }
+
+    private static String namespaceOf(String base) {
+        return base.endsWith("#") || base.endsWith("/") ? base : base + "#";
+    }
+
+    private static String stripHash(String iri) {
+        return iri.endsWith("#") ? iri.substring(0, iri.length() - 1) : iri;
+    }
+
+    private static Optional<String> declaredOntologyIri(Model model) {
+        Set<String> iris = new LinkedHashSet<>();
+        model.listSubjectsWithProperty(RDF.type, OWL2.Ontology).forEachRemaining(r -> {
+            if (r.isURIResource()) iris.add(r.getURI());
+        });
+        return iris.stream().findFirst();
+    }
+
+    private static Lang lang(RdfFormat format) {
+        return switch (format) {
+            case RDF_XML -> Lang.RDFXML;
+            case TURTLE -> Lang.TURTLE;
+            case N_TRIPLES -> Lang.NTRIPLES;
+        };
+    }
+
+    private static RDFFormat writeFormat(RdfFormat format) {
+        return switch (format) {
+            // Plain RDF/XML (one rdf:Description per element) is what other PASS tools read most reliably.
+            case RDF_XML -> RDFFormat.RDFXML_PLAIN;
+            case TURTLE -> RDFFormat.TURTLE_PRETTY;
+            case N_TRIPLES -> RDFFormat.NTRIPLES;
+        };
+    }
+}
