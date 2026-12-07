@@ -1,0 +1,32 @@
+{
+  "@context": {
+    "pass": "http://www.i2pm.net/standard-pass-ont#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "sid": "http://example.org/models/SID 18#",
+    "label": { "@id": "http://www.i2pm.net/standard-pass-ont#hasModelComponentLabel", "@language": "en" }
+  },
+  "@graph": [
+    {
+      "@id": "http://example.org/models/SID 18",
+      "@type": "owl:Ontology"
+    },
+    {
+      "@id": "sid:[Test]_Model",
+      "@type": [ "owl:NamedIndividual", "pass:PASSProcessModel" ],
+      "pass:hasModelComponentID": "[Test]_Model",
+      "pass:contains": { "@id": "http://example.org/models/SID 18#[Test]_Subject" }
+    },
+    {
+      "@id": "http://example.org/models/SID 18#[Test]_Subject",
+      "@type": "pass:FullySpecifiedSubject",
+      "pass:hasModelComponentID": "[Test]_Subject",
+      "label": "Subject [x]",
+      "http://example.org/other#a property": { "@value": "a literal with spaces [kept]" }
+    },
+    {
+      "@id": "http://example.org/models/valid#Untouched",
+      "@type": "pass:MessageSpecification",
+      "pass:hasModelComponentID": "Untouched"
+    }
+  ]
+}

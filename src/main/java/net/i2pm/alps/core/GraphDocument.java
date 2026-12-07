@@ -29,6 +29,7 @@ import org.apache.jena.vocabulary.XSD;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -86,13 +87,13 @@ public final class GraphDocument implements PassDocument {
     }
 
     public static GraphDocument load(Path file, LoadOptions options, TypeRegistry registry) throws IOException {
-        RdfFormat format = RdfFormat.fromFileName(file).orElseThrow(() ->
-                new IOException("Cannot tell the RDF format from the file name: " + file
-                        + " (expected .owl, .rdf, .xml, .ttl or .nt)"));
-        try (InputStream in = Files.newInputStream(file)) {
-            // Path.toUri() percent-encodes spaces and other characters that are not allowed in IRIs.
-            return load(in, format, file.toAbsolutePath().toUri().toString(), options, registry, file.toString());
-        }
+        byte[] content = Files.readAllBytes(file);
+        RdfFormat format = RdfFormat.detect(file, content).orElseThrow(() ->
+                new IOException("Cannot tell the RDF format of " + file
+                        + " (expected RDF/XML or JSON-LD content, or a .ttl or .nt file)"));
+        // Path.toUri() percent-encodes spaces and other characters that are not allowed in IRIs.
+        return load(new ByteArrayInputStream(content), format, file.toAbsolutePath().toUri().toString(), options,
+                registry, file.toString());
     }
 
     public static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options)
@@ -110,15 +111,18 @@ public final class GraphDocument implements PassDocument {
         Model model = ModelFactory.createDefaultModel();
         List<LoadIssue> issues = List.of();
         try {
-            if (format == RdfFormat.RDF_XML) {
-                // The PASS tools write RDF/XML; that is where invalid IRIs occur, so check (and repair) them first.
+            if (format == RdfFormat.RDF_XML || format == RdfFormat.JSON_LD) {
+                // The formats PASS tools write; check (and repair) invalid IRIs before Jena sees them.
                 boolean repair = options.iriHandling() == LoadOptions.IriHandling.REPAIR;
-                IriRepair.Result scan = IriRepair.scanRdfXml(IriRepair.decode(in.readAllBytes()), repair);
+                String text = IriRepair.decode(in.readAllBytes());
+                IriRepair.Result scan = format == RdfFormat.RDF_XML
+                        ? IriRepair.scanRdfXml(text, repair)
+                        : JsonLdIriRepair.scan(text, repair);
                 issues = scan.issues();
                 if (!repair && !issues.isEmpty()) {
                     throw new IOException(strictModeMessage(sourceName, issues));
                 }
-                RDFParser.fromString(scan.text(), Lang.RDFXML).base(baseIri).parse(model);
+                RDFParser.fromString(scan.text(), lang(format)).base(baseIri).parse(model);
             } else {
                 RDFParser.source(in).lang(lang(format)).base(baseIri).parse(model);
             }
@@ -315,6 +319,7 @@ public final class GraphDocument implements PassDocument {
             case RDF_XML -> Lang.RDFXML;
             case TURTLE -> Lang.TURTLE;
             case N_TRIPLES -> Lang.NTRIPLES;
+            case JSON_LD -> Lang.JSONLD;
         };
     }
 
@@ -324,6 +329,7 @@ public final class GraphDocument implements PassDocument {
             case RDF_XML -> RDFFormat.RDFXML_PLAIN;
             case TURTLE -> RDFFormat.TURTLE_PRETTY;
             case N_TRIPLES -> RDFFormat.NTRIPLES;
+            case JSON_LD -> RDFFormat.JSONLD_PRETTY;
         };
     }
 }

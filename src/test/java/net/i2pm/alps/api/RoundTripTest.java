@@ -24,7 +24,7 @@ class RoundTripTest {
     void savingWritesExactlyTheLoadedStatements() throws IOException {
         Path source = LoadFixtureTest.fixtureCopy(tempDir);
         GraphDocument original = (GraphDocument) PassDocument.load(source);
-        for (String name : new String[] {"copy.owl", "copy.ttl", "copy.nt"}) {
+        for (String name : new String[] {"copy.owl", "copy.ttl", "copy.nt", "copy.jsonld"}) {
             Path target = tempDir.resolve(name);
             original.save(target);
             GraphDocument reloaded = (GraphDocument) PassDocument.load(target);

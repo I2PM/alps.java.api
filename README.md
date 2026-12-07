@@ -13,8 +13,9 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
 
 ## Features
 
-- Load PASS models from RDF/XML (`.owl`, `.rdf`, `.xml`), Turtle (`.ttl`) and N-Triples (`.nt`), and save them
-  in any of these formats.
+- Load PASS models from RDF/XML (`.owl`, `.rdf`, `.xml`), JSON-LD (`.jsonld`, `.json`), Turtle (`.ttl`) and
+  N-Triples (`.nt`), and save them in any of these formats. RDF/XML and JSON-LD are told apart by content, so an
+  `.owl` file that Protégé saved as JSON-LD loads too.
 - Plain Java interfaces for process models, ALPS layers, subjects, behaviors, states, transitions, message
   exchanges and message specifications. Applications never need to touch Jena.
 - Types are understood through the ontologies (RDFS inference), including subclasses defined inside a model
@@ -23,8 +24,8 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
   written back unchanged.
 - Tolerant loading: invalid IRIs written by some PASS tools (`...#[Test]_Model`, `.../SID 18`) are repaired
   and reported, or refused in strict mode.
-- Few dependencies: Jena 6 (core and file formats) and SLF4J. The Standard PASS 1.1.0 and ALPS 0.9.0 ontologies
-  are bundled, so no network access is needed.
+- Few dependencies: Jena 6 (core and file formats), plus SLF4J and Gson, which Jena uses anyway. The Standard
+  PASS 1.1.0 and ALPS 0.9.0 ontologies are bundled, so no network access is needed.
 
 ## Requirements
 
@@ -114,7 +115,9 @@ PassDocument.load(file, LoadOptions.defaults().onIssue(issue -> log.warn(issue.m
 PassDocument.load(file, LoadOptions.defaults().strict());
 ```
 
-The repair applies to RDF/XML, the format the PASS tools write.
+The repair applies to RDF/XML and JSON-LD, the formats the PASS tools write, with the same rules for both: the
+same invalid IRI gets the same repaired IRI in either format. Only IRIs are changed, never literal values. In
+JSON-LD, line numbers point to the first occurrence of the invalid IRI in the source.
 
 ## Design
 

@@ -32,37 +32,38 @@
         <jena.version>6.3.0</jena.version>
         <junit.version>6.1.3</junit.version>
         <slf4j.version>2.0.20</slf4j.version>
+        <gson.version>2.15.0</gson.version>
     </properties>
 
     <dependencies>
-        <!-- The only runtime dependency. jena-arq brings jena-core and the RDF/OWL file readers and writers. -->
+        <!-- The main dependency. jena-arq brings jena-core and the RDF/OWL file readers and writers
+             (RDF/XML, Turtle, N-Triples, JSON-LD). -->
         <dependency>
             <groupId>org.apache.jena</groupId>
             <artifactId>jena-arq</artifactId>
             <version>${jena.version}</version>
             <exclusions>
-                <!-- Only needed for RDF formats this library does not offer (RDF-Protobuf, JSON-LD).
+                <!-- Only needed for the binary RDF-Protobuf format, which this library does not offer (1.7 MB).
                      Do not exclude libthrift: Jena loads its Thrift classes at startup and fails without them. -->
                 <exclusion>
                     <groupId>com.google.protobuf</groupId>
                     <artifactId>protobuf-java</artifactId>
                 </exclusion>
-                <exclusion>
-                    <groupId>com.apicatalog</groupId>
-                    <artifactId>titanium-json-ld</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.glassfish</groupId>
-                    <artifactId>jakarta.json</artifactId>
-                </exclusion>
             </exclusions>
         </dependency>
 
-        <!-- Logging API only (already a Jena dependency); the application chooses the logging backend. -->
+        <!-- The following are already Jena dependencies; they are declared because the library uses them directly. -->
+        <!-- Logging API only; the application chooses the logging backend. -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>${slf4j.version}</version>
+        </dependency>
+        <!-- JSON parsing for repairing invalid IRIs in JSON-LD before Jena reads it. -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>${gson.version}</version>
         </dependency>
 
         <dependency>
