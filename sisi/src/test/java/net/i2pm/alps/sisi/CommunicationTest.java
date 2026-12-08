@@ -94,6 +94,36 @@ class CommunicationTest {
         assertEquals(1, cust.endStateChances().get("Done"), EPS);
     }
 
+    /**
+     * A subject that starts in a receive state which is also an end state (it waits for requests, and may stay):
+     * its waiting time until activation must become known. SiSi used to judge only the start's last child path,
+     * which here is the stay path, so the subject's time never became known.
+     */
+    @Test
+    void aReceivingStartStateThatIsAlsoAnEndStateGetsKnownTimes() {
+        State sendOrder = state(c, "SendOrder", State.Kind.SEND, Duration.ofHours(1));
+        State wait = state(c, "WaitForAnswer", State.Kind.RECEIVE, null);
+        State done = state(c, "Done", State.Kind.DO, null);
+        done.setEndState(true);
+        c.createTransition("OrderSent", sendOrder, wait).setMessage(shop, order);
+        c.createTransition("AnswerReceived", wait, done).setMessage(shop, answer);
+
+        State receive = state(s, "ReceiveOrder", State.Kind.RECEIVE, null);
+        receive.setEndState(true);  // the shop may stay waiting for the next order
+        State process = state(s, "Process", State.Kind.DO, Duration.ofHours(2));
+        State sendAnswer = state(s, "SendAnswer", State.Kind.SEND, null);
+        s.createTransition("OrderReceived", receive, process).setMessage(customer, order);
+        s.createTransition("Processed", process, sendAnswer);
+        s.createTransition("AnswerSent", sendAnswer, receive).setMessage(customer, answer);
+
+        SimulationResult result = SiSi.run(model);
+        SubjectResult sh = result.subject("Shop").orElseThrow();
+        assertTrue(sh.waitingUntilActivation().known(), result::report);
+        assertEquals(1, hours(sh.waitingUntilActivation().mean()), EPS, result::report);
+        assertTrue(sh.activeDuration().known(), result::report);
+        assertTrue(result.subject("Customer").orElseThrow().activeDuration().known(), result::report);
+    }
+
     @Test
     void theAnswersChancesComeFromTheShopsChoices() {
         MessageSpecification reject = layer.createMessageSpecification("Reject");

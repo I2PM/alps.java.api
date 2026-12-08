@@ -26,10 +26,12 @@ of the shapes on the page); as SiSi recalculates until all times are known, the 
 time never becomes known.
 
 A time stays "not fully known" when a waiting time cannot be traced to the sender's paths, for example when a
-subject never sends the message, or a sending subject has no path to an end. One case comes from SiSi itself and
-is kept as is: for a subject whose start state is a receive state that is also an end state, the waiting time
-until activation is judged by the start's last child path, which is the stay path, so it stays "not fully known"
-(see `determineWaitingUntilActivation`).
+subject never sends the message, or a sending subject has no path to an end.
+
+Fixed in both versions (December 2026): the waiting time until activation of a subject that starts by receiving
+was judged only by the start state's last child path. For a start state that is also an end state, that is the
+stay path without a sender, so the time never became known. Now it is known when it is known for every receive
+path of the start state (`activationKnownForAllReceivePaths`; in the VBA `SiSi_PathTree.tryTodeterminTreeDuration`).
 
 ## Use
 

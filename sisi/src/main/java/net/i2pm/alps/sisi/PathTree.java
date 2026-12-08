@@ -562,12 +562,10 @@ final class PathTree {
         boolean newSet = false;
         boolean first = true;
         double minMin = 0, maxMax = 0;
-        SubjectRun correspondence = null;
-        ResponseObject firstSend = null;
         for (PathTree c : children.values()) {
-            correspondence = c.inputReceiveCorrespondence;
+            SubjectRun correspondence = c.inputReceiveCorrespondence;
             if (correspondence == null) continue;
-            firstSend = correspondence.firstSendObject(run.name, c.responseContextMessage);
+            ResponseObject firstSend = correspondence.firstSendObject(run.name, c.responseContextMessage);
             if (!newSet) {
                 run.waitingUntilActivationPrevious = run.waitingUntilActivation;
                 run.waitingUntilActivation = Distribution.known();
@@ -611,12 +609,26 @@ final class PathTree {
         boolean changed = run.waitingUntilActivationPrevious == null
                 || run.waitingUntilActivation.mean != run.waitingUntilActivationPrevious.mean;
         if (changed) invalidateSubjectsActivatedByMe();
-        // as in SiSi: judged by the last of the start's receive paths
-        if (correspondence != null && firstSend != null) {
-            run.waitingUntilActivation.known = correspondence.waitingUntilActivation.known && firstSend.averageDuration.known;
-        } else {
-            run.waitingUntilActivation.known = false;
+        run.waitingUntilActivation.known = activationKnownForAllReceivePaths();
+    }
+
+    /**
+     * Whether the waiting time until activation is known: for every receive path of the start state, the sender
+     * and its first send are known. (SiSi used to judge only the last child path; for a start state that is also an
+     * end state that is the stay path without a sender, so the time never became known. Fixed in SiSi as well.)
+     */
+    private boolean activationKnownForAllReceivePaths() {
+        boolean found = false;
+        for (PathTree c : children.values()) {
+            if (!c.isReceivePath()) continue;
+            found = true;
+            SubjectRun correspondence = c.inputReceiveCorrespondence;
+            if (correspondence == null) return false;
+            ResponseObject firstSend = correspondence.firstSendObject(run.name, c.responseContextMessage);
+            if (firstSend == null) return false;
+            if (!(correspondence.waitingUntilActivation.known && firstSend.averageDuration.known)) return false;
         }
+        return found;
     }
 
     private double activationFactor(PathTree c) {
