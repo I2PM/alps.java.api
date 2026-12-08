@@ -38,12 +38,12 @@ public final class ProcessSnapshot {
     private final String id;
     private final List<SubjectSnapshot> subjects;
     private final List<SubjectSnapshot> startSubjects;
-    private final List<MessageSnapshot> messages;
+    private final List<MessageSpecificationSnapshot> messages;
     private final List<MessageExchangeSnapshot> messageExchanges;
     private final Map<String, ElementSnapshot> byIri;
 
     private ProcessSnapshot(String iri, String id, List<SubjectSnapshot> subjects, List<SubjectSnapshot> startSubjects,
-                            List<MessageSnapshot> messages, List<MessageExchangeSnapshot> messageExchanges,
+                            List<MessageSpecificationSnapshot> messages, List<MessageExchangeSnapshot> messageExchanges,
                             Map<String, ElementSnapshot> byIri) {
         this.iri = iri;
         this.id = id;
@@ -78,7 +78,7 @@ public final class ProcessSnapshot {
         return startSubjects;
     }
 
-    public List<MessageSnapshot> messages() {
+    public List<MessageSpecificationSnapshot> messageSpecifications() {
         return messages;
     }
 
@@ -102,7 +102,7 @@ public final class ProcessSnapshot {
     }
 
     /** The message specification with the given ID. */
-    public Optional<MessageSnapshot> message(String id) {
+    public Optional<MessageSpecificationSnapshot> messageSpecification(String id) {
         return messages.stream().filter(m -> m.id().map(id::equals).orElse(false)).findFirst();
     }
 
@@ -126,12 +126,12 @@ public final class ProcessSnapshot {
 
     private List<TransitionSnapshot> counterparts(TransitionSnapshot t,
                                                   java.util.function.Predicate<TransitionSnapshot> kind) {
-        Optional<SubjectSnapshot> self = t.behavior().flatMap(BehaviorSnapshot::subject);
-        if (t.partner().isEmpty() || t.message().isEmpty() || self.isEmpty()) return List.of();
+        Optional<SubjectSnapshot> self = t.behavior().flatMap(SubjectBehaviorSnapshot::subject);
+        if (t.partner().isEmpty() || t.messageType().isEmpty() || self.isEmpty()) return List.of();
         List<TransitionSnapshot> result = new ArrayList<>();
-        for (BehaviorSnapshot b : t.partner().get().behaviors()) {
+        for (SubjectBehaviorSnapshot b : t.partner().get().behaviors()) {
             for (TransitionSnapshot other : b.transitions()) {
-                if (kind.test(other) && other.message().equals(t.message())
+                if (kind.test(other) && other.messageType().equals(t.messageType())
                         && other.partner().map(p -> same(p, self.get())).orElse(true)) {
                     result.add(other);
                 }
@@ -158,10 +158,10 @@ public final class ProcessSnapshot {
         private final PassProcessModel model;
         private final Map<String, ElementSnapshot> byIri = new LinkedHashMap<>();
         private final Map<String, SubjectSnapshot> subjects = new HashMap<>();
-        private final Map<String, BehaviorSnapshot> behaviors = new HashMap<>();
+        private final Map<String, SubjectBehaviorSnapshot> behaviors = new HashMap<>();
         private final Map<String, StateSnapshot> states = new HashMap<>();
         private final Map<String, TransitionSnapshot> transitions = new HashMap<>();
-        private final Map<String, MessageSnapshot> messages = new HashMap<>();
+        private final Map<String, MessageSpecificationSnapshot> messages = new HashMap<>();
         private final Map<String, MessageExchangeSnapshot> exchanges = new HashMap<>();
 
         Builder(PassProcessModel model) {
@@ -169,18 +169,18 @@ public final class ProcessSnapshot {
         }
 
         ProcessSnapshot build() {
-            List<Subject> subjectViews = model.allElements(Subject.class);
-            List<SubjectBehavior> behaviorViews = model.allElements(SubjectBehavior.class);
-            List<State> stateViews = model.allElements(State.class);
-            List<Transition> transitionViews = model.allElements(Transition.class);
-            List<MessageSpecification> messageViews = model.allElements(MessageSpecification.class);
-            List<MessageExchange> exchangeViews = model.allElements(MessageExchange.class);
+            List<Subject> subjectViews = model.elements(Subject.class);
+            List<SubjectBehavior> behaviorViews = model.elements(SubjectBehavior.class);
+            List<State> stateViews = model.elements(State.class);
+            List<Transition> transitionViews = model.elements(Transition.class);
+            List<MessageSpecification> messageViews = model.elements(MessageSpecification.class);
+            List<MessageExchange> exchangeViews = model.elements(MessageExchange.class);
 
             copy(subjectViews, subjects, SubjectSnapshot::new);
-            copy(behaviorViews, behaviors, BehaviorSnapshot::new);
+            copy(behaviorViews, behaviors, SubjectBehaviorSnapshot::new);
             copy(stateViews, states, StateSnapshot::new);
             copy(transitionViews, transitions, TransitionSnapshot::new);
-            copy(messageViews, messages, MessageSnapshot::new);
+            copy(messageViews, messages, MessageSpecificationSnapshot::new);
             copy(exchangeViews, exchanges, MessageExchangeSnapshot::new);
 
             for (Subject s : subjectViews) {
@@ -193,7 +193,7 @@ public final class ProcessSnapshot {
                 snap.extendedSubject = one(s.extendedSubject(), subjects);
             }
             for (SubjectBehavior b : behaviorViews) {
-                BehaviorSnapshot snap = behaviors.get(b.iri());
+                SubjectBehaviorSnapshot snap = behaviors.get(b.iri());
                 snap.subject = one(b.subject(), subjects);
                 snap.states = all(b.states(), states);
                 snap.transitions = all(b.transitions(), transitions);

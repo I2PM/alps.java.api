@@ -195,7 +195,7 @@ class ValidationTest {
                 .validation(ValidationOptions.defaults().validateOnLoad().onReport(reports::add)));
         assertEquals(1, reports.size());
         assertTrue(rules(reports.get(0)).contains("state-unreachable"), reports.get(0)::toString);
-        assertTrue(loaded.validationOptions().onLoad(), "the document keeps the options");
+        assertTrue(loaded.validationOptions().validatesOnLoad(), "the document keeps the options");
     }
 
     @Test

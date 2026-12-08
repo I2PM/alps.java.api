@@ -1,7 +1,7 @@
 package net.i2pm.alps.core;
 
-import net.i2pm.alps.vocab.Alps;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.Alps;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.riot.Lang;
@@ -13,7 +13,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 
 /** The ontologies bundled with the library, loaded once and shared read-only by all documents. */
-public final class Ontologies {
+final class Ontologies {
 
     /** Bundled Standard PASS ontology file. */
     public static final String STANDARD_PASS_FILE = "standard_PASS_ont_v_1.1.0.owl";

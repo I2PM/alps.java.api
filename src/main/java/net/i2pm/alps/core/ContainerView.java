@@ -6,7 +6,7 @@ import net.i2pm.alps.api.MessageSpecification;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.Subject;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.rdf.model.Resource;
 
 import java.util.List;

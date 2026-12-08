@@ -1,7 +1,7 @@
 package net.i2pm.alps.sisi;
 
-import net.i2pm.alps.snapshot.BehaviorSnapshot;
-import net.i2pm.alps.snapshot.MessageSnapshot;
+import net.i2pm.alps.snapshot.SubjectBehaviorSnapshot;
+import net.i2pm.alps.snapshot.MessageSpecificationSnapshot;
 import net.i2pm.alps.snapshot.ProcessSnapshot;
 import net.i2pm.alps.snapshot.StateSnapshot;
 import net.i2pm.alps.snapshot.SubjectSnapshot;
@@ -105,12 +105,12 @@ final class Simulation {
     }
 
     SimulationResult run() {
-        for (MessageSnapshot m : model.messages()) readTransmissionTime(m);
+        for (MessageSpecificationSnapshot m : model.messageSpecifications()) readTransmissionTime(m);
         // create all runs first, so subjects can find the subjects extending them
         Map<SubjectSnapshot, SubjectRun> runs = new LinkedHashMap<>();
         for (SubjectSnapshot s : model.subjects()) {
             String name = SubjectRun.nameOf(s);
-            BehaviorSnapshot behavior = s.baseBehavior().orElse(s.behaviors().isEmpty() ? null : s.behaviors().get(0));
+            SubjectBehaviorSnapshot behavior = s.baseBehavior().orElse(s.behaviors().isEmpty() ? null : s.behaviors().get(0));
             boolean isInterface = SubjectRun.isInterfaceKind(s.kind());
             runs.put(s, new SubjectRun(name, s.iri(), s, isInterface ? null : behavior, isInterface, this));
         }
@@ -230,7 +230,7 @@ final class Simulation {
         errorReportRun = false;
     }
 
-    private void readTransmissionTime(MessageSnapshot m) {
+    private void readTransmissionTime(MessageSpecificationSnapshot m) {
         Distribution d = SimpleSimData.transmissionDuration(m, settings.sigmasForMinMax());
         String name = SubjectRun.nameOf(m);
         Distribution existing = transmissionTimes.get(name);
@@ -255,7 +255,7 @@ final class Simulation {
     /** Port of {@code addAndComputeSimpleSimVSMSummaryShape}, over all messages and simulated subjects. */
     private ValueStreamSummary valueStreamSummary(List<SubjectResult> results) {
         double mean = 0, min = 0, max = 0, convIn = 0, convEx = 0, infoIn = 0, infoEx = 0;
-        for (MessageSnapshot m : model.messages()) {
+        for (MessageSpecificationSnapshot m : model.messageSpecifications()) {
             Distribution d = SimpleSimData.transmissionDuration(m, settings.sigmasForMinMax());
             mean += d.mean;
             min += d.min;
@@ -324,7 +324,7 @@ final class Simulation {
     }
 
     /** The run of a macro behavior, set up once; {@code null} for a macro that (indirectly) calls itself. */
-    SubjectRun macro(BehaviorSnapshot macro, SubjectRun caller, StateSnapshot callingState) {
+    SubjectRun macro(SubjectBehaviorSnapshot macro, SubjectRun caller, StateSnapshot callingState) {
         MacroRun done = macros.get(macro.iri());
         if (done != null) return done;
         SubjectRun ofSubject = runsByBehavior.get(macro.iri());

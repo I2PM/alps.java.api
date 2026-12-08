@@ -14,7 +14,7 @@
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 @prefix pass: <http://www.i2pm.net/standard-pass-ont#> .
 @prefix alps: <http://www.imi.kit.edu/abstract-pass-ont#> .
-@prefix pv:   <urn:net.i2pm.alps:validation#> .
+@prefix pv:   <http://www.i2pm.net/alps-java-api/validation#> .
 
 # ------------------------------------------------------------------ all elements
 

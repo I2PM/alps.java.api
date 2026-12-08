@@ -12,7 +12,7 @@ import java.util.Set;
  * Elements are equal when their IRIs are.
  */
 public abstract sealed class ElementSnapshot
-        permits SubjectSnapshot, BehaviorSnapshot, StateSnapshot, TransitionSnapshot, MessageSnapshot,
+        permits SubjectSnapshot, SubjectBehaviorSnapshot, StateSnapshot, TransitionSnapshot, MessageSpecificationSnapshot,
                 MessageExchangeSnapshot {
 
     private final String iri;
@@ -41,10 +41,12 @@ public abstract sealed class ElementSnapshot
         return Optional.ofNullable(id);
     }
 
-    /** The label in no particular language: the one without a language tag, else English, else any. */
+    /** The label to show: English if present, else untagged, else any (the same rule as {@code PassElement.label()}). */
     public Optional<String> label() {
+        for (var e : labels.entrySet()) {
+            if (e.getKey().equals("en") || e.getKey().startsWith("en-")) return Optional.of(e.getValue());
+        }
         if (labels.containsKey("")) return Optional.of(labels.get(""));
-        if (labels.containsKey("en")) return Optional.of(labels.get("en"));
         return labels.values().stream().findFirst();
     }
 

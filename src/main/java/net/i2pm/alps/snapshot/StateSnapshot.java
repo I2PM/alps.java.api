@@ -5,17 +5,17 @@ import net.i2pm.alps.api.State;
 import java.util.List;
 import java.util.Optional;
 
-/** A state of a {@link BehaviorSnapshot}. */
+/** A state of a {@link SubjectBehaviorSnapshot}. */
 public final class StateSnapshot extends ElementSnapshot {
 
     private final State.Kind kind;
     private final boolean initial;
     private final boolean end;
     private final String functionSpecificationIri;
-    BehaviorSnapshot behavior;
+    SubjectBehaviorSnapshot behavior;
     List<TransitionSnapshot> outgoing = List.of();
     List<TransitionSnapshot> incoming = List.of();
-    BehaviorSnapshot macroBehavior;
+    SubjectBehaviorSnapshot macroBehavior;
     List<StateSnapshot> innerStates = List.of();
     StateSnapshot initialInnerState;
     StateSnapshot containingState;
@@ -52,7 +52,7 @@ public final class StateSnapshot extends ElementSnapshot {
         return kind == State.Kind.DO;
     }
 
-    public Optional<BehaviorSnapshot> behavior() {
+    public Optional<SubjectBehaviorSnapshot> behavior() {
         return Optional.ofNullable(behavior);
     }
 
@@ -86,7 +86,7 @@ public final class StateSnapshot extends ElementSnapshot {
     }
 
     /** For a macro state: the macro behavior it runs, if it is in the same snapshot. */
-    public Optional<BehaviorSnapshot> macroBehavior() {
+    public Optional<SubjectBehaviorSnapshot> macroBehavior() {
         return Optional.ofNullable(macroBehavior);
     }
 }

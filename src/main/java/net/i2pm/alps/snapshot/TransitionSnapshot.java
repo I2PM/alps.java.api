@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * A transition of a {@link BehaviorSnapshot}, with what its condition says: for send and receive transitions the
+ * A transition of a {@link SubjectBehaviorSnapshot}, with what its condition says: for send and receive transitions the
  * message and partner, for time transitions the timeout.
  */
 public final class TransitionSnapshot extends ElementSnapshot {
@@ -17,10 +17,10 @@ public final class TransitionSnapshot extends ElementSnapshot {
     private final Transition.AlpsType alpsType;
     private final Integer priority;
     private final String timeout;
-    BehaviorSnapshot behavior;
+    SubjectBehaviorSnapshot behavior;
     StateSnapshot source;
     StateSnapshot target;
-    MessageSnapshot message;
+    MessageSpecificationSnapshot message;
     SubjectSnapshot partner;
     MessageExchangeSnapshot messageExchange;
 
@@ -49,7 +49,7 @@ public final class TransitionSnapshot extends ElementSnapshot {
         return kind == Transition.Kind.RECEIVE;
     }
 
-    public Optional<BehaviorSnapshot> behavior() {
+    public Optional<SubjectBehaviorSnapshot> behavior() {
         return Optional.ofNullable(behavior);
     }
 
@@ -66,7 +66,7 @@ public final class TransitionSnapshot extends ElementSnapshot {
     }
 
     /** For a send or receive transition: the message sent or received. */
-    public Optional<MessageSnapshot> message() {
+    public Optional<MessageSpecificationSnapshot> messageType() {
         return Optional.ofNullable(message);
     }
 

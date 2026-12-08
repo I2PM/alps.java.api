@@ -80,6 +80,25 @@ public interface PassElement {
     /** The elements this element points to with a property. */
     List<PassElement> related(String propertyIri);
 
+    /**
+     * Adds a link from this element to another one of the same document, for properties without a typed method,
+     * e.g. {@code addRelated(StandardPass.contains, state)}. The reverse direction of a property with an inverse
+     * is read automatically and needs no second call.
+     */
+    void addRelated(String propertyIri, PassElement target);
+
+    /** Removes the link from this element to {@code target}, in whichever direction the document states it. */
+    void removeRelated(String propertyIri, PassElement target);
+
+    /**
+     * Adds a type, e.g. a class the model file defines itself. The element's kind ({@link #as}) follows the new
+     * type where it is more specific.
+     */
+    void addType(String typeIri);
+
+    /** Removes a type the document states for this element; inferred types cannot be removed. */
+    void removeType(String typeIri);
+
     // ---------------------------------------------------------------- deleting
 
     /**

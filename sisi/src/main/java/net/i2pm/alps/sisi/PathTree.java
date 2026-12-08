@@ -228,7 +228,7 @@ final class PathTree {
             String sentMessage = "";
             if (t.kind() == Transition.Kind.RECEIVE) {
                 child.responseContextSubject = SubjectRun.nameOf(t.partner().orElse(null));
-                child.responseContextMessage = SubjectRun.nameOf(t.message().orElse(null));
+                child.responseContextMessage = SubjectRun.nameOf(t.messageType().orElse(null));
                 child.inputReceiveTimeoutChance = timeoutChance;
                 if (numberOfUserCancels > 0) {
                     if (sumOfUserCancels >= 0 && sumOfUserCancels <= 1) {
@@ -242,7 +242,7 @@ final class PathTree {
             }
             if (t.kind() == Transition.Kind.SEND) {
                 receiver = SubjectRun.nameOf(t.partner().orElse(null));
-                sentMessage = SubjectRun.nameOf(t.message().orElse(null));
+                sentMessage = SubjectRun.nameOf(t.messageType().orElse(null));
                 child.inquiryContextSubject = receiver;
                 child.inquiryContextMessage = sentMessage;
                 run.messagesSentInSBD.add(sentMessage);
@@ -371,18 +371,18 @@ final class PathTree {
         }
         if (k == Transition.Kind.SEND) {
             if (t.partner().isEmpty()) run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " - Missing receiving subject");
-            if (t.message().isEmpty()) run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " - Missing send message");
+            if (t.messageType().isEmpty()) run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " - Missing send message");
         }
         if (k == Transition.Kind.RECEIVE) {
             if (t.partner().isEmpty()) run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " - Missing sending subject");
-            if (t.message().isEmpty()) {
+            if (t.messageType().isEmpty()) {
                 run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " - Missing received message");
             } else if (t.partner().isPresent()) {
                 String sender = SubjectRun.nameOf(t.partner().get());
-                if (!receivedFrom.computeIfAbsent(sender, s -> new HashSet<>()).add(SubjectRun.nameOf(t.message().get()))) {
+                if (!receivedFrom.computeIfAbsent(sender, s -> new HashSet<>()).add(SubjectRun.nameOf(t.messageType().get()))) {
                     run.finding(Finding.Severity.ERROR, state, "receivestate: " + describe(state) + "  - two outgoing"
                             + " transitions with the same receiver/message combination found(" + sender + "/"
-                            + SubjectRun.nameOf(t.message().get()) + ")");
+                            + SubjectRun.nameOf(t.messageType().get()) + ")");
                 }
             }
         }

@@ -14,8 +14,8 @@ import net.i2pm.alps.api.ValidationIssue.Severity;
 import net.i2pm.alps.api.ValidationOptions;
 import net.i2pm.alps.api.ValidationOptions.Check;
 import net.i2pm.alps.api.ValidationReport;
-import net.i2pm.alps.vocab.Alps;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.Alps;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.graph.Node;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.RDFNode;
@@ -87,7 +87,7 @@ final class Validator {
     static ValidationReport validate(GraphDocument doc, ValidationOptions options) {
         Objects.requireNonNull(options, "options");
         Validator v = new Validator(doc, options);
-        if (options.enabled()) {
+        if (options.isEnabled()) {
             if (options.checks().contains(Check.STRUCTURE)) {
                 v.structure();
                 v.unknownClasses();
@@ -109,7 +109,10 @@ final class Validator {
     }
 
     private void report(Check check, String rule, Severity severity, String iri, String message) {
-        if (!options.runs(check, rule) || !severity.atLeast(options.minimumSeverity())) return;
+        if (!options.checks().contains(check) || options.disabledRules().contains(rule)
+                || !severity.atLeast(options.minimumSeverity())) {
+            return;
+        }
         issues.add(new ValidationIssue(severity, rule, check, iri, message));
     }
 
@@ -379,7 +382,7 @@ final class Validator {
 
     private void interaction() {
         for (PassProcessModel m : doc.processModels()) {
-            if (m.startSubjects().isEmpty() && !m.allElements(Subject.class).isEmpty()) {
+            if (m.startSubjects().isEmpty() && !m.elements(Subject.class).isEmpty()) {
                 // Info only: the PASS tools do not export start subjects so far
                 report(Check.INTERACTION, "model-without-start-subject", Severity.INFO, m, "has no start subject");
             }

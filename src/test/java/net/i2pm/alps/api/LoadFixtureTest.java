@@ -136,8 +136,8 @@ class LoadFixtureTest {
         MessageSpecification order = byId("OrderMessage", MessageSpecification.class);
         PassElement payload = order.payloads().get(0);
         // Typed only with a class defined inside the model file, which refines PayloadDataObjectDefinition
-        assertTrue(payload.hasType(StandardPass.PayloadDataObjectDefinition.getURI()));
-        assertTrue(payload.hasType(StandardPass.PASSProcessModelElement.getURI()));
+        assertTrue(payload.hasType(StandardPass.PayloadDataObjectDefinition));
+        assertTrue(payload.hasType(StandardPass.PASSProcessModelElement));
     }
 
     @Test
@@ -145,6 +145,6 @@ class LoadFixtureTest {
         PassElement audit = doc.elementById("Shop_Audit").orElseThrow();
         assertTrue(audit.typeIris().contains("http://example.org/other-tool#AuditNote"));
         assertTrue(audit.as(Subject.class).isEmpty());
-        assertTrue(model.allElements(PassElement.class).contains(audit));
+        assertTrue(model.elements(PassElement.class).contains(audit));
     }
 }

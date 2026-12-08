@@ -58,13 +58,16 @@ public interface PassDocument {
     /** All process models in the document. */
     List<PassProcessModel> processModels();
 
-    /** All PASS elements of the given kind, e.g. {@code elements(Subject.class)}. */
+    /** All PASS elements of the given kind, e.g. {@code elements(Subject.class)}, sorted by IRI. */
     <T extends PassElement> List<T> elements(Class<T> kind);
 
     /** The element with the given IRI, if the document knows it as a PASS element. */
     Optional<PassElement> element(String iri);
 
-    /** The first element whose {@code hasModelComponentID} equals {@code id}. */
+    /**
+     * The element whose {@code hasModelComponentID} equals {@code id}; if several have it, the one with the smallest
+     * IRI.
+     */
     Optional<PassElement> elementById(String id);
 
     /**

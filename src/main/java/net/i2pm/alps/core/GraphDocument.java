@@ -9,8 +9,8 @@ import net.i2pm.alps.api.RdfFormat;
 import net.i2pm.alps.api.SaveOptions;
 import net.i2pm.alps.api.ValidationOptions;
 import net.i2pm.alps.api.ValidationReport;
-import net.i2pm.alps.vocab.Alps;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.Alps;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.rdf.model.InfModel;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Property;
@@ -88,9 +88,9 @@ public final class GraphDocument implements PassDocument {
         return load(file, options, TypeRegistry.standard());
     }
 
-    public static GraphDocument load(Path file, LoadOptions options, TypeRegistry registry) throws IOException {
+    static GraphDocument load(Path file, LoadOptions options, TypeRegistry registry) throws IOException {
         byte[] content = Files.readAllBytes(file);
-        RdfFormat format = RdfFormat.detect(file, content).orElseThrow(() ->
+        RdfFormat format = FormatDetection.detect(file, content).orElseThrow(() ->
                 new IOException("Cannot tell the RDF format of " + file
                         + " (expected RDF/XML or JSON-LD content, or a .ttl or .nt file)"));
         // Path.toUri() percent-encodes spaces and other characters that are not allowed in IRIs.
@@ -103,7 +103,7 @@ public final class GraphDocument implements PassDocument {
         return load(in, format, baseIri, options, TypeRegistry.standard(), baseIri);
     }
 
-    public static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options,
+    static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options,
                                      TypeRegistry registry) throws IOException {
         return load(in, format, baseIri, options, registry, baseIri);
     }
@@ -142,8 +142,8 @@ public final class GraphDocument implements PassDocument {
         }
         GraphDocument doc = new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, all);
         doc.validationOptions = options.validation();
-        if (options.validation().onLoad() && options.validation().enabled()) {
-            options.validation().listener().accept(doc.validate());
+        if (options.validation().validatesOnLoad() && options.validation().isEnabled()) {
+            options.validation().reportListener().accept(doc.validate());
         }
         return doc;
     }
@@ -167,7 +167,7 @@ public final class GraphDocument implements PassDocument {
         return create(baseIri, TypeRegistry.standard());
     }
 
-    public static GraphDocument create(String baseIri, TypeRegistry registry) {
+    static GraphDocument create(String baseIri, TypeRegistry registry) {
         Model model = ModelFactory.createDefaultModel();
         String ns = namespaceOf(baseIri);
         model.setNsPrefix("", ns);
@@ -208,7 +208,8 @@ public final class GraphDocument implements PassDocument {
             GraphElement view = view(r);
             if (kind.isInstance(view)) result.add(kind.cast(view));
         }
-        return result;
+        result.sort(java.util.Comparator.comparing(PassElement::iri));
+        return List.copyOf(result);
     }
 
     @Override
@@ -220,12 +221,16 @@ public final class GraphDocument implements PassDocument {
 
     @Override
     public Optional<PassElement> elementById(String id) {
+        // With several matches (IDs are only unique by convention) the one with the smallest IRI, so the result
+        // does not depend on the order of the statements.
+        Resource found = null;
         for (Statement s : raw.listStatements(null, StandardPass.hasModelComponentID, (RDFNode) null).toList()) {
-            if (s.getObject().isLiteral() && id.equals(s.getObject().asLiteral().getLexicalForm())) {
-                return Optional.of(view(s.getSubject()));
+            if (s.getObject().isLiteral() && id.equals(s.getObject().asLiteral().getLexicalForm())
+                    && (found == null || s.getSubject().getURI().compareTo(found.getURI()) < 0)) {
+                found = s.getSubject();
             }
         }
-        return Optional.empty();
+        return Optional.ofNullable(found).map(this::view);
     }
 
     @Override
@@ -276,10 +281,10 @@ public final class GraphDocument implements PassDocument {
 
     @Override
     public void save(OutputStream out, RdfFormat format, SaveOptions options) throws IOException {
-        if (validationOptions.onSave() && validationOptions.enabled()) {
+        if (validationOptions.validatesOnSave() && validationOptions.isEnabled()) {
             ValidationReport report = validate();
-            validationOptions.listener().accept(report);
-            if (validationOptions.failSaveOnErrors() && !report.conforms()) {
+            validationOptions.reportListener().accept(report);
+            if (validationOptions.rejectsSaveWithErrors() && !report.conforms()) {
                 throw new IOException("Not saved: validation found " + report.errors().size() + " error(s)\n"
                         + report.errors().stream().limit(MAX_LISTED_ISSUES).map(i -> "  " + i)
                         .collect(java.util.stream.Collectors.joining("\n")));
@@ -334,12 +339,12 @@ public final class GraphDocument implements PassDocument {
     }
 
     /** The registry used to choose views for this document's elements. */
-    public TypeRegistry registry() {
+    TypeRegistry registry() {
         return registry;
     }
 
     /** The view for a resource. Views are cached, so the same resource always gives the same view object. */
-    public GraphElement view(Resource resource) {
+    GraphElement view(Resource resource) {
         Resource r = resource.inModel(inferred);
         return views.computeIfAbsent(r, key -> registry.select(this, key)
                 .map(entry -> entry.factory().create(this, key))
@@ -347,7 +352,7 @@ public final class GraphDocument implements PassDocument {
     }
 
     /** Forgets the cached view of a resource, e.g. after its types changed. */
-    public void invalidate(Resource resource) {
+    void invalidate(Resource resource) {
         views.remove(resource.inModel(inferred));
     }
 
@@ -356,7 +361,7 @@ public final class GraphDocument implements PassDocument {
      *
      * @throws IllegalArgumentException if an element with the IRI derived from {@code id} already exists
      */
-    public GraphElement createElement(String id, Resource type) {
+    GraphElement createElement(String id, Resource type) {
         Resource r = inferred.getResource(newIri(id));
         if (raw.contains(r, null, (RDFNode) null)) {
             throw new IllegalArgumentException("An element with IRI " + r.getURI() + " already exists");
@@ -372,7 +377,7 @@ public final class GraphDocument implements PassDocument {
      * An id for a new element based on {@code base}: {@code base} itself if no element has its IRI yet, else
      * {@code base_2}, {@code base_3} and so on.
      */
-    public String freshId(String base) {
+    String freshId(String base) {
         String id = base;
         for (int n = 2; raw.containsResource(raw.getResource(newIri(id))); n++) id = base + "_" + n;
         return id;

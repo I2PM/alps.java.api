@@ -2,6 +2,7 @@ package net.i2pm.alps.api;
 
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -10,7 +11,8 @@ import java.util.function.Consumer;
  * Which checks {@link PassDocument#validate()} runs, and whether validation also runs by itself when a document
  * is loaded or saved.
  * <p>
- * Validation never changes the model. By default it runs only when {@code validate()} is called. Examples:
+ * Immutable; start from {@link #defaults()} or {@link #off()} and change what you need. Validation never changes
+ * the model. By default it runs only when {@code validate()} is called. Examples:
  * <pre>{@code
  * // Validate every loaded document and log the findings
  * LoadOptions.defaults().validation(ValidationOptions.defaults().validateOnLoad().onReport(r -> log.info("{}", r)));
@@ -22,21 +24,10 @@ import java.util.function.Consumer;
  * // Switch validation off entirely
  * doc.setValidationOptions(ValidationOptions.off());
  * }</pre>
- *
- * @param checks               the groups of checks to run; empty switches validation off
- * @param disabledRules        rules not to run (by {@link ValidationIssue#rule()})
- * @param minimumSeverity      findings below this severity are left out
- * @param onLoad               validate when the document is loaded
- * @param onSave               validate before the document is saved
- * @param failSaveOnErrors     refuse to save (with an {@link java.io.IOException}) if validation before saving
- *                             finds errors; implies {@code onSave}
- * @param listener             told about every report produced by {@code onLoad} or {@code onSave}
  */
-public record ValidationOptions(Set<Check> checks, Set<String> disabledRules, ValidationIssue.Severity minimumSeverity,
-                                boolean onLoad, boolean onSave, boolean failSaveOnErrors,
-                                Consumer<ValidationReport> listener) {
+public final class ValidationOptions {
 
-    /** Groups of checks. */
+    /** Groups of checks. Later versions may add groups. */
     public enum Check {
         /**
          * What an element must have, and how many: a transition has one source and one target state, a send
@@ -65,30 +56,41 @@ public record ValidationOptions(Set<Check> checks, Set<String> disabledRules, Va
         INTERACTION
     }
 
-    public ValidationOptions {
-        checks = checks.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(checks));
-        disabledRules = Set.copyOf(disabledRules);
-        Objects.requireNonNull(minimumSeverity, "minimumSeverity");
-        Objects.requireNonNull(listener, "listener");
-        onSave = onSave || failSaveOnErrors;
+    private static final Consumer<ValidationReport> NO_LISTENER = report -> { };
+
+    private final Set<Check> checks;
+    private final Set<String> disabledRules;
+    private final ValidationIssue.Severity minimumSeverity;
+    private final boolean onLoad;
+    private final boolean onSave;
+    private final boolean rejectSaveWithErrors;
+    private final Consumer<ValidationReport> reportListener;
+
+    private ValidationOptions(Set<Check> checks, Set<String> disabledRules, ValidationIssue.Severity minimumSeverity,
+                              boolean onLoad, boolean onSave, boolean rejectSaveWithErrors,
+                              Consumer<ValidationReport> reportListener) {
+        this.checks = checks.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(checks));
+        this.disabledRules = Set.copyOf(disabledRules);
+        this.minimumSeverity = Objects.requireNonNull(minimumSeverity, "minimumSeverity");
+        this.onLoad = onLoad;
+        this.onSave = onSave || rejectSaveWithErrors;
+        this.rejectSaveWithErrors = rejectSaveWithErrors;
+        this.reportListener = Objects.requireNonNull(reportListener, "reportListener");
     }
 
     /** All checks, all severities, run only when {@link PassDocument#validate()} is called. */
     public static ValidationOptions defaults() {
         return new ValidationOptions(EnumSet.allOf(Check.class), Set.of(), ValidationIssue.Severity.INFO,
-                false, false, false, report -> { });
+                false, false, false, NO_LISTENER);
     }
 
     /** No checks: {@code validate()} reports nothing, and nothing runs on load or save. */
     public static ValidationOptions off() {
         return new ValidationOptions(Set.of(), Set.of(), ValidationIssue.Severity.INFO, false, false, false,
-                report -> { });
+                NO_LISTENER);
     }
 
-    /** Whether any check is switched on. */
-    public boolean enabled() {
-        return !checks.isEmpty();
-    }
+    // ---------------------------------------------------------------- changing
 
     /** These options, running only the given groups of checks. */
     public ValidationOptions only(Check... groups) {
@@ -102,46 +104,111 @@ public record ValidationOptions(Set<Check> checks, Set<String> disabledRules, Va
         return withChecks(remaining);
     }
 
-    /** These options, not running the given rules. */
+    /** These options, not running the given rules (by {@link ValidationIssue#rule()}). */
     public ValidationOptions disable(String... rules) {
-        Set<String> disabled = new java.util.HashSet<>(disabledRules);
+        Set<String> disabled = new HashSet<>(disabledRules);
         disabled.addAll(Arrays.asList(rules));
-        return new ValidationOptions(checks, disabled, minimumSeverity, onLoad, onSave, failSaveOnErrors, listener);
+        return new ValidationOptions(checks, disabled, minimumSeverity, onLoad, onSave, rejectSaveWithErrors,
+                reportListener);
     }
 
     /** These options, leaving out findings below {@code severity}. */
     public ValidationOptions minimumSeverity(ValidationIssue.Severity severity) {
-        return new ValidationOptions(checks, disabledRules, severity, onLoad, onSave, failSaveOnErrors, listener);
+        return new ValidationOptions(checks, disabledRules, severity, onLoad, onSave, rejectSaveWithErrors,
+                reportListener);
     }
 
     /** These options, also validating when a document is loaded. */
     public ValidationOptions validateOnLoad() {
-        return new ValidationOptions(checks, disabledRules, minimumSeverity, true, onSave, failSaveOnErrors, listener);
+        return new ValidationOptions(checks, disabledRules, minimumSeverity, true, onSave, rejectSaveWithErrors,
+                reportListener);
     }
 
     /** These options, also validating before a document is saved. */
     public ValidationOptions validateOnSave() {
-        return new ValidationOptions(checks, disabledRules, minimumSeverity, onLoad, true, failSaveOnErrors, listener);
-    }
-
-    /** These options, validating before saving and refusing to save a document with errors. */
-    public ValidationOptions rejectSaveWithErrors() {
-        return new ValidationOptions(checks, disabledRules, minimumSeverity, onLoad, true, true, listener);
-    }
-
-    /** These options, telling {@code listener} about every report produced on load or save. */
-    public ValidationOptions onReport(Consumer<ValidationReport> reportListener) {
-        return new ValidationOptions(checks, disabledRules, minimumSeverity, onLoad, onSave, failSaveOnErrors,
+        return new ValidationOptions(checks, disabledRules, minimumSeverity, onLoad, true, rejectSaveWithErrors,
                 reportListener);
     }
 
-    /** Whether a rule of the given group runs with these options. */
-    public boolean runs(Check group, String rule) {
-        return checks.contains(group) && !disabledRules.contains(rule);
+    /**
+     * These options, validating before saving and refusing to save (with an {@link java.io.IOException}) a
+     * document with errors.
+     */
+    public ValidationOptions rejectSaveWithErrors() {
+        return new ValidationOptions(checks, disabledRules, minimumSeverity, onLoad, true, true, reportListener);
+    }
+
+    /** These options, telling {@code listener} about every report produced on load or save. */
+    public ValidationOptions onReport(Consumer<ValidationReport> listener) {
+        return new ValidationOptions(checks, disabledRules, minimumSeverity, onLoad, onSave, rejectSaveWithErrors,
+                listener);
     }
 
     private ValidationOptions withChecks(Set<Check> newChecks) {
-        return new ValidationOptions(newChecks, disabledRules, minimumSeverity, onLoad, onSave, failSaveOnErrors,
-                listener);
+        return new ValidationOptions(newChecks, disabledRules, minimumSeverity, onLoad, onSave, rejectSaveWithErrors,
+                reportListener);
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    /** The groups of checks that run; empty means validation is off. */
+    public Set<Check> checks() {
+        return checks;
+    }
+
+    /** The rules that do not run. */
+    public Set<String> disabledRules() {
+        return disabledRules;
+    }
+
+    /** Findings below this severity are left out. */
+    public ValidationIssue.Severity minimumSeverity() {
+        return minimumSeverity;
+    }
+
+    /** Whether any check is switched on. */
+    public boolean isEnabled() {
+        return !checks.isEmpty();
+    }
+
+    /** Whether the document is validated when it is loaded. */
+    public boolean validatesOnLoad() {
+        return onLoad;
+    }
+
+    /** Whether the document is validated before it is saved. */
+    public boolean validatesOnSave() {
+        return onSave;
+    }
+
+    /** Whether saving a document with errors is refused. */
+    public boolean rejectsSaveWithErrors() {
+        return rejectSaveWithErrors;
+    }
+
+    /** Told about every report produced on load or save. */
+    public Consumer<ValidationReport> reportListener() {
+        return reportListener;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof ValidationOptions other && checks.equals(other.checks)
+                && disabledRules.equals(other.disabledRules) && minimumSeverity == other.minimumSeverity
+                && onLoad == other.onLoad && onSave == other.onSave
+                && rejectSaveWithErrors == other.rejectSaveWithErrors && reportListener.equals(other.reportListener);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(checks, disabledRules, minimumSeverity, onLoad, onSave, rejectSaveWithErrors,
+                reportListener);
+    }
+
+    @Override
+    public String toString() {
+        return "ValidationOptions[checks=" + checks + ", disabledRules=" + disabledRules + ", minimumSeverity="
+                + minimumSeverity + ", onLoad=" + onLoad + ", onSave=" + onSave + ", rejectSaveWithErrors="
+                + rejectSaveWithErrors + "]";
     }
 }

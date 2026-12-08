@@ -7,8 +7,6 @@ import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.State;
 import net.i2pm.alps.api.Subject;
 import net.i2pm.alps.api.SubjectBehavior;
-import net.i2pm.alps.core.GraphDocument;
-import org.apache.jena.rdf.model.Model;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,15 +39,13 @@ class AlpsAndChoiceSegmentTest {
         return st;
     }
 
-    /** {@code container contains part} in the raw data (the API creates states only in behaviors). */
+    /** {@code container contains part} (the typed API creates states only in behaviors). */
     void contains(State container, State part) {
-        Model raw = ((GraphDocument) doc).rawModel();
-        raw.add(raw.getResource(container.iri()), raw.createProperty(PASS + "contains"), raw.getResource(part.iri()));
+        container.addRelated(PASS + "contains", part);
     }
 
     void initialInner(State path, State initial) {
-        Model raw = ((GraphDocument) doc).rawModel();
-        raw.add(raw.getResource(path.iri()), raw.createProperty(PASS + "hasInitialState"), raw.getResource(initial.iri()));
+        path.addRelated(PASS + "hasInitialState", initial);
     }
 
     static double hours(Duration d) {

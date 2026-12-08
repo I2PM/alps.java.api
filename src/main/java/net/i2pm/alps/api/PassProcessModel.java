@@ -5,8 +5,8 @@ import java.util.List;
 /** A PASS process model ({@code PASSProcessModel}). */
 public interface PassProcessModel extends InteractionContainer {
 
-    /** All elements of a kind contained in this model, directly or through layers and behaviors. */
-    <T extends PassElement> List<T> allElements(Class<T> kind);
+    /** All elements of a kind contained in this model, directly or through layers and behaviors, sorted by IRI. */
+    <T extends PassElement> List<T> elements(Class<T> kind);
 
     /** The ALPS layers of this model. */
     List<ModelLayer> layers();

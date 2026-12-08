@@ -65,7 +65,7 @@ class RealModelsSmokeTest {
             int snapshotStates = 0, snapshotResolved = 0;
             for (PassProcessModel m : models) {
                 net.i2pm.alps.snapshot.ProcessSnapshot snap = m.snapshot();
-                for (State st : m.allElements(State.class)) {
+                for (State st : m.elements(State.class)) {
                     assertTrue(snap.element(st.iri(), net.i2pm.alps.snapshot.StateSnapshot.class).isPresent()
                             || snap.element(st.iri()).isPresent(), "state missing from the snapshot: " + st.iri());
                 }
@@ -73,7 +73,7 @@ class RealModelsSmokeTest {
                     for (var b : subject.behaviors()) {
                         snapshotStates += b.states().size();
                         snapshotResolved += (int) b.transitions().stream()
-                                .filter(t -> t.message().isPresent() && t.partner().isPresent()).count();
+                                .filter(t -> t.messageType().isPresent() && t.partner().isPresent()).count();
                     }
                 }
             }

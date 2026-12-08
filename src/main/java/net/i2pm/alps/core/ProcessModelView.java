@@ -6,7 +6,7 @@ import net.i2pm.alps.api.ModelLayer;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.Subject;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.rdf.model.Resource;
 
 import java.util.ArrayDeque;
@@ -23,7 +23,7 @@ final class ProcessModelView extends ContainerView implements PassProcessModel {
     }
 
     @Override
-    public <T extends PassElement> List<T> allElements(Class<T> kind) {
+    public <T extends PassElement> List<T> elements(Class<T> kind) {
         // Walk everything reachable by containment, in both directions (some tools only write belongsTo).
         List<T> result = new ArrayList<>();
         Set<GraphElement> seen = new HashSet<>();
@@ -38,7 +38,8 @@ final class ProcessModelView extends ContainerView implements PassProcessModel {
                 }
             }
         }
-        return result;
+        result.sort(java.util.Comparator.comparing(PassElement::iri));
+        return List.copyOf(result);
     }
 
     @Override
@@ -48,17 +49,17 @@ final class ProcessModelView extends ContainerView implements PassProcessModel {
 
     @Override
     public List<Subject> subjects() {
-        return allElements(Subject.class);
+        return elements(Subject.class);
     }
 
     @Override
     public List<MessageSpecification> messageSpecifications() {
-        return allElements(MessageSpecification.class);
+        return elements(MessageSpecification.class);
     }
 
     @Override
     public List<MessageExchange> messageExchanges() {
-        return allElements(MessageExchange.class);
+        return elements(MessageExchange.class);
     }
 
     @Override
@@ -82,6 +83,6 @@ final class ProcessModelView extends ContainerView implements PassProcessModel {
     @Override
     protected List<GraphElement> dependents() {
         // Everything inside the model goes with it, even elements another container shares.
-        return allElements(GraphElement.class);
+        return elements(GraphElement.class);
     }
 }

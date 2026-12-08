@@ -10,8 +10,8 @@ import net.i2pm.alps.api.Subject;
 import net.i2pm.alps.api.SubjectBehavior;
 import net.i2pm.alps.api.Transition;
 import net.i2pm.alps.api.TransitionCondition;
-import net.i2pm.alps.vocab.Alps;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.Alps;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.rdf.model.Resource;
 
 import java.util.ArrayList;
@@ -26,7 +26,7 @@ import java.util.Optional;
  * Extensions register their own classes and views here; a type that is not registered falls back to the view
  * of its nearest registered superclass, or to a plain {@link PassElement}.
  */
-public final class TypeRegistry {
+final class TypeRegistry {
 
     /** Creates the view object for one element. */
     @FunctionalInterface

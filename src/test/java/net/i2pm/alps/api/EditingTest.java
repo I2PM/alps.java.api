@@ -1,5 +1,6 @@
 package net.i2pm.alps.api;
 
+import net.i2pm.alps.vocab.StandardPass;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -237,5 +238,30 @@ class EditingTest {
 
     static Set<String> ids(List<? extends PassElement> elements) {
         return elements.stream().map(e -> e.id().orElse(e.iri())).collect(Collectors.toSet());
+    }
+
+    @Test
+    void genericLinksAndTypesWithoutJena() {
+        // A link for which there is no typed method, read in both directions through the inverse property
+        customerSbd.addRelated(StandardPass.hasEndState, done);
+        assertTrue(customerSbd.related(StandardPass.hasEndState).contains(done));
+        assertTrue(done.related(StandardPass.isEndStateOf).contains(customerSbd), "inverse read automatically");
+
+        // Removing it removes it, even when asked from the other end
+        done.removeRelated(StandardPass.isEndStateOf, customerSbd);
+        assertFalse(customerSbd.related(StandardPass.hasEndState).contains(done));
+
+        // A type the model defines itself, and a type that changes the element's kind
+        String category = BASE + "#Category_Approval";
+        sendOrder.addType(category);
+        assertTrue(sendOrder.hasType(category));
+        sendOrder.removeType(category);
+        assertFalse(sendOrder.hasType(category));
+
+        PassElement payload = doc.element(order.iri()).orElseThrow();
+        assertTrue(payload.as(MessageSpecification.class).isPresent());
+        assertThrows(IllegalArgumentException.class,
+                () -> customerSbd.addRelated(StandardPass.hasEndState, PassDocument.create(BASE + "2")
+                        .createProcessModel("Other")), "elements of another document are refused");
     }
 }

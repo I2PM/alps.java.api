@@ -2,7 +2,7 @@ package net.i2pm.alps.core;
 
 import net.i2pm.alps.api.PassDocument;
 import net.i2pm.alps.api.PassElement;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.datatypes.DatatypeFormatException;
 import org.apache.jena.datatypes.TypeMapper;
 import org.apache.jena.rdf.model.Literal;
@@ -30,7 +30,7 @@ import java.util.Set;
  * Used directly for elements whose type has no more specific registered view. Subclasses implement the
  * specific API interfaces with the protected helpers below; extensions can do the same.
  */
-public class GraphElement implements PassElement {
+class GraphElement implements PassElement {
 
     /** Properties that lead from a container to the elements inside it. */
     static final List<Property> CONTAINMENT = List.of(
@@ -39,7 +39,7 @@ public class GraphElement implements PassElement {
     protected final GraphDocument document;
     protected final Resource resource;
 
-    public GraphElement(GraphDocument document, Resource resource) {
+    GraphElement(GraphDocument document, Resource resource) {
         this.document = document;
         this.resource = resource.inModel(document.model());
     }
@@ -182,6 +182,26 @@ public class GraphElement implements PassElement {
     @Override
     public List<PassElement> related(String propertyIri) {
         return objects(property(propertyIri), PassElement.class);
+    }
+
+    @Override
+    public void addRelated(String propertyIri, PassElement target) {
+        link(property(propertyIri), element(target));
+    }
+
+    @Override
+    public void removeRelated(String propertyIri, PassElement target) {
+        unlink(property(propertyIri), element(target));
+    }
+
+    @Override
+    public void addType(String typeIri) {
+        addType(document.model().createResource(typeIri));
+    }
+
+    @Override
+    public void removeType(String typeIri) {
+        removeType(document.model().createResource(typeIri));
     }
 
     @Override

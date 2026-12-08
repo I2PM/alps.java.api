@@ -14,8 +14,8 @@ public final class SubjectSnapshot extends ElementSnapshot {
     private final boolean multiSubject;
     private final boolean isAbstract;
     private final Integer maximumInstances;
-    List<BehaviorSnapshot> behaviors = List.of();
-    BehaviorSnapshot baseBehavior;
+    List<SubjectBehaviorSnapshot> behaviors = List.of();
+    SubjectBehaviorSnapshot baseBehavior;
     List<MessageExchangeSnapshot> incoming = List.of();
     List<MessageExchangeSnapshot> outgoing = List.of();
     SubjectSnapshot referencedSubject;
@@ -53,12 +53,12 @@ public final class SubjectSnapshot extends ElementSnapshot {
     }
 
     /** All behaviors of the subject: base, guard, macro and extension behaviors. */
-    public List<BehaviorSnapshot> behaviors() {
+    public List<SubjectBehaviorSnapshot> behaviors() {
         return behaviors;
     }
 
     /** The behavior the subject starts in. */
-    public Optional<BehaviorSnapshot> baseBehavior() {
+    public Optional<SubjectBehaviorSnapshot> baseBehavior() {
         return Optional.ofNullable(baseBehavior);
     }
 

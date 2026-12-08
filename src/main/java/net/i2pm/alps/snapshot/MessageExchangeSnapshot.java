@@ -9,7 +9,7 @@ public final class MessageExchangeSnapshot extends ElementSnapshot {
 
     SubjectSnapshot sender;
     SubjectSnapshot receiver;
-    MessageSnapshot message;
+    MessageSpecificationSnapshot message;
 
     MessageExchangeSnapshot(MessageExchange source) {
         super(source);
@@ -23,7 +23,7 @@ public final class MessageExchangeSnapshot extends ElementSnapshot {
         return Optional.ofNullable(receiver);
     }
 
-    public Optional<MessageSnapshot> message() {
+    public Optional<MessageSpecificationSnapshot> messageType() {
         return Optional.ofNullable(message);
     }
 }

@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /** A subject behavior of a {@link ProcessSnapshot}: its states and transitions. */
-public final class BehaviorSnapshot extends ElementSnapshot {
+public final class SubjectBehaviorSnapshot extends ElementSnapshot {
 
     private final SubjectBehavior.Kind kind;
     private final Integer priority;
@@ -17,7 +17,7 @@ public final class BehaviorSnapshot extends ElementSnapshot {
     StateSnapshot initialState;
     List<StateSnapshot> endStates = List.of();
 
-    BehaviorSnapshot(SubjectBehavior source) {
+    SubjectBehaviorSnapshot(SubjectBehavior source) {
         super(source);
         this.kind = source.kind();
         OptionalInt p = source.priority();

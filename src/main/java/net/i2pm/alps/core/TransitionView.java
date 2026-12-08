@@ -9,7 +9,7 @@ import net.i2pm.alps.api.Subject;
 import net.i2pm.alps.api.SubjectBehavior;
 import net.i2pm.alps.api.Transition;
 import net.i2pm.alps.api.TransitionCondition;
-import net.i2pm.alps.vocab.StandardPass;
+import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.rdf.model.Resource;
 
 import java.time.Duration;

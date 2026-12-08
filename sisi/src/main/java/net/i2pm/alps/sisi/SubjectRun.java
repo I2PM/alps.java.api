@@ -2,7 +2,7 @@ package net.i2pm.alps.sisi;
 
 import net.i2pm.alps.api.State;
 import net.i2pm.alps.api.Subject;
-import net.i2pm.alps.snapshot.BehaviorSnapshot;
+import net.i2pm.alps.snapshot.SubjectBehaviorSnapshot;
 import net.i2pm.alps.snapshot.ElementSnapshot;
 import net.i2pm.alps.snapshot.MessageExchangeSnapshot;
 import net.i2pm.alps.snapshot.StateSnapshot;
@@ -37,7 +37,7 @@ class SubjectRun {
     final String name;
     final String iri;
     final SubjectSnapshot subject;
-    final BehaviorSnapshot behavior;
+    final SubjectBehaviorSnapshot behavior;
     final SiSiSettings settings;
     final Simulation simulation;
     final boolean isInterface;
@@ -79,7 +79,7 @@ class SubjectRun {
     Distribution billedDuration = new Distribution();
     CostDistribution costPerExecution = new CostDistribution();
 
-    SubjectRun(String name, String iri, SubjectSnapshot subject, BehaviorSnapshot behavior, boolean isInterface,
+    SubjectRun(String name, String iri, SubjectSnapshot subject, SubjectBehaviorSnapshot behavior, boolean isInterface,
                Simulation simulation) {
         this.name = name;
         this.iri = iri;
@@ -233,9 +233,9 @@ class SubjectRun {
     private void compareMessagesSentInSIDAndSBD() {
         if (subject == null) return;
         Set<String> sentInSID = new LinkedHashSet<>();
-        for (MessageExchangeSnapshot x : subject.outgoingMessageExchanges()) x.message().ifPresent(m -> sentInSID.add(nameOf(m)));
+        for (MessageExchangeSnapshot x : subject.outgoingMessageExchanges()) x.messageType().ifPresent(m -> sentInSID.add(nameOf(m)));
         Set<String> receivedInSID = new LinkedHashSet<>();
-        for (MessageExchangeSnapshot x : subject.incomingMessageExchanges()) x.message().ifPresent(m -> receivedInSID.add(nameOf(m)));
+        for (MessageExchangeSnapshot x : subject.incomingMessageExchanges()) x.messageType().ifPresent(m -> receivedInSID.add(nameOf(m)));
         Set<String> sentInSBD = new HashSet<>();
         Set<String> receivedInSBD = new HashSet<>();
         collectMessagesInSBD(sentInSBD, receivedInSBD, new HashSet<>());
@@ -672,7 +672,7 @@ class SubjectRun {
         simulation.report(new Finding(severity, name, element == null ? iri : element.iri(), message));
     }
 
-    SubjectRun macro(BehaviorSnapshot macroBehavior, StateSnapshot caller) {
+    SubjectRun macro(SubjectBehaviorSnapshot macroBehavior, StateSnapshot caller) {
         return simulation.macro(macroBehavior, this, caller);
     }
 

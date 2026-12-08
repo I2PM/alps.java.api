@@ -5,11 +5,11 @@ import net.i2pm.alps.api.MessageSpecification;
 import java.util.List;
 
 /** A message specification of a {@link ProcessSnapshot}: a kind of message subjects exchange. */
-public final class MessageSnapshot extends ElementSnapshot {
+public final class MessageSpecificationSnapshot extends ElementSnapshot {
 
     private final List<String> payloadIris;
 
-    MessageSnapshot(MessageSpecification source) {
+    MessageSpecificationSnapshot(MessageSpecification source) {
         super(source);
         this.payloadIris = source.payloads().stream().map(p -> p.iri()).toList();
     }

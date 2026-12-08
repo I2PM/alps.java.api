@@ -79,10 +79,10 @@ class SnapshotTest {
         ProcessSnapshot snap = model.snapshot();
         assertEquals(2, snap.subjects().size());
         assertEquals(List.of("Customer"), snap.startSubjects().stream().map(ElementSnapshot::name).toList());
-        assertEquals(2, snap.messages().size());
+        assertEquals(2, snap.messageSpecifications().size());
 
         SubjectSnapshot customer = snap.subject("Customer").orElseThrow();
-        BehaviorSnapshot sbd = customer.baseBehavior().orElseThrow();
+        SubjectBehaviorSnapshot sbd = customer.baseBehavior().orElseThrow();
         assertEquals(customer, sbd.subject().orElseThrow());
         assertEquals("SendOrder", sbd.initialState().orElseThrow().name());
         assertEquals(2, sbd.endStates().size());
@@ -93,7 +93,7 @@ class SnapshotTest {
                 waiting.outgoingTransitions().stream().map(ElementSnapshot::name).toList(), "sorted by IRI");
 
         TransitionSnapshot received = waiting.outgoingTransitions().get(0);
-        assertEquals("Invoice", received.message().orElseThrow().name());
+        assertEquals("Invoice", received.messageType().orElseThrow().name());
         assertEquals("Shop", received.partner().orElseThrow().name());
         assertEquals("Paid", received.target().orElseThrow().name());
         assertEquals(waiting, received.source().orElseThrow());
@@ -109,7 +109,7 @@ class SnapshotTest {
         MessageExchangeSnapshot exchange = received.messageExchange().get();
         assertEquals("Shop", exchange.sender().orElseThrow().name());
         assertEquals(List.of(exchange), customer.incomingMessageExchanges().stream()
-                .filter(x -> x.message().orElseThrow().name().equals("Invoice")).toList());
+                .filter(x -> x.messageType().orElseThrow().name().equals("Invoice")).toList());
         assertEquals(snap.element(received.iri()), Optional.of(received));
     }
 
@@ -168,7 +168,7 @@ class SnapshotTest {
         List<String> names = new ArrayList<>();
         for (SubjectSnapshot s : snap.subjects()) {
             names.add(s.name());
-            for (BehaviorSnapshot b : s.behaviors()) {
+            for (SubjectBehaviorSnapshot b : s.behaviors()) {
                 b.states().forEach(st -> names.add(st.name()));
                 b.transitions().forEach(t -> names.add(t.name()));
             }
@@ -186,12 +186,12 @@ class SnapshotTest {
         private final Map<SubjectSnapshot, Deque<Delivered>> inputPools = new HashMap<>();
         private final List<String> trace = new ArrayList<>();
 
-        record Delivered(SubjectSnapshot from, MessageSnapshot message) { }
+        record Delivered(SubjectSnapshot from, MessageSpecificationSnapshot message) { }
 
         MiniEngine(ProcessSnapshot snap) {
             this.snap = snap;
             for (SubjectSnapshot s : snap.subjects()) {
-                s.baseBehavior().flatMap(BehaviorSnapshot::initialState).ifPresent(st -> current.put(s, st));
+                s.baseBehavior().flatMap(SubjectBehaviorSnapshot::initialState).ifPresent(st -> current.put(s, st));
                 inputPools.put(s, new ArrayDeque<>());
             }
         }
@@ -227,12 +227,12 @@ class SnapshotTest {
         }
 
         private static boolean matches(TransitionSnapshot receive, Delivered d) {
-            return receive.message().equals(Optional.of(d.message()))
+            return receive.messageType().equals(Optional.of(d.message()))
                     && receive.partner().map(p -> p.equals(d.from())).orElse(true);
         }
 
         private void fire(SubjectSnapshot s, TransitionSnapshot t) {
-            if (t.isSend()) inputPools.get(t.partner().orElseThrow()).add(new Delivered(s, t.message().orElseThrow()));
+            if (t.isSend()) inputPools.get(t.partner().orElseThrow()).add(new Delivered(s, t.messageType().orElseThrow()));
             if (t.isReceive()) inputPools.get(s).removeIf(new java.util.function.Predicate<>() {
                 boolean done;
                 public boolean test(Delivered d) {
