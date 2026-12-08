@@ -1,0 +1,22 @@
+# Test fixture: literals that do not match their datatype, as written by some PASS tools.
+# They must be kept unchanged and reported; valid values must not be reported.
+@prefix :     <http://example.org/alps-test/literals#> .
+@prefix pass: <http://www.i2pm.net/standard-pass-ont#> .
+@prefix alps: <http://www.imi.kit.edu/abstract-pass-ont#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+:Model a pass:PASSProcessModel ;
+    pass:hasModelComponentID "Model" ;
+    pass:contains :S1 , :S2 .
+
+:S1 a pass:FullySpecifiedSubject ;
+    pass:hasModelComponentID "S1" ;
+    alps:hasSimpleSimDurationMeanValue "P1DT"^^xsd:dayTimeDuration ;
+    pass:hasMaximumSubjectInstanceRestriction "many"^^xsd:nonNegativeInteger .
+
+:S2 a pass:FullySpecifiedSubject ;
+    pass:hasModelComponentID "S2" ;
+    alps:hasSimpleSimDurationMeanValue "P1DT"^^xsd:dayTimeDuration ;
+    alps:hasSimpleSimDurationMinValue "PT2H24M1,27897692436818E-12S"^^xsd:dayTimeDuration ;
+    alps:hasSimpleSimDurationMaxValue "PT2H"^^xsd:dayTimeDuration ;
+    pass:hasMaximumSubjectInstanceRestriction "3"^^xsd:nonNegativeInteger .

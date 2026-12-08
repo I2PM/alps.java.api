@@ -110,11 +110,13 @@ public final class GraphDocument implements PassDocument {
                                       TypeRegistry registry, String sourceName) throws IOException {
         Model model = ModelFactory.createDefaultModel();
         List<LoadIssue> issues = List.of();
+        String text = IriRepair.decode(in.readAllBytes());
+        LiteralCheck.ParserMessages messages = new LiteralCheck.ParserMessages(sourceName);
         try {
+            String toParse = text;
             if (format == RdfFormat.RDF_XML || format == RdfFormat.JSON_LD) {
                 // The formats PASS tools write; check (and repair) invalid IRIs before Jena sees them.
                 boolean repair = options.iriHandling() == LoadOptions.IriHandling.REPAIR;
-                String text = IriRepair.decode(in.readAllBytes());
                 IriRepair.Result scan = format == RdfFormat.RDF_XML
                         ? IriRepair.scanRdfXml(text, repair)
                         : JsonLdIriRepair.scan(text, repair);
@@ -122,19 +124,28 @@ public final class GraphDocument implements PassDocument {
                 if (!repair && !issues.isEmpty()) {
                     throw new IOException(strictModeMessage(sourceName, issues));
                 }
-                RDFParser.fromString(scan.text(), lang(format)).base(baseIri).parse(model);
-            } else {
-                RDFParser.source(in).lang(lang(format)).base(baseIri).parse(model);
+                toParse = scan.text();
             }
+            RDFParser.fromString(toParse, lang(format)).base(baseIri).errorHandler(messages).parse(model);
         } catch (RiotException e) {
             throw new IOException("Not a readable " + format + " document: " + e.getMessage(), e);
         }
-        if (!issues.isEmpty()) {
-            issues.forEach(options.issueListener());
-            LOG.warn("Repaired {} invalid IRI(s) while loading {}; first: {}", issues.size(), sourceName,
-                    issues.get(0).message());
+        // Invalid literals never stop loading (not even in strict mode): they are kept unchanged and reported.
+        List<LoadIssue> all = new ArrayList<>(issues);
+        all.addAll(LiteralCheck.check(model, messages, text));
+        if (!all.isEmpty()) {
+            all.forEach(options.issueListener());
+            LOG.warn("Loaded {} with {} issue(s): {}; first: {}", sourceName, all.size(), countByKind(all),
+                    all.get(0).message());
         }
-        return new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, issues);
+        return new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, all);
+    }
+
+    private static String countByKind(List<LoadIssue> issues) {
+        Map<LoadIssue.Kind, Long> counts = new java.util.EnumMap<>(LoadIssue.Kind.class);
+        issues.forEach(i -> counts.merge(i.kind(), 1L, Long::sum));
+        return counts.entrySet().stream().map(e -> e.getValue() + " " + e.getKey())
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     private static String strictModeMessage(String sourceName, List<LoadIssue> issues) {

@@ -40,8 +40,14 @@ class RealModelsSmokeTest {
                     }
                 }
             }
-            System.out.printf("%-60s models=%d subjects=%d elements=%d%n", file.getFileName(), models.size(),
-                    models.stream().mapToInt(m -> m.subjects().size()).sum(), elements);
+            String issues = doc.loadIssues().stream()
+                    .collect(java.util.stream.Collectors.groupingBy(LoadIssue::kind, java.util.TreeMap::new,
+                            java.util.stream.Collectors.counting()))
+                    .toString();
+            System.out.printf("%-60s models=%d subjects=%d elements=%d issues=%s%n", file.getFileName(), models.size(),
+                    models.stream().mapToInt(m -> m.subjects().size()).sum(), elements, issues);
+            doc.loadIssues().stream().filter(i -> i.kind() == LoadIssue.Kind.LITERAL_INVALID).limit(3)
+                    .forEach(i -> System.out.println("    " + i.message()));
         }));
     }
 }

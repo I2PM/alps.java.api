@@ -23,7 +23,8 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
 - Nothing is lost: statements the library does not interpret (other tools' data, unknown types) are kept and
   written back unchanged.
 - Tolerant loading: invalid IRIs written by some PASS tools (`...#[Test]_Model`, `.../SID 18`) are repaired
-  and reported, or refused in strict mode.
+  and reported, or refused in strict mode. Values that do not match their datatype (such as a duration `P1DT`)
+  are kept and reported.
 - Few dependencies: Jena 6 (core and file formats), plus SLF4J and Gson, which Jena uses anyway. The Standard
   PASS 1.1.0 and ALPS 0.9.0 ontologies are bundled, so no network access is needed.
 
@@ -118,6 +119,21 @@ PassDocument.load(file, LoadOptions.defaults().strict());
 The repair applies to RDF/XML and JSON-LD, the formats the PASS tools write, with the same rules for both: the
 same invalid IRI gets the same repaired IRI in either format. Only IRIs are changed, never literal values. In
 JSON-LD, line numbers point to the first occurrence of the invalid IRI in the source.
+
+### Invalid values
+
+Some tools write values that do not match their datatype, for example the durations `P1DT` or
+`PT5M2,4S` (decimal comma) as `xsd:dayTimeDuration`. Such values are kept unchanged, so saving writes them back
+as they were, but each distinct value is reported in `loadIssues()` with the kind `LITERAL_INVALID`, its line,
+datatype, property and element:
+
+```
+line 788: invalid value "P1DT" for xsd:dayTimeDuration in hasSimpleSimDurationMeanValue of <...#SBD_5_DoState_1056> (5 occurrences)
+```
+
+They never stop loading, not even in strict mode, because the file can still be read; applications that
+compute with these values should check the issues. Typed accessors such as `Subject.maximumInstances()` return an
+empty result for an invalid value instead of failing.
 
 ## Design
 
