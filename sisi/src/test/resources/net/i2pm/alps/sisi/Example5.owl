@@ -1,0 +1,941 @@
+<?xml version="1.0"?>
+
+<!DOCTYPE rdf:RDF [ 
+    <!ENTITY owl "http://www.w3.org/2002/07/owl#" >
+    <!ENTITY xsd "http://www.w3.org/2001/XMLSchema#" >
+    <!ENTITY rdfs "http://www.w3.org/2000/01/rdf-schema#" >
+    <!ENTITY abstract-pass-ont "http://www.imi.kit.edu/abstract-pass-ont#" >
+    <!ENTITY standard-pass-ont "http://www.i2pm.net/standard-pass-ont#" >
+    <!ENTITY aip "http://www.ce.jku.edu/aspect-injection-pass-ont#" >
+    <!ENTITY rdf "http://www.w3.org/1999/02/22-rdf-syntax-ns#" >
+]>
+
+<rdf:RDF xmlns:abstract-pass-ont="http://www.imi.kit.edu/abstract-pass-ont#" xmlns:standard-pass-ont="http://www.i2pm.net/standard-pass-ont#" xmlns:aip="http://www.ce.jku.edu/aspect-injection-pass-ont#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:owl="http://www.w3.org/2002/07/owl#" xmlns:xsd="http://www.w3.org/2001/XMLSchema#" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:Zeichenblatt-1="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#" xmlns="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1">
+	<owl:Ontology rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1">
+		<owl:versionIRI rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1/2026-12-03"></owl:versionIRI>
+		<owl:imports rdf:resource="http://www.imi.kit.edu/abstract-pass-ont"></owl:imports>
+		<owl:imports rdf:resource="http://www.imi.kit.edu/abstract-pass-ont/0.9.0"></owl:imports>
+		<owl:imports rdf:resource="http://www.i2pm.net/standard-pass-ont"></owl:imports>
+		<owl:imports rdf:resource="http://www.i2pm.net/standard-pass-ont/1.1.0"></owl:imports>
+	</owl:Ontology>
+	<owl:Class rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#VisioShapesInternalDataMappingFunction" >
+		<rdfs:subClassOf rdf:resource="http://www.i2pm.net/standard-pass-ont#DataMappingFunction"></rdfs:subClassOf>
+	</owl:Class>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#Example5" >
+		<rdf:type rdf:resource="&standard-pass-ont;PASSProcessModel" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#Model</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Example5</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_InterfaceSubject_102" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_147" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_40" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_40" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_31" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_31" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_157" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_38" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_38" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_42" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_42" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_167" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_58" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_167_message_58" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_174" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_66" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_174_message_66" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1" >
+		<rdf:type rdf:resource="&abstract-pass-ont;ModelLayer" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SID_1</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_InterfaceSubject_102" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_147" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_40" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_40" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_31" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_31" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_157" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_38" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_38" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_42" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_42" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_167" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_58" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_167_message_58" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_174" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_66" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_174_message_66" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" >
+		<rdf:type rdf:resource="&standard-pass-ont;FullySpecifiedSubject" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_FullySpecifiedSubject_2</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Subject 1</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:containsBehavior rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:containsBehavior>
+		<standard-pass-ont:containsBaseBehavior rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:containsBaseBehavior>
+		<rdfs:comment xml:lang="en" >a very import subject</rdfs:comment>
+		<standard-pass-ont:hasMaximumSubjectInstanceRestriction rdf:datatype="http://www.w3.org/2001/XMLSchema#integer" >1</standard-pass-ont:hasMaximumSubjectInstanceRestriction>
+		<abstract-pass-ont:hasExecutionCostPerHour rdf:datatype="&xsd;double" >20</abstract-pass-ont:hasExecutionCostPerHour>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" >
+		<rdf:type rdf:resource="&standard-pass-ont;FullySpecifiedSubject" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_FullySpecifiedSubject_52</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Subject 2</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:containsBehavior rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:containsBehavior>
+		<standard-pass-ont:containsBaseBehavior rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:containsBaseBehavior>
+		<standard-pass-ont:hasMaximumSubjectInstanceRestriction rdf:datatype="http://www.w3.org/2001/XMLSchema#integer" >1</standard-pass-ont:hasMaximumSubjectInstanceRestriction>
+		<abstract-pass-ont:hasExecutionCostPerHour rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasExecutionCostPerHour>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_InterfaceSubject_102" >
+		<rdf:type rdf:resource="&standard-pass-ont;InterfaceSubject" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_InterfaceSubject_102</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Interface Subject 3</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasMaximumSubjectInstanceRestriction rdf:datatype="http://www.w3.org/2001/XMLSchema#integer" >1</standard-pass-ont:hasMaximumSubjectInstanceRestriction>
+		<abstract-pass-ont:hasSimpleSimInterfaceSubjectResponseDefinition rdf:parseType="Literal" >
+			<responseObjects xmlns="">
+				<responseObject>
+					<inquierySubject>Subject 2</inquierySubject>
+					<inquieryMessage>Request C</inquieryMessage>
+					<responseMessage>Answer C</responseMessage>
+					<responseTimeMean>0.1</responseTimeMean>
+					<responseTimeDeviation>0</responseTimeDeviation>
+					<responseTimeMin></responseTimeMin>
+					<responseTimeMax></responseTimeMax>
+					<responseChanceValue>1</responseChanceValue>
+				</responseObject>
+			</responseObjects>
+		</abstract-pass-ont:hasSimpleSimInterfaceSubjectResponseDefinition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_147" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchangeList" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >MessageExchangeList_on_SID_1_StandardMessageConnector_147</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SID_1_StandardMessageConnector_147</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_40" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_31" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_40" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageSpecification" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >message_40</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Request B</standard-pass-ont:hasModelComponentLabel>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >PT10M0.48S</abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue>
+		<standard-pass-ont:containsPayloadDescription rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_40" ></standard-pass-ont:containsPayloadDescription>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_40" >
+		<rdf:type rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_40" ></rdf:type>
+	</owl:NamedIndividual>
+	<owl:DatatypeProperty rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE3" >
+		<rdfs:label xml:lang="en" >DataElement_SID_1_6_DE3</rdfs:label>
+		<rdfs:subPropertyOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#ModelInternalDataProperty" ></rdfs:subPropertyOf>
+		<rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string" ></rdfs:range>
+	</owl:DatatypeProperty>
+	<owl:Class rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_40" >
+		<rdfs:subClassOf rdf:resource="http://www.i2pm.net/standard-pass-ont#PayloadDataObjectDefinition"></rdfs:subClassOf>
+		<owl:equivalentClass>
+			<owl:Class>
+				<owl:oneOf rdf:parseType="Collection">
+					<rdf:Description rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_40" ></rdf:Description>
+				</owl:oneOf>
+			</owl:Class>
+		</owl:equivalentClass>
+		<rdfs:subClassOf >
+			<owl:Restriction>
+				<owl:onProperty rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE3"></owl:onProperty>
+				<owl:onDataRange rdf:resource="http://www.w3.org/2001/XMLSchema#string"></owl:onDataRange>
+				<owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+			</owl:Restriction>
+		</rdfs:subClassOf>
+	</owl:Class>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_40" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchange" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_StandardMessageConnector_147_message_40</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Message: Request B From: Subject 1 To: Subject 2</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSender rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:hasSender>
+		<standard-pass-ont:hasReceiver rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:hasReceiver>
+		<standard-pass-ont:hasMessageType rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_40" ></standard-pass-ont:hasMessageType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_31" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageSpecification" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >message_31</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Request A</standard-pass-ont:hasModelComponentLabel>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue>
+		<standard-pass-ont:containsPayloadDescription rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_31" ></standard-pass-ont:containsPayloadDescription>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_31" >
+		<rdf:type rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_31" ></rdf:type>
+	</owl:NamedIndividual>
+	<owl:DatatypeProperty rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE9" >
+		<rdfs:label xml:lang="en" >DataElement_SID_1_6_DE9</rdfs:label>
+		<rdfs:subPropertyOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#ModelInternalDataProperty" ></rdfs:subPropertyOf>
+		<rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string" ></rdfs:range>
+	</owl:DatatypeProperty>
+	<owl:Class rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_31" >
+		<rdfs:subClassOf rdf:resource="http://www.i2pm.net/standard-pass-ont#PayloadDataObjectDefinition"></rdfs:subClassOf>
+		<owl:equivalentClass>
+			<owl:Class>
+				<owl:oneOf rdf:parseType="Collection">
+					<rdf:Description rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_31" ></rdf:Description>
+				</owl:oneOf>
+			</owl:Class>
+		</owl:equivalentClass>
+		<rdfs:subClassOf >
+			<owl:Restriction>
+				<owl:onProperty rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE9"></owl:onProperty>
+				<owl:onDataRange rdf:resource="http://www.w3.org/2001/XMLSchema#string"></owl:onDataRange>
+				<owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+			</owl:Restriction>
+		</rdfs:subClassOf>
+	</owl:Class>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_31" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchange" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_StandardMessageConnector_147_message_31</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Message: Request A From: Subject 1 To: Subject 2</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSender rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:hasSender>
+		<standard-pass-ont:hasReceiver rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:hasReceiver>
+		<standard-pass-ont:hasMessageType rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_31" ></standard-pass-ont:hasMessageType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_157" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchangeList" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >MessageExchangeList_on_SID_1_StandardMessageConnector_157</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SID_1_StandardMessageConnector_157</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_38" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_42" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_38" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageSpecification" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >message_38</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Answer A</standard-pass-ont:hasModelComponentLabel>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue>
+		<standard-pass-ont:containsPayloadDescription rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_38" ></standard-pass-ont:containsPayloadDescription>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_38" >
+		<rdf:type rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_38" ></rdf:type>
+	</owl:NamedIndividual>
+	<owl:DatatypeProperty rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE15" >
+		<rdfs:label xml:lang="en" >DataElement_SID_1_6_DE15</rdfs:label>
+		<rdfs:subPropertyOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#ModelInternalDataProperty" ></rdfs:subPropertyOf>
+		<rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string" ></rdfs:range>
+	</owl:DatatypeProperty>
+	<owl:Class rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_38" >
+		<rdfs:subClassOf rdf:resource="http://www.i2pm.net/standard-pass-ont#PayloadDataObjectDefinition"></rdfs:subClassOf>
+		<owl:equivalentClass>
+			<owl:Class>
+				<owl:oneOf rdf:parseType="Collection">
+					<rdf:Description rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_38" ></rdf:Description>
+				</owl:oneOf>
+			</owl:Class>
+		</owl:equivalentClass>
+		<rdfs:subClassOf >
+			<owl:Restriction>
+				<owl:onProperty rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE15"></owl:onProperty>
+				<owl:onDataRange rdf:resource="http://www.w3.org/2001/XMLSchema#string"></owl:onDataRange>
+				<owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+			</owl:Restriction>
+		</rdfs:subClassOf>
+	</owl:Class>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_38" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchange" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_StandardMessageConnector_157_message_38</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Message: Answer A From: Subject 2 To: Subject 1</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSender rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:hasSender>
+		<standard-pass-ont:hasReceiver rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:hasReceiver>
+		<standard-pass-ont:hasMessageType rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_38" ></standard-pass-ont:hasMessageType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_42" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageSpecification" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >message_42</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Answer B</standard-pass-ont:hasModelComponentLabel>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >PT10M0.48S</abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue>
+		<standard-pass-ont:containsPayloadDescription rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_42" ></standard-pass-ont:containsPayloadDescription>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_42" >
+		<rdf:type rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_42" ></rdf:type>
+	</owl:NamedIndividual>
+	<owl:DatatypeProperty rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE21" >
+		<rdfs:label xml:lang="en" >DataElement_SID_1_6_DE21</rdfs:label>
+		<rdfs:subPropertyOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#ModelInternalDataProperty" ></rdfs:subPropertyOf>
+		<rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string" ></rdfs:range>
+	</owl:DatatypeProperty>
+	<owl:Class rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_42" >
+		<rdfs:subClassOf rdf:resource="http://www.i2pm.net/standard-pass-ont#PayloadDataObjectDefinition"></rdfs:subClassOf>
+		<owl:equivalentClass>
+			<owl:Class>
+				<owl:oneOf rdf:parseType="Collection">
+					<rdf:Description rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_42" ></rdf:Description>
+				</owl:oneOf>
+			</owl:Class>
+		</owl:equivalentClass>
+		<rdfs:subClassOf >
+			<owl:Restriction>
+				<owl:onProperty rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE21"></owl:onProperty>
+				<owl:onDataRange rdf:resource="http://www.w3.org/2001/XMLSchema#string"></owl:onDataRange>
+				<owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+			</owl:Restriction>
+		</rdfs:subClassOf>
+	</owl:Class>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_42" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchange" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_StandardMessageConnector_157_message_42</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Message: Answer B From: Subject 2 To: Subject 1</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSender rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:hasSender>
+		<standard-pass-ont:hasReceiver rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:hasReceiver>
+		<standard-pass-ont:hasMessageType rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_42" ></standard-pass-ont:hasMessageType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_167" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchangeList" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >MessageExchangeList_on_SID_1_StandardMessageConnector_167</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SID_1_StandardMessageConnector_167</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_167_message_58" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_58" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageSpecification" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >message_58</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Request C</standard-pass-ont:hasModelComponentLabel>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue>
+		<standard-pass-ont:containsPayloadDescription rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_58" ></standard-pass-ont:containsPayloadDescription>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_58" >
+		<rdf:type rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_58" ></rdf:type>
+	</owl:NamedIndividual>
+	<owl:DatatypeProperty rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE27" >
+		<rdfs:label xml:lang="en" >DataElement_SID_1_6_DE27</rdfs:label>
+		<rdfs:subPropertyOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#ModelInternalDataProperty" ></rdfs:subPropertyOf>
+		<rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string" ></rdfs:range>
+	</owl:DatatypeProperty>
+	<owl:Class rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_58" >
+		<rdfs:subClassOf rdf:resource="http://www.i2pm.net/standard-pass-ont#PayloadDataObjectDefinition"></rdfs:subClassOf>
+		<owl:equivalentClass>
+			<owl:Class>
+				<owl:oneOf rdf:parseType="Collection">
+					<rdf:Description rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_58" ></rdf:Description>
+				</owl:oneOf>
+			</owl:Class>
+		</owl:equivalentClass>
+		<rdfs:subClassOf >
+			<owl:Restriction>
+				<owl:onProperty rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE27"></owl:onProperty>
+				<owl:onDataRange rdf:resource="http://www.w3.org/2001/XMLSchema#string"></owl:onDataRange>
+				<owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+			</owl:Restriction>
+		</rdfs:subClassOf>
+	</owl:Class>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_167_message_58" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchange" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_StandardMessageConnector_167_message_58</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Message: Request C From: Subject 2 To: Interface Subject 3</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSender rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:hasSender>
+		<standard-pass-ont:hasReceiver rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_InterfaceSubject_102" ></standard-pass-ont:hasReceiver>
+		<standard-pass-ont:hasMessageType rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_58" ></standard-pass-ont:hasMessageType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#MessageExchangeList_on_SID_1_StandardMessageConnector_174" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchangeList" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >MessageExchangeList_on_SID_1_StandardMessageConnector_174</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SID_1_StandardMessageConnector_174</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_174_message_66" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_66" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageSpecification" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >message_66</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Answer C</standard-pass-ont:hasModelComponentLabel>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimTransmissionDurationMinValue>
+		<standard-pass-ont:containsPayloadDescription rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_66" ></standard-pass-ont:containsPayloadDescription>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_66" >
+		<rdf:type rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_66" ></rdf:type>
+	</owl:NamedIndividual>
+	<owl:DatatypeProperty rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE33" >
+		<rdfs:label xml:lang="en" >DataElement_SID_1_6_DE33</rdfs:label>
+		<rdfs:subPropertyOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#ModelInternalDataProperty" ></rdfs:subPropertyOf>
+		<rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string" ></rdfs:range>
+	</owl:DatatypeProperty>
+	<owl:Class rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_66" >
+		<rdfs:subClassOf rdf:resource="http://www.i2pm.net/standard-pass-ont#PayloadDataObjectDefinition"></rdfs:subClassOf>
+		<owl:equivalentClass>
+			<owl:Class>
+				<owl:oneOf rdf:parseType="Collection">
+					<rdf:Description rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#PayloadDefinition_of_message_66" ></rdf:Description>
+				</owl:oneOf>
+			</owl:Class>
+		</owl:equivalentClass>
+		<rdfs:subClassOf >
+			<owl:Restriction>
+				<owl:onProperty rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#DataElement_SID_1_6_DE33"></owl:onProperty>
+				<owl:onDataRange rdf:resource="http://www.w3.org/2001/XMLSchema#string"></owl:onDataRange>
+				<owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+			</owl:Restriction>
+		</rdfs:subClassOf>
+	</owl:Class>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_174_message_66" >
+		<rdf:type rdf:resource="&standard-pass-ont;MessageExchange" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SID_1_StandardMessageConnector_174_message_66</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Message: Answer C From: Interface Subject 3 To: Subject 2</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSender rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_InterfaceSubject_102" ></standard-pass-ont:hasSender>
+		<standard-pass-ont:hasReceiver rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:hasReceiver>
+		<standard-pass-ont:hasMessageType rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_66" ></standard-pass-ont:hasMessageType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SID_1_FullySpecifiedSubject_2" >
+		<rdf:type rdf:resource="&standard-pass-ont;SubjectBehavior" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_SID_1_FullySpecifiedSubject_2</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD: Subject 1-4</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasInitialState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_2" ></standard-pass-ont:hasInitialState>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_18" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_21" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_SendState_21" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_36" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_36_sendTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_41" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_ReceiveState_41" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_56" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_56_receiveTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_61" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_61" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_77" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_80" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_SendState_80" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_95" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_95_sendTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_100" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_ReceiveState_100" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_115" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_115_receiveTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:hasEndState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_120" ></standard-pass-ont:hasEndState>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_120" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_120" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_153" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_136" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_136" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_157" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_2" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoState_2</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do State</standard-pass-ont:hasModelComponentLabel>
+		<rdf:type rdf:resource="&standard-pass-ont;InitialStateOfBehavior" ></rdf:type>
+		<standard-pass-ont:isInitialStateOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:isInitialStateOf>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionDo1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >PT5M0.24S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_2" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_DoState_2</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_DoState_2</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_18" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_18" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoTransition_18</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do Transition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_2" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_21" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<abstract-pass-ont:hasSimpleSimChoiceChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimChoiceChance>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_21" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_SendState_21</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Send State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionSend" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_SendState_21" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_SendState_21</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_SendState_21</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_21" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_36" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_36" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_SendTransition_36</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >To: Subject 2
+Msg: Request A</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_21" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_41" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_36_sendTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_36_sendTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_SendTransition_36_sendTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_4_SendTransition_36_sendTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_31" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:requiresMessageSentTo rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:requiresMessageSentTo>
+		<standard-pass-ont:requiresSendingOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_31" ></standard-pass-ont:requiresSendingOfMessage>
+		<standard-pass-ont:hasSendType rdf:resource="http://www.i2pm.net/standard-pass-ont#SendTypeStandard" ></standard-pass-ont:hasSendType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_41" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_ReceiveState_41</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Receive State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionReceive1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimBilledWaitingTime rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimBilledWaitingTime>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_ReceiveState_41" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_ReceiveState_41</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_ReceiveState_41</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_41" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_56" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_56" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_ReceiveTransition_56</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >From: Subject 2
+Msg: Answer A</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_41" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_61" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_56_receiveTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_56_receiveTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_ReceiveTransition_56_receiveTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_4_ReceiveTransition_56_receiveTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresMessageSentFrom rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:requiresMessageSentFrom>
+		<standard-pass-ont:requiresReceptionOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_38" ></standard-pass-ont:requiresReceptionOfMessage>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_38" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:hasReceiveType rdf:resource="http://www.i2pm.net/standard-pass-ont#ReceiveTypeStandard" ></standard-pass-ont:hasReceiveType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_61" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoState_61</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionDo1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >PT5M0.24S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_61" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_DoState_61</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_DoState_61</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_61" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_77" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_153" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_77" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoTransition_77</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do Transition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_61" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_80" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<abstract-pass-ont:hasSimpleSimChoiceChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimChoiceChance>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_80" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_SendState_80</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Send State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionSend" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_SendState_80" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_SendState_80</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_SendState_80</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_80" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_95" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_95" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_SendTransition_95</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >To: Subject 2
+Msg: Request B</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendState_80" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_100" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_95_sendTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_SendTransition_95_sendTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_SendTransition_95_sendTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_4_SendTransition_95_sendTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_40" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:requiresMessageSentTo rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:requiresMessageSentTo>
+		<standard-pass-ont:requiresSendingOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_40" ></standard-pass-ont:requiresSendingOfMessage>
+		<standard-pass-ont:hasSendType rdf:resource="http://www.i2pm.net/standard-pass-ont#SendTypeStandard" ></standard-pass-ont:hasSendType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_100" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_ReceiveState_100</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Receive State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionReceive1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimBilledWaitingTime rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimBilledWaitingTime>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_ReceiveState_100" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_ReceiveState_100</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_ReceiveState_100</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_100" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_115" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_115" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_ReceiveTransition_115</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >From: Subject 2
+Msg: Answer B</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveState_100" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_120" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_115_receiveTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_ReceiveTransition_115_receiveTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_ReceiveTransition_115_receiveTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_4_ReceiveTransition_115_receiveTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresMessageSentFrom rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:requiresMessageSentFrom>
+		<standard-pass-ont:requiresReceptionOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_42" ></standard-pass-ont:requiresReceptionOfMessage>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_42" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:hasReceiveType rdf:resource="http://www.i2pm.net/standard-pass-ont#ReceiveTypeStandard" ></standard-pass-ont:hasReceiveType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_120" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoState_120</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do State</standard-pass-ont:hasModelComponentLabel>
+		<rdf:type rdf:resource="&standard-pass-ont;EndState" ></rdf:type>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionDo1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimEndStayChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimEndStayChance>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_120" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_DoState_120</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_DoState_120</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_120" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_153" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoTransition_153</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do Transition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_61" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_136" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<abstract-pass-ont:hasSimpleSimChoiceChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimChoiceChance>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_136" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoState_136</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >test gleichverteilung</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionDo1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >PT12H</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >PT6H</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >20</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_4_DoState_136" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_4_DoState_136</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_4_DoState_136</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_136" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_157" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoTransition_157" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_4_DoTransition_157</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do Transition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_136" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_4_DoState_61" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<abstract-pass-ont:hasSimpleSimChoiceChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimChoiceChance>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SID_1_FullySpecifiedSubject_52" >
+		<rdf:type rdf:resource="&standard-pass-ont;SubjectBehavior" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_SID_1_FullySpecifiedSubject_52</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD: Subject 2-5</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasInitialState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_2" ></standard-pass-ont:hasInitialState>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_ReceiveState_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_17" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_17_receiveTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_22" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_DoState_22" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoTransition_38" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_41" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_SendState_41" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_56" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_56_sendTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_61" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_ReceiveState_61" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_76" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_76_receiveTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_81" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_SendState_81" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_96" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_DoState_96" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoTransition_112" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_115" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_115_sendTransitionCondition" ></standard-pass-ont:contains>
+		<standard-pass-ont:hasEndState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_120" ></standard-pass-ont:hasEndState>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_120" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_DoState_120" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_2" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_ReceiveState_2</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Receive State</standard-pass-ont:hasModelComponentLabel>
+		<rdf:type rdf:resource="&standard-pass-ont;InitialStateOfBehavior" ></rdf:type>
+		<standard-pass-ont:isInitialStateOf rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SID_1_FullySpecifiedSubject_52" ></standard-pass-ont:isInitialStateOf>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionReceive1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimBilledWaitingTime rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimBilledWaitingTime>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_ReceiveState_2" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_5_ReceiveState_2</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_5_ReceiveState_2</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_2" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_17" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_17" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_ReceiveTransition_17</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >From: Subject 1
+Msg: Request A</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_2" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_22" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_17_receiveTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_17_receiveTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_ReceiveTransition_17_receiveTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_5_ReceiveTransition_17_receiveTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresMessageSentFrom rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:requiresMessageSentFrom>
+		<standard-pass-ont:requiresReceptionOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_31" ></standard-pass-ont:requiresReceptionOfMessage>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_147_message_31" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:hasReceiveType rdf:resource="http://www.i2pm.net/standard-pass-ont#ReceiveTypeStandard" ></standard-pass-ont:hasReceiveType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_22" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_DoState_22</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionDo1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >PT5M0.24S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_DoState_22" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_5_DoState_22</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_5_DoState_22</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_22" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoTransition_38" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoTransition_38" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_DoTransition_38</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do Transition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_22" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_41" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<abstract-pass-ont:hasSimpleSimChoiceChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimChoiceChance>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_41" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_SendState_41</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Send State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionSend" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_SendState_41" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_5_SendState_41</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_5_SendState_41</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_41" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_56" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_56" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_SendTransition_56</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >To: Interface Subject 3
+Msg: Request C</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_41" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_61" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_56_sendTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_56_sendTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_SendTransition_56_sendTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_5_SendTransition_56_sendTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_167_message_58" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:requiresMessageSentTo rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_InterfaceSubject_102" ></standard-pass-ont:requiresMessageSentTo>
+		<standard-pass-ont:requiresSendingOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_58" ></standard-pass-ont:requiresSendingOfMessage>
+		<standard-pass-ont:hasSendType rdf:resource="http://www.i2pm.net/standard-pass-ont#SendTypeStandard" ></standard-pass-ont:hasSendType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_61" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_ReceiveState_61</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Receive State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionReceive1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimBilledWaitingTime rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimBilledWaitingTime>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_ReceiveState_61" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_5_ReceiveState_61</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_5_ReceiveState_61</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_61" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_76" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_76" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_ReceiveTransition_76</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >From: Interface Subject 3
+Msg: Answer C</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveState_61" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_96" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_76_receiveTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_ReceiveTransition_76_receiveTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;ReceiveTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_ReceiveTransition_76_receiveTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_5_ReceiveTransition_76_receiveTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresMessageSentFrom rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_InterfaceSubject_102" ></standard-pass-ont:requiresMessageSentFrom>
+		<standard-pass-ont:requiresReceptionOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_66" ></standard-pass-ont:requiresReceptionOfMessage>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_174_message_66" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:hasReceiveType rdf:resource="http://www.i2pm.net/standard-pass-ont#ReceiveTypeStandard" ></standard-pass-ont:hasReceiveType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_81" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_SendState_81</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Send State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionSend" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_SendState_81" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_5_SendState_81</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_5_SendState_81</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_81" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_115" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_96" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_DoState_96</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do State</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionDo1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >PT5M0.24S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_DoState_96" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_5_DoState_96</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_5_DoState_96</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_96" ></standard-pass-ont:contains>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoTransition_112" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoTransition_112" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_DoTransition_112</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do Transition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_96" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_81" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<abstract-pass-ont:hasSimpleSimChoiceChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimChoiceChance>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_115" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_SendTransition_115</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >To: Subject 1
+Msg: Answer A</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:hasSourceState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendState_81" ></standard-pass-ont:hasSourceState>
+		<standard-pass-ont:hasTargetState rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_120" ></standard-pass-ont:hasTargetState>
+		<standard-pass-ont:hasPriorityNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#positiveInteger" >1</standard-pass-ont:hasPriorityNumber>
+		<standard-pass-ont:hasTransitionCondition rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_115_sendTransitionCondition" ></standard-pass-ont:hasTransitionCondition>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_SendTransition_115_sendTransitionCondition" >
+		<rdf:type rdf:resource="&standard-pass-ont;SendTransitionCondition" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_SendTransition_115_sendTransitionCondition</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >SBD_5_SendTransition_115_sendTransitionCondition</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:requiresPerformedMessageExchange rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_StandardMessageConnector_157_message_38" ></standard-pass-ont:requiresPerformedMessageExchange>
+		<standard-pass-ont:requiresMessageSentTo rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SID_1_FullySpecifiedSubject_2" ></standard-pass-ont:requiresMessageSentTo>
+		<standard-pass-ont:requiresSendingOfMessage rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#message_38" ></standard-pass-ont:requiresSendingOfMessage>
+		<standard-pass-ont:hasSendType rdf:resource="http://www.i2pm.net/standard-pass-ont#SendTypeStandard" ></standard-pass-ont:hasSendType>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_120" >
+		<rdf:type rdf:resource="&standard-pass-ont;DoState" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >SBD_5_DoState_120</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >Do State</standard-pass-ont:hasModelComponentLabel>
+		<rdf:type rdf:resource="&standard-pass-ont;EndState" ></rdf:type>
+		<standard-pass-ont:hasFunctionSpecification rdf:resource="http://www.i2pm.net/standard-pass-ont#DefaultFunctionDo1_EnvironmentChoice" ></standard-pass-ont:hasFunctionSpecification>
+		<abstract-pass-ont:hasSimpleSimDurationMeanValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMeanValue>
+		<abstract-pass-ont:hasSimpleSimDurationDeviation rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationDeviation>
+		<abstract-pass-ont:hasSimpleSimDurationMaxValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMaxValue>
+		<abstract-pass-ont:hasSimpleSimDurationMinValue rdf:datatype="&xsd;dayTimeDuration" >P0DT0H0M0S</abstract-pass-ont:hasSimpleSimDurationMinValue>
+		<abstract-pass-ont:hasSimpleSimEndStayChance rdf:datatype="&xsd;double" >1</abstract-pass-ont:hasSimpleSimEndStayChance>
+		<abstract-pass-ont:hasSimpleSimCostPerExecution rdf:datatype="&xsd;double" >0</abstract-pass-ont:hasSimpleSimCostPerExecution>
+	</owl:NamedIndividual>
+	<owl:NamedIndividual rdf:about="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#action_of_SBD_5_DoState_120" >
+		<rdf:type rdf:resource="&standard-pass-ont;Action" ></rdf:type>
+		<standard-pass-ont:hasModelComponentID rdf:datatype="&xsd;string" >action_of_SBD_5_DoState_120</standard-pass-ont:hasModelComponentID>
+		<standard-pass-ont:hasModelComponentLabel xml:lang="en" >action_of_SBD_5_DoState_120</standard-pass-ont:hasModelComponentLabel>
+		<standard-pass-ont:contains rdf:resource="http://subjective-me.jimdo.com/s-bpm/processmodels/2026-12-03/Zeichenblatt-1#SBD_5_DoState_120" ></standard-pass-ont:contains>
+	</owl:NamedIndividual>
+</rdf:RDF>
+

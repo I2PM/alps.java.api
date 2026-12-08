@@ -5,7 +5,9 @@ VBA (`SiSi_*` in the add-in's sources) to work on [alps-java-api](../README.md) 
 It reads the SimpleSim values the add-in exports into OWL (durations, choice chances, end stay chances, billed
 waiting time, costs, timeouts).
 
-**Status: ported, not yet verified.** All five steps are done. Results are not yet compared with Visio SiSi's output.
+**Status: ported, verified on one model.** All five steps are done. On Example5 (two communicating subjects, one
+missing answer) every result Visio SiSi saved matches (see below). Choice segments and extensions with behaviors
+are not yet compared with Visio, because no exported model with them exists yet.
 
 | Step | Content | State |
 |---|---|---|
@@ -68,3 +70,12 @@ the diagrams of the Excel export.
 To verify the port, the same models need results from Visio SiSi: run SiSi in Visio on a model with SimpleSim
 values, export the model to OWL, and keep SiSi's results (the values it writes into the subject shapes, or its
 Excel export). Those become reference tests.
+
+`VisioReferenceTest` does this for Example5 from the SimpleSim examples: Visio SiSi saved its results in the subject
+shapes of Example5.vsdx (in days), and `src/test/resources/.../Example5.owl` was exported from the same drawing. All
+saved values (active, waiting and activation times with mean, sd, min and max, and the known flags) match the port to
+within 0.001 h.
+
+`RealModelsSiSiTest` runs SiSi on every model in a folder (`mvn test -Dalps.realModels=<folder>`, the same switch as
+the library's smoke test) and checks that it does not fail, gives the same result twice and gives sane numbers. On
+2026-12-08 it passed for 30 models (the Visio add-in's test models, the reference processes, Text-to-PASS output).
