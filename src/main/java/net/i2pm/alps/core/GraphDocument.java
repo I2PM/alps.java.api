@@ -13,6 +13,7 @@ import net.i2pm.alps.vocab.Alps;
 import net.i2pm.alps.vocab.StandardPass;
 import org.apache.jena.rdf.model.InfModel;
 import org.apache.jena.rdf.model.Model;
+import org.apache.jena.rdf.model.Property;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.rdf.model.RDFNode;
 import org.apache.jena.rdf.model.Resource;
@@ -222,6 +223,17 @@ public final class GraphDocument implements PassDocument {
         for (Statement s : raw.listStatements(null, StandardPass.hasModelComponentID, (RDFNode) null).toList()) {
             if (s.getObject().isLiteral() && id.equals(s.getObject().asLiteral().getLexicalForm())) {
                 return Optional.of(view(s.getSubject()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<String> labelOf(String iri) {
+        Resource r = raw.getResource(iri);
+        for (Property p : List.of(RDFS.label, StandardPass.hasModelComponentLabel)) {
+            for (RDFNode n : raw.listObjectsOfProperty(r, p).toList()) {
+                if (n.isLiteral()) return Optional.of(n.asLiteral().getLexicalForm());
             }
         }
         return Optional.empty();

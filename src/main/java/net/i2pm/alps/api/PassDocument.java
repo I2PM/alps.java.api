@@ -67,6 +67,12 @@ public interface PassDocument {
     /** The first element whose {@code hasModelComponentID} equals {@code id}. */
     Optional<PassElement> elementById(String id);
 
+    /**
+     * The label of any resource the document describes, also of what is not a PASS element, such as a class the
+     * model defines (element categories): its {@code rdfs:label}, else its {@code hasModelComponentLabel}.
+     */
+    Optional<String> labelOf(String iri);
+
     /** Adds a new, empty process model. */
     PassProcessModel createProcessModel(String id);
 
