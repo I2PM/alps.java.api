@@ -163,7 +163,9 @@
             <plugin>
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <configuration>
-                    <excludePackageNames>net.i2pm.alps.core</excludePackageNames>
+                    <excludePackageNames>net.i2pm.alps.core:net.i2pm.alps.core.*</excludePackageNames>
+                    <!-- One-sentence descriptions instead of @param/@return tags for simple accessors. -->
+                    <doclint>all,-missing</doclint>
                 </configuration>
                 <executions>
                     <execution>
