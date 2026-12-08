@@ -70,7 +70,25 @@ public interface PassDocument {
     /** Adds a new, empty process model. */
     PassProcessModel createProcessModel(String id);
 
-    /** Saves to a file with {@link SaveOptions#defaults()}; the format is taken from the file extension. */
+    /**
+     * Checks the document's process models for modelling mistakes and incomplete parts, with this document's
+     * {@link #validationOptions()}. Never changes the model.
+     */
+    ValidationReport validate();
+
+    /** Checks the document with the given options (see {@link ValidationOptions}). Never changes the model. */
+    ValidationReport validate(ValidationOptions options);
+
+    /** The options used by {@link #validate()} and on saving; set by {@link LoadOptions#validation} on loading. */
+    ValidationOptions validationOptions();
+
+    /** Changes the options used by {@link #validate()} and on saving. */
+    void setValidationOptions(ValidationOptions options);
+
+    /**
+     * Saves to a file with {@link SaveOptions#defaults()}; the format is taken from the file extension.
+     * If the {@link #validationOptions()} say so, the document is validated first (see {@link ValidationOptions}).
+     */
     default void save(Path file) throws IOException {
         save(file, SaveOptions.defaults());
     }

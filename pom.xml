@@ -52,6 +52,13 @@
             </exclusions>
         </dependency>
 
+        <!-- Model validation with SHACL shapes. Part of Jena; it only adds its own jar (no other libraries). -->
+        <dependency>
+            <groupId>org.apache.jena</groupId>
+            <artifactId>jena-shacl</artifactId>
+            <version>${jena.version}</version>
+        </dependency>
+
         <!-- The following are already Jena dependencies; they are declared because the library uses them directly. -->
         <!-- Logging API only; the application chooses the logging backend. -->
         <dependency>

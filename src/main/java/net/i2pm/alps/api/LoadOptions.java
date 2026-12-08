@@ -11,8 +11,10 @@ import java.util.function.Consumer;
  * @param iriHandling   what to do with IRIs that are not valid
  * @param issueListener called for every {@link LoadIssue} while loading; the issues are also available afterwards
  *                      through {@link PassDocument#loadIssues()}
+ * @param validation    the loaded document's validation options (see {@link PassDocument#validationOptions()});
+ *                      with {@link ValidationOptions#validateOnLoad()} the document is validated right after loading
  */
-public record LoadOptions(IriHandling iriHandling, Consumer<LoadIssue> issueListener) {
+public record LoadOptions(IriHandling iriHandling, Consumer<LoadIssue> issueListener, ValidationOptions validation) {
 
     /** What to do with IRIs that are not valid, such as {@code ...#[Test]_Model} or {@code .../SID 18}. */
     public enum IriHandling {
@@ -30,20 +32,26 @@ public record LoadOptions(IriHandling iriHandling, Consumer<LoadIssue> issueList
     public LoadOptions {
         Objects.requireNonNull(iriHandling, "iriHandling");
         Objects.requireNonNull(issueListener, "issueListener");
+        Objects.requireNonNull(validation, "validation");
     }
 
-    /** Repair invalid IRIs, no listener. */
+    /** Repair invalid IRIs, no listener, {@link ValidationOptions#defaults()} (validation only when asked for). */
     public static LoadOptions defaults() {
-        return new LoadOptions(IriHandling.REPAIR, issue -> { });
+        return new LoadOptions(IriHandling.REPAIR, issue -> { }, ValidationOptions.defaults());
     }
 
     /** These options, but refusing invalid IRIs. */
     public LoadOptions strict() {
-        return new LoadOptions(IriHandling.STRICT, issueListener);
+        return new LoadOptions(IriHandling.STRICT, issueListener, validation);
     }
 
     /** These options, with a listener that is told about each issue as it is found. */
     public LoadOptions onIssue(Consumer<LoadIssue> listener) {
-        return new LoadOptions(iriHandling, listener);
+        return new LoadOptions(iriHandling, listener, validation);
+    }
+
+    /** These options, giving the loaded document these validation options. */
+    public LoadOptions validation(ValidationOptions options) {
+        return new LoadOptions(iriHandling, issueListener, options);
     }
 }

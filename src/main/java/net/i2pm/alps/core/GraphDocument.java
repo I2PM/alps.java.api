@@ -7,6 +7,8 @@ import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.RdfFormat;
 import net.i2pm.alps.api.SaveOptions;
+import net.i2pm.alps.api.ValidationOptions;
+import net.i2pm.alps.api.ValidationReport;
 import net.i2pm.alps.vocab.Alps;
 import net.i2pm.alps.vocab.StandardPass;
 import org.apache.jena.rdf.model.InfModel;
@@ -68,6 +70,7 @@ public final class GraphDocument implements PassDocument {
     private final String baseIri;
     private final TypeRegistry registry;
     private final List<LoadIssue> loadIssues;
+    private ValidationOptions validationOptions = ValidationOptions.defaults();
     private final Map<Resource, GraphElement> views = new HashMap<>();
 
     private GraphDocument(Model raw, String baseIri, TypeRegistry registry, List<LoadIssue> loadIssues) {
@@ -136,7 +139,12 @@ public final class GraphDocument implements PassDocument {
             LOG.warn("Loaded {} with {} issue(s): {}; first: {}", sourceName, all.size(), countByKind(all),
                     all.get(0).message());
         }
-        return new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, all);
+        GraphDocument doc = new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, all);
+        doc.validationOptions = options.validation();
+        if (options.validation().onLoad() && options.validation().enabled()) {
+            options.validation().listener().accept(doc.validate());
+        }
+        return doc;
     }
 
     private static String countByKind(List<LoadIssue> issues) {
@@ -228,13 +236,43 @@ public final class GraphDocument implements PassDocument {
     public void save(Path file, SaveOptions options) throws IOException {
         RdfFormat format = RdfFormat.fromFileName(file).orElseThrow(() ->
                 new IOException("Cannot tell the RDF format from the file name: " + file));
-        try (OutputStream out = Files.newOutputStream(file)) {
-            save(out, format, options);
-        }
+        // Write to memory first: a save refused by validation or failing half-way leaves an existing file intact.
+        java.io.ByteArrayOutputStream content = new java.io.ByteArrayOutputStream();
+        save(content, format, options);
+        Files.write(file, content.toByteArray());
+    }
+
+    @Override
+    public ValidationReport validate() {
+        return validate(validationOptions);
+    }
+
+    @Override
+    public ValidationReport validate(ValidationOptions options) {
+        return Validator.validate(this, options);
+    }
+
+    @Override
+    public ValidationOptions validationOptions() {
+        return validationOptions;
+    }
+
+    @Override
+    public void setValidationOptions(ValidationOptions options) {
+        this.validationOptions = java.util.Objects.requireNonNull(options, "options");
     }
 
     @Override
     public void save(OutputStream out, RdfFormat format, SaveOptions options) throws IOException {
+        if (validationOptions.onSave() && validationOptions.enabled()) {
+            ValidationReport report = validate();
+            validationOptions.listener().accept(report);
+            if (validationOptions.failSaveOnErrors() && !report.conforms()) {
+                throw new IOException("Not saved: validation found " + report.errors().size() + " error(s)\n"
+                        + report.errors().stream().limit(MAX_LISTED_ISSUES).map(i -> "  " + i)
+                        .collect(java.util.stream.Collectors.joining("\n")));
+            }
+        }
         Model toWrite = options.links() == SaveOptions.Links.AS_STATED ? raw : withInverseLinks();
         try {
             RDFDataMgr.write(out, toWrite, writeFormat(format));

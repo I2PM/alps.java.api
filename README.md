@@ -29,13 +29,17 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
   inside a model file.
 - Every link can be read from both ends: the inverse of each `owl:inverseOf` pair in the ontologies is inferred,
   so it does not matter whether a file states `hasSourceState` or `hasOutgoingTransition`, `belongsTo` or
-  `contains`, `extends` or `isExtendedBy`. This also holds for the generic `related(...)`. A state can be a `DoState` and an initial and end state at the same time, as in real models.
+  `contains`, `extends` or `isExtendedBy`. This also holds for the generic `related(...)`.
+- A state can be a `DoState` and an initial and end state at the same time, as in real models.
+- Validation (`doc.validate()`) finds modelling mistakes and incomplete parts: missing or extra links, types the
+  ontologies declare disjoint, links to the wrong kind of element, unreachable states and dead ends, sends
+  without a matching receive. It runs only when asked, or on load or save if switched on.
 - Nothing is lost: statements the library does not interpret (other tools' data, unknown types) are kept and
   written back unchanged.
 - Tolerant loading: invalid IRIs written by some PASS tools (`...#[Test]_Model`, `.../SID 18`) are repaired
   and reported, or refused in strict mode. Values that do not match their datatype (such as a duration `P1DT`)
   are kept and reported.
-- Few dependencies: Jena 6 (core and file formats), plus SLF4J and Gson, which Jena uses anyway. The Standard
+- Few dependencies: Jena 6 (core, file formats and SHACL), plus SLF4J and Gson, which Jena uses anyway. The Standard
   PASS 1.1.0 and ALPS 0.9.0 ontologies are bundled, so no network access is needed.
 
 ## Requirements
@@ -159,6 +163,59 @@ Not covered by typed methods yet: data definitions and data mappings, input pool
 channels and restrictions, passive object lifecycles, SimpleSim and 2D layout values (all readable and writable
 through the generic access above). Models in the pre-1.0 PASS vocabulary (`FullySpecifiedSingleSubject`,
 `StandardTransition`, ...) load, but their elements are not recognized by kind.
+
+### Validation
+
+`doc.validate()` checks the document and returns a `ValidationReport`. It never changes the model.
+
+```java
+ValidationReport report = doc.validate();
+if (!report.conforms()) {                       // conforms: no errors (warnings are allowed)
+    for (ValidationIssue issue : report.errors()) {
+        System.out.println(issue);              // ERROR [send-transition-condition] Transition 'T1': ...
+        issue.element(doc);                     // the element it is about
+    }
+}
+report.countByRule();                           // {state-dead-end=2, ...}
+```
+
+Each finding has a severity (`ERROR`: breaks a rule of PASS/ALPS, `WARNING`: probably a mistake or incomplete,
+`INFO`: unusual but may be intended), a stable rule ID, its group of checks, the element and a message. The
+checks run on the model with inferences, so a link counts in whichever direction it is stated. The groups:
+
+| Group | What it checks | Examples of rules |
+|---|---|---|
+| `STRUCTURE` | What an element must have, and how many, following the ontologies' restrictions read strictly (SHACL shapes in [`pass-shapes.ttl`](src/main/resources/net/i2pm/alps/validation/pass-shapes.ttl)); classes in the PASS or ALPS namespace that the ontologies do not define | `transition-source`, `send-transition-condition`, `receive-condition-sender`, `exchange-message-type`, `unknown-class` |
+| `CONTRADICTIONS` | Types declared disjoint on one element | `disjoint-types` (a send state that is an end state) |
+| `LINK_TYPES` | Links to the wrong kind of element, judged by the properties' ranges; links to elements not in the document | `link-target-kind`, `link-target-missing` |
+| `BEHAVIOR` | Inside each behavior | `state-unreachable`, `state-dead-end`, `behavior-without-initial-state`, `send-state-transition` |
+| `INTERACTION` | Between subjects | `send-without-receive`, `receive-without-send`, `condition-exchange-mismatch`, `exchange-unused` |
+
+Validation runs only when `validate()` is called, unless switched on for loading or saving:
+
+```java
+// Choose checks, rules and severities
+doc.validate(ValidationOptions.defaults().without(Check.INTERACTION).disable("state-dead-end")
+        .minimumSeverity(Severity.WARNING));
+
+// Validate on loading, and give the document these options for later validate() calls
+PassDocument doc = PassDocument.load(file, LoadOptions.defaults()
+        .validation(ValidationOptions.defaults().validateOnLoad().onReport(r -> System.out.println(r))));
+
+// Validate before saving and refuse to save a model with errors (nothing is written then)
+doc.setValidationOptions(ValidationOptions.defaults().rejectSaveWithErrors());
+
+// Switch validation off
+doc.setValidationOptions(ValidationOptions.off());
+```
+
+The rules were calibrated on the Visio add-in's test models, the reference models and Text-to-PASS outputs (26
+models, about 2 seconds in total). What they report there: models in the pre-1.0 vocabulary and classes that
+exist in no ontology version (`unknown-class`), a receive condition without a sender, a transition whose target
+does not exist, and unreachable states, dead ends and unmatched messages in some `[Verif]` models. Two rules are only `INFO` because the tools
+do not write the information yet: `model-without-start-subject` and `link-target-missing` for function
+specifications. The shapes file can also be used without this library, with any SHACL validator, on a file
+saved with links in both directions.
 
 ### Invalid IRIs
 
