@@ -6,10 +6,11 @@ the [Standard PASS ontology](https://github.com/I2PM/Standard-PASS-Ontology), ex
 It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.api), built on
 [Apache Jena](https://jena.apache.org/).
 
-> **Status: rebuild in progress (0.1.0-SNAPSHOT).** The core is being rebuilt from scratch to use Jena's
-> ontology support instead of plain triple handling. The API is not stable yet and no release has been
-> published. The previous implementation (a 2024 port of alps.net.api) is kept for reference in
-> [`legacy/`](legacy/) and is no longer built.
+> **Version 1.1.0**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
+> complete rebuild on Jena with a new API; the earlier code (a 2024 port of alps.net.api, never released) is kept
+> for reference in [`legacy/`](legacy/) and is no longer built. From 1.1.0 on, the packages `api`, `snapshot` and
+> `vocab` keep their compatibility within a major version: minor versions only add. See
+> [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
@@ -23,8 +24,9 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
   way. ALPS relations are covered: `extendedSubject()`, `implementedSubjects()`, `extendedLayers()`, guards.
 - Editing that keeps the model consistent: create subjects, behaviors, states, transitions and messages; moving
   the initial state, re-targeting a transition or deleting an element updates every related statement.
-- Generic access to any property by IRI (`value`, `setValue`, `related`) for everything without a typed method,
-  such as SimpleSim values or 2D layout.
+- Generic access to any property by IRI (`value`, `setValue`, `related`, `addRelated`, `addType`) for everything
+  without a typed method, such as SimpleSim values or 2D layout. The IRIs of all ontology terms are constants in
+  `StandardPass` and `Alps`.
 - Types are understood through the ontologies (class and property hierarchies), including subclasses defined
   inside a model file.
 - Every link can be read from both ends: the inverse of each `owl:inverseOf` pair in the ontologies is inferred,
@@ -44,29 +46,41 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
 
 ## Requirements
 
-- Java 21 or later
-- Maven 3.9 to build
+- Java 21 or later. Maven is not needed: the Maven Wrapper (`mvnw`, `mvnw.cmd`) downloads it on first use.
+
+## Getting it
+
+The release on GitHub has these files:
+
+| File | For |
+|---|---|
+| `alps-java-api-1.1.0.jar` | Maven/Gradle projects (add Jena 6.3.0 and Gson yourself, or build with Maven as below) |
+| `alps-java-api-1.1.0-all.jar` | Projects without a build tool: the library with all its dependencies in one jar |
+| `alps-java-api-1.1.0-sources.jar`, `-javadoc.jar` | IDEs |
+
+The library logs through SLF4J and brings no logging backend. Without one, SLF4J prints a short notice once and
+logs nothing; add `slf4j-simple` or any other backend to see the library's warnings (e.g. about repaired IRIs).
 
 ## Building
 
 ```sh
-mvn package          # compiles, runs the tests, builds target/alps-java-api-0.1.0-SNAPSHOT.jar
-mvn install          # makes it available to your other Maven projects on this machine
+./mvnw package       # compiles, runs the tests, builds the jars in target/ (mvnw.cmd on Windows)
+./mvnw install       # makes it available to your other Maven projects on this machine
 ```
 
 To try the library on a folder of your own models (they are only read):
 
 ```sh
-mvn test -Dtest=RealModelsSmokeTest -Dsurefire.failIfNoSpecifiedTests=false -Dalps.realModels=/path/to/models
+./mvnw test -Dtest=RealModelsSmokeTest -Dsurefire.failIfNoSpecifiedTests=false -Dalps.realModels=/path/to/models
 ```
 
-To use it from another Maven project after `mvn install`:
+To use it from another Maven project after `./mvnw install`:
 
 ```xml
 <dependency>
     <groupId>net.i2pm.alps</groupId>
     <artifactId>alps-java-api</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -150,14 +164,18 @@ their states, transitions and conditions) and its message exchanges; a state tak
 specification takes its exchanges and payload descriptions. Elements still shared with something that remains
 are kept, and every statement pointing to a deleted element is removed.
 
-Properties without a typed method are reached by IRI:
+Properties without a typed method are reached by IRI; `StandardPass` and `Alps` hold the IRIs of all terms:
 
 ```java
-String alps = "http://www.imi.kit.edu/abstract-pass-ont#";
-state.value(alps + "hasSimpleSimDurationMeanValue");               // Optional<String>, e.g. "PT5M"
-state.setValue(alps + "hasSimpleSimDurationMeanValue", "PT10M", "http://www.w3.org/2001/XMLSchema#dayTimeDuration");
-subject.related(alps + "hasCommunicationChannel");                 // List<PassElement>
+state.value(Alps.hasSimpleSimDurationMeanValue);                   // Optional<String>, e.g. "PT5M"
+state.setValue(Alps.hasSimpleSimDurationMeanValue, "PT10M", "http://www.w3.org/2001/XMLSchema#dayTimeDuration");
+subject.related(Alps.hasCommunicationChannel);                     // List<PassElement>
+behavior.addRelated(StandardPass.hasEndState, state);              // a link; its inverse is read automatically
+state.addType(modelNs + "Category_Approval");                      // e.g. a class the model file defines
 ```
+
+The constants are named like the ontology terms, including their spelling (`DataObjectListDefintion`), so they
+always match the files.
 
 Not covered by typed methods yet: data definitions and data mappings, input pool constraints, communication
 channels and restrictions, passive object lifecycles, SimpleSim and 2D layout values (all readable and writable
@@ -229,7 +247,7 @@ for (SubjectSnapshot subject : snap.startSubjects()) {
     StateSnapshot state = subject.baseBehavior().orElseThrow().initialState().orElseThrow();
     for (TransitionSnapshot t : state.outgoingTransitions()) {
         t.kind();          // DO, SEND, RECEIVE, TIME, ...
-        t.message();       // for send/receive: the message
+        t.messageType();   // for send/receive: the message specification
         t.partner();       // the receiver or sender
         t.timeoutDuration();
         t.target();
@@ -292,8 +310,8 @@ The library is organized in layers:
 | Package | Purpose |
 |---|---|
 | `net.i2pm.alps.api` | The public API: plain Java interfaces, no Jena types. Start with `PassDocument`. |
-| `net.i2pm.alps.core` | The implementation. A `GraphDocument` keeps the model as a Jena graph; element objects are thin views on it. |
-| `net.i2pm.alps.vocab` | Constants for every class and property of the bundled ontologies (`StandardPass`, `Alps`), generated from the ontology files. |
+| `net.i2pm.alps.vocab` | The IRIs of every class and property of the bundled ontologies as `String` constants (`StandardPass`, `Alps`), generated from the ontology files. |
+| `net.i2pm.alps.core` | Internal: the implementation. A `GraphDocument` keeps the model as a Jena graph; element objects are thin views on it. `core.vocab` has the same terms as Jena resources. |
 | `net.i2pm.alps.snapshot` | Immutable plain-Java copies of a model for fast runtime use, e.g. in a workflow engine. Built through the API only; no Jena. |
 
 Principles:
@@ -308,22 +326,25 @@ Principles:
 - **The API hides the storage.** Because applications only see the interfaces, the graph could later live
   somewhere else (for example in a remote triple store) without changing application code.
 
-### Extending
+### Direct access to Jena
 
-The view class for an element is chosen by its most specific registered ontology class. Extensions can register
-their own classes and views with `TypeRegistry` (see `net.i2pm.alps.core`), and can reach the underlying Jena
-model through `GraphDocument.model()` and `GraphDocument.rawModel()`.
+`PassDocument.load` and `create` return a `net.i2pm.alps.core.GraphDocument`. Its `rawModel()` (the document's own
+statements) and `model()` (with inferences) give direct access to the Jena graph, e.g. for SPARQL queries. These
+two methods are the only part of `core` that keeps its compatibility; everything else there is internal and may
+change in any release.
 
 ### Updating the ontologies
 
 The ontology files live in `src/main/resources/net/i2pm/alps/ontology/`. After replacing one, update the file
-names in `Ontologies` and `VocabGenerator` and regenerate the vocabulary classes with
+names in `Ontologies` and `VocabGenerator` and regenerate the vocabulary classes (`vocab` and `core.vocab`) with
 `net.i2pm.alps.tools.VocabGenerator` (in the test sources).
 
 ## SiSi
 
 The folder [`sisi`](sisi/README.md) holds a port of the Visio add-in's SiSi (SimpleSim) model check and simulation
-to this library, as a separate Maven project (`alps-sisi`). It is being ported step by step.
+to this library, as a separate Maven project (`alps-sisi`, version 0.1.0). It is complete and verified against
+Visio SiSi on one model, so its API may still change; the release includes `alps-sisi-0.1.0-cli.jar`, which runs
+with `java -jar alps-sisi-0.1.0-cli.jar model.owl`.
 
 ## Related projects
 

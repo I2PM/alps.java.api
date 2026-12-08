@@ -52,9 +52,14 @@ a note when the end-state chances of a subject add up to less than 90%.
 ## Pilot application
 
 ```
-mvn install                      # in the parent folder: installs alps-java-api
-mvn -f sisi/pom.xml package
-java -cp <classpath> net.i2pm.alps.sisi.Main model.owl [--depth N] [--weighted-min-max] [--validate]
+java -jar alps-sisi-0.1.0-cli.jar model.owl [--depth N] [--weighted-min-max] [--validate] [--html file] [--csv folder]
+```
+
+The `-cli` jar contains everything it needs. To build it (Maven is downloaded by the wrapper):
+
+```
+./mvnw install                   # in the parent folder: installs alps-java-api 1.1.0
+cd sisi && ./mvnw package        # builds target/alps-sisi-0.1.0.jar and target/alps-sisi-0.1.0-cli.jar
 ```
 
 `--validate` also runs the library's ontology-based validation before SiSi. `--html report.html` writes a
@@ -76,6 +81,6 @@ shapes of Example5.vsdx (in days), and `src/test/resources/.../Example5.owl` was
 saved values (active, waiting and activation times with mean, sd, min and max, and the known flags) match the port to
 within 0.001 h.
 
-`RealModelsSiSiTest` runs SiSi on every model in a folder (`mvn test -Dalps.realModels=<folder>`, the same switch as
+`RealModelsSiSiTest` runs SiSi on every model in a folder (`./mvnw test -Dalps.realModels=<folder>`, the same switch as
 the library's smoke test) and checks that it does not fail, gives the same result twice and gives sane numbers. On
 2026-12-08 it passed for 30 models (the Visio add-in's test models, the reference processes, Text-to-PASS output).

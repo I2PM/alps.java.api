@@ -1,0 +1,26 @@
+# Changelog
+
+## 1.1.0 (2026-12-08)
+
+The first release, and a complete rebuild: the library now uses Apache Jena's graph and inference instead of
+parsing triples itself. It has a new API (package `net.i2pm.alps`, Maven `net.i2pm.alps:alps-java-api`); nothing
+of the earlier, never released `1.0-SNAPSHOT` (`alps.java.api`) is compatible. The version follows Standard
+PASS 1.1.0.
+
+- Load and save RDF/XML, JSON-LD, Turtle and N-Triples; RDF/XML and JSON-LD are told apart by content.
+- Plain Java interfaces for process models, layers, subjects, behaviors, states, transitions, conditions,
+  message exchanges and message specifications, with kinds (enums) for their variants. No Jena types in the API.
+- Reading through inference over the bundled Standard PASS 1.1.0 and ALPS 0.9.0 ontologies: class and
+  property hierarchies, and every inverse property, so links read from both ends.
+- Editing that keeps the model consistent, and cascading delete.
+- Saving writes links in both directions by default (`SaveOptions.linksAsStated()` for exact round trips).
+- Tolerant loading: invalid IRIs are repaired and reported (or refused in strict mode); literals that do not
+  match their datatype are kept and reported.
+- Validation (`doc.validate()`): structure (SHACL), contradictions, link types, behavior and interaction checks;
+  switchable, and optionally run on load or save.
+- Snapshots (`model.snapshot()`): immutable plain-Java copies for fast runtime use.
+- `StandardPass` and `Alps`: the IRIs of all ontology terms.
+- Release files: the jar, an all-in-one jar with dependencies (`-all`), sources and JavaDoc.
+
+SiSi 0.1.0 (`net.i2pm.alps:alps-sisi`, folder `sisi`): a port of the Visio add-in's SiSi model check and
+simulation, verified against Visio SiSi on one model; with a command line jar (`-cli`).
