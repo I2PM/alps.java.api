@@ -7,8 +7,8 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
 [Apache Jena](https://jena.apache.org/).
 
 > **Version 1.1.0**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
-> complete rebuild on Jena with a new API; the earlier code (a 2024 port of alps.net.api, never released) is kept
-> for reference in [`legacy/`](legacy/) and is no longer built. From 1.1.0 on, the packages `api`, `snapshot` and
+> complete rebuild on Jena with a new API; the earlier code (a 2024 port of alps.net.api, never released) is in
+> the git history under the tag `legacy-2024`. From 1.1.0 on, the packages `api`, `snapshot` and
 > `vocab` keep their compatibility within a major version: minor versions only add. See
 > [CHANGELOG.md](CHANGELOG.md).
 

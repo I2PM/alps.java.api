@@ -1,6 +1,0 @@
-Feb. 05, 2024 1:14:54 AM alps.java.api.parsing.PASSReaderWriter loadOWLParsingStructure
-INFORMATION: Beginnig to create parsing structure matching...
-Feb. 05, 2024 1:14:56 AM alps.java.api.parsing.PASSReaderWriter loadOWLParsingStructure
-INFORMATION: Read all structure defining ontology graphs.
-Feb. 05, 2024 1:15:03 AM alps.java.api.parsing.PASSReaderWriter loadModels
-INFORMATION: Done reading the new File: C:\Users\sanja\OneDrive\Desktop\Hiwi\alps.java.api_zeugs\Testing\ExportImportTest1Advanced.owl
