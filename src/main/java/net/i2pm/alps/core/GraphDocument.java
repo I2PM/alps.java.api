@@ -14,8 +14,6 @@ import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.rdf.model.RDFNode;
 import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.rdf.model.Statement;
-import org.apache.jena.reasoner.Reasoner;
-import org.apache.jena.reasoner.ReasonerRegistry;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFDataMgr;
 import org.apache.jena.riot.RDFFormat;
@@ -46,8 +44,9 @@ import java.util.Set;
 /**
  * A PASS document backed by an in-memory Jena graph.
  * <p>
- * {@link #rawModel()} holds exactly the statements of the document; {@link #model()} adds RDFS inferences over
- * the bundled ontologies. Views read through {@code model()} and write through it into the raw data.
+ * {@link #rawModel()} holds exactly the statements of the document; {@link #model()} adds inferences over the
+ * bundled ontologies (class and property hierarchies, and inverse properties: see {@link PassInference}). Views
+ * read through {@code model()} and write through it into the raw data.
  */
 public final class GraphDocument implements PassDocument {
 
@@ -57,8 +56,6 @@ public final class GraphDocument implements PassDocument {
         JenaSystem.init();
     }
 
-    private static final Reasoner RDFS_OVER_PASS =
-            ReasonerRegistry.getRDFSSimpleReasoner().bindSchema(Ontologies.schema());
 
     private static final Logger LOG = LoggerFactory.getLogger(GraphDocument.class);
 
@@ -74,7 +71,7 @@ public final class GraphDocument implements PassDocument {
 
     private GraphDocument(Model raw, String baseIri, TypeRegistry registry, List<LoadIssue> loadIssues) {
         this.raw = raw;
-        this.inferred = ModelFactory.createInfModel(RDFS_OVER_PASS, raw);
+        this.inferred = ModelFactory.createInfModel(PassInference.reasoner(), raw);
         this.baseIri = baseIri;
         this.registry = registry;
         this.loadIssues = List.copyOf(loadIssues);
@@ -301,9 +298,23 @@ public final class GraphDocument implements PassDocument {
         return id;
     }
 
-    /** Removes statements of the raw data, keeping the inferences in step. */
+    /**
+     * Removes statements so that they no longer hold: every stated form of each one goes, including the inverse
+     * direction and sub-properties, as the inference would otherwise bring it back. Keeps the inferences in step.
+     */
     void remove(List<Statement> statements) {
-        if (!statements.isEmpty()) inferred.remove(statements);
+        Set<Statement> stated = new LinkedHashSet<>();
+        for (Statement s : statements) {
+            if (raw.contains(s)) stated.add(s);
+            if (!s.getObject().isResource()) continue;
+            Resource object = s.getObject().asResource();
+            for (PassInference.Source source : PassInference.entailers(s.getPredicate())) {
+                stated.addAll(source.inverse()
+                        ? raw.listStatements(object, source.property(), s.getSubject()).toList()
+                        : raw.listStatements(s.getSubject(), source.property(), object).toList());
+            }
+        }
+        if (!stated.isEmpty()) inferred.remove(List.copyOf(stated));
     }
 
     /**

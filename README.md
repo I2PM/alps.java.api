@@ -25,8 +25,11 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
   the initial state, re-targeting a transition or deleting an element updates every related statement.
 - Generic access to any property by IRI (`value`, `setValue`, `related`) for everything without a typed method,
   such as SimpleSim values or 2D layout.
-- Types are understood through the ontologies (RDFS inference), including subclasses defined inside a model
-  file. A state can be a `DoState` and an initial and end state at the same time, as in real models.
+- Types are understood through the ontologies (class and property hierarchies), including subclasses defined
+  inside a model file.
+- Every link can be read from both ends: the inverse of each `owl:inverseOf` pair in the ontologies is inferred,
+  so it does not matter whether a file states `hasSourceState` or `hasOutgoingTransition`, `belongsTo` or
+  `contains`, `extends` or `isExtendedBy`. This also holds for the generic `related(...)`. A state can be a `DoState` and an initial and end state at the same time, as in real models.
 - Nothing is lost: statements the library does not interpret (other tools' data, unknown types) are kept and
   written back unchanged.
 - Tolerant loading: invalid IRIs written by some PASS tools (`...#[Test]_Model`, `.../SID 18`) are repaired
@@ -122,8 +125,10 @@ statements the PASS tools write: an element created in a layer is listed in the 
 a transition gets a condition holding its message and partner, and so on.
 
 Relations that PASS allows in two directions (`hasSourceState` and `hasOutgoingTransition`, `hasInitialState` and
-`isInitialStateOf`, ...) are read from both. Setters remove the old link in both directions before writing the
-new one, so a model never ends up with two sources for one transition, or two initial states in one behavior.
+`isInitialStateOf`, ...) are read from both. Changing or removing a link removes every form in which it was
+stated (either direction, or a sub-property such as `containsBehavior` for `contains`), so a model never ends up
+with two sources for one transition, or two initial states in one behavior. New links are written in one
+direction only, the one the PASS tools write.
 
 `element.delete()` removes an element together with what only exists for it: a subject takes its behaviors (and
 their states, transitions and conditions) and its message exchanges; a state takes its transitions; a message
@@ -197,9 +202,10 @@ Principles:
 
 - **The graph is the single source of truth.** Changes through any element view are immediately visible
   through all others, and saving writes exactly the document's statements.
-- **Reading uses inference, writing does not.** Reads go through RDFS inference over the bundled ontologies, so
-  `subject.isFullySpecified()` or `element.hasType(...)` respect the class hierarchy. Inferred statements are
-  never saved.
+- **Reading uses inference, writing does not.** Reads go through inference over the bundled ontologies (class
+  and property hierarchies as in RDFS, without domain and range, plus inverse properties), so
+  `subject.isFullySpecified()` or `element.hasType(...)` respect the class hierarchy and links read from both
+  ends. Inferred statements are never saved: a file keeps the directions it was written with.
 - **The API hides the storage.** Because applications only see the interfaces, the graph could later live
   somewhere else (for example in a remote triple store) without changing application code.
 

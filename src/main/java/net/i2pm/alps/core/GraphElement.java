@@ -296,19 +296,19 @@ public class GraphElement implements PassElement {
         if (target != null) link(property, element(target));
     }
 
-    /** Removes all statements of this element with {@code property}. */
+    /** Removes all values of {@code property} of this element, however they are stated (see {@link GraphDocument#remove}). */
     protected void removeAll(Property property) {
-        document.remove(rawStatements(property));
+        document.remove(document.model().listStatements(resource, property, (RDFNode) null).toList());
     }
 
-    /** Removes the statement {@code this property target}, if present. */
+    /** Removes the link {@code this property target}, however it is stated. */
     protected void unlink(Property property, GraphElement target) {
-        document.remove(document.rawModel().listStatements(resource, property, target.resource).toList());
+        document.remove(document.model().listStatements(resource, property, target.resource).toList());
     }
 
-    /** Removes all statements {@code ? property this}. */
+    /** Removes all links {@code ? property this}, however they are stated. */
     protected void removeIncoming(Property property) {
-        document.remove(document.rawModel().listStatements(null, property, resource).toList());
+        document.remove(document.model().listStatements(null, property, resource).toList());
     }
 
     /** Adds a type and refreshes the cached view. */
