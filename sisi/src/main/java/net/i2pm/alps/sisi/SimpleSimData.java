@@ -26,6 +26,16 @@ final class SimpleSimData {
     static final String END_STAY_CHANCE = ALPS + "hasSimpleSimEndStayChance";
     static final String BILLED_WAITING_TIME = ALPS + "hasSimpleSimBilledWaitingTime";
     static final String COST_PER_EXECUTION = ALPS + "hasSimpleSimCostPerExecution";
+    static final String VSM_TIME_CATEGORY = ALPS + "hasSimpleSimVSMTimeCategory";
+    static final String VSM_MESSAGE_TYPE = ALPS + "hasSimpleSimVSMMessageType";
+    static final String VSM_SUBJECT_TYPE = ALPS + "hasSimpleSimVSMSubjectType";
+    static final String VSM_QUALITY_RATE = ALPS + "hasSimpleSimVSMQualityRate";
+    static final String VSM_PROCESS_QUANTITY = ALPS + "hasSimpleSimVSMProcessQuantity";
+    static final String VSM_AVAILABILITY = ALPS + "hasSimpleSimVSMAvailability";
+    static final String VSM_INVENTORY = ALPS + "hasSimpleSimVSMInventory";
+
+    /** VSM time categories of states, as SiSi numbers them. */
+    static final int VSM_STANDARD = 0, VSM_MAIN = 1, VSM_SECONDARY = 2, VSM_WAITING = 3;
 
     /** The chance SiSi uses for a transition without a choice chance: almost 0, to avoid a true 0. */
     static final double DEFAULT_CHOICE_CHANCE = 0.0000001;
@@ -73,6 +83,24 @@ final class SimpleSimData {
         if (!(d.min > 0)) d.min = Math.max(0, d.mean - d.standardDeviation * sigmas);
         d.known = true;
         return d;
+    }
+
+    /**
+     * The VSM time category of a state: the exported list entry ("Standard", "Main Processing Time", "Secondary
+     * Processing Time", "Waiting Time"), as SiSi numbers it.
+     */
+    static int vsmTimeCategory(ElementSnapshot e) {
+        String value = e.value(VSM_TIME_CATEGORY).orElse("").trim().toLowerCase(java.util.Locale.ROOT);
+        if (value.startsWith("main")) return VSM_MAIN;
+        if (value.startsWith("secondary")) return VSM_SECONDARY;
+        if (value.startsWith("waiting") || value.contains("waiting")) return VSM_WAITING;
+        if (value.matches("[0-3]")) return Integer.parseInt(value);
+        return VSM_STANDARD;
+    }
+
+    /** A number stated for the element, if any. */
+    static Optional<Double> numberValue(ElementSnapshot e, String propertyIri) {
+        return e.value(propertyIri).flatMap(SimpleSimData::number);
     }
 
     /** A chance (0..1) stated for the element, if any. */

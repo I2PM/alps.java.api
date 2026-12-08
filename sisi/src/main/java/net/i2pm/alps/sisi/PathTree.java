@@ -62,6 +62,15 @@ final class PathTree {
     Distribution internalBilled = new Distribution();
     CostDistribution overallCost = new CostDistribution();
     double internalCost;
+    int vsmType;
+    Distribution vsmMain = new Distribution();
+    Distribution vsmSecondary = new Distribution();
+    Distribution vsmWaiting = new Distribution();
+    /** "element type|category name" of the state's element category, or empty. */
+    String categoryKey = "";
+    /** The time per element category including the subtrees (like the VSM times). */
+    Map<String, Distribution> categoryDurations = new LinkedHashMap<>();
+    private Distribution ownCategoryDuration;
     private SubjectRun macro;
     private boolean macroCalled;
 
@@ -82,6 +91,9 @@ final class PathTree {
         t.terminal = true;
         t.overall = Distribution.known();
         t.overallWaiting = Distribution.known();
+        t.vsmMain = Distribution.known();
+        t.vsmSecondary = Distribution.known();
+        t.vsmWaiting = Distribution.known();
         return t;
     }
 
@@ -640,6 +652,8 @@ final class PathTree {
             internalDuration = SimpleSimData.stateDuration(state, run.settings.sigmasForMinMax());
             internalDuration.known = true;
             internalCost = SimpleSimData.costPerExecution(state);
+            vsmType = SimpleSimData.vsmTimeCategory(state);
+            categoryKey = sim().categoryKeyOf(state);
             if (state.macroBehavior().isPresent()) {
                 macroCalled = true;
                 macro = run.macro(state.macroBehavior().get(), state);
@@ -902,13 +916,32 @@ final class PathTree {
         overallWaiting = Distribution.known();
         overallBilled = Distribution.known();
         internalBilled = Distribution.known();
+        vsmMain = Distribution.known();
+        vsmSecondary = Distribution.known();
+        vsmWaiting = Distribution.known();
         overall.add(internalDuration);
+        switch (vsmType) {
+            case SimpleSimData.VSM_MAIN -> vsmMain.add(internalDuration);
+            case SimpleSimData.VSM_SECONDARY -> vsmSecondary.add(internalDuration);
+            case SimpleSimData.VSM_WAITING -> vsmWaiting.add(internalDuration);
+            default -> { }
+        }
         if (parent != null) {
             if (countsWaiting) {
                 overall.add(resultingWaitingTime);
                 overallWaiting.add(resultingWaitingTime);
             }
             overall.known = overall.known && resultingWaitingTime.known;
+        }
+
+        // element categories: the time in this state (with its waiting time, as in the overall duration)
+        categoryDurations = new LinkedHashMap<>();
+        ownCategoryDuration = null;
+        if (!categoryKey.isEmpty()) {
+            ownCategoryDuration = Distribution.known();
+            ownCategoryDuration.add(internalDuration);
+            if (countsWaiting) ownCategoryDuration.add(resultingWaitingTime);
+            categoryDurations.put(categoryKey, ownCategoryDuration.copy());
         }
 
         boolean macroHasRoot = macro != null && macro.root != null;
@@ -930,6 +963,7 @@ final class PathTree {
             if (parent != null) {
                 overallBilled.addWeighted(internalWaitingTime, weight);
                 internalBilled.addWeighted(internalWaitingTime, weight);
+                vsmWaiting.addWeighted(internalWaitingTime, weight);
             }
             overallBilled.addWeighted(internalDuration, weight);
             internalBilled.addWeighted(internalDuration, weight);
@@ -942,29 +976,44 @@ final class PathTree {
 
         double minMin = 0, maxMax = 0, minMinWait = 0, maxMaxWait = 0, minMinBilled = 0, maxMaxBilled = 0;
         double minMinCost = 0, maxMaxCost = 0;
+        double minMinMain = 0, maxMaxMain = 0, minMinSecondary = 0, maxMaxSecondary = 0, minMinVsmWait = 0, maxMaxVsmWait = 0;
         if (!children.isEmpty()) {
             boolean first = true;
             overall.beginAlternatives();
             overallWaiting.beginAlternatives();
             overallBilled.beginAlternatives();
+            vsmMain.beginAlternatives();
+            vsmSecondary.beginAlternatives();
+            vsmWaiting.beginAlternatives();
             overallCost.beginAlternatives();
+            for (Distribution category : categoryDurations.values()) category.beginAlternatives();
             for (PathTree c : children.values()) {
                 Distribution d = c.getDurationIncludingSubtrees();
                 overall.addAlternative(d, c.chance);
                 overallWaiting.addAlternative(c.overallWaiting, c.chance);
                 overallBilled.addAlternative(c.overallBilled, c.chance);
+                vsmMain.addAlternative(c.vsmMain, c.chance);
+                vsmSecondary.addAlternative(c.vsmSecondary, c.chance);
+                vsmWaiting.addAlternative(c.vsmWaiting, c.chance);
                 overallCost.addAlternative(c.overallCost, c.chance);
+                addCategoryAlternativesOf(c);
                 if (absolute) {
                     if (first) {
                         minMin = d.min; maxMax = d.max;
                         minMinWait = c.overallWaiting.min; maxMaxWait = c.overallWaiting.max;
                         minMinBilled = c.overallBilled.min; maxMaxBilled = c.overallBilled.max;
+                        minMinMain = c.vsmMain.min; maxMaxMain = c.vsmMain.max;
+                        minMinSecondary = c.vsmSecondary.min; maxMaxSecondary = c.vsmSecondary.max;
+                        minMinVsmWait = c.vsmWaiting.min; maxMaxVsmWait = c.vsmWaiting.max;
                         minMinCost = c.overallCost.min; maxMaxCost = c.overallCost.max;
                         first = false;
                     } else {
                         minMin = Math.min(minMin, d.min); maxMax = Math.max(maxMax, d.max);
                         minMinWait = Math.min(minMinWait, c.overallWaiting.min); maxMaxWait = Math.max(maxMaxWait, c.overallWaiting.max);
                         minMinBilled = Math.min(minMinBilled, c.overallBilled.min); maxMaxBilled = Math.max(maxMaxBilled, c.overallBilled.max);
+                        minMinMain = Math.min(minMinMain, c.vsmMain.min); maxMaxMain = Math.max(maxMaxMain, c.vsmMain.max);
+                        minMinSecondary = Math.min(minMinSecondary, c.vsmSecondary.min); maxMaxSecondary = Math.max(maxMaxSecondary, c.vsmSecondary.max);
+                        minMinVsmWait = Math.min(minMinVsmWait, c.vsmWaiting.min); maxMaxVsmWait = Math.max(maxMaxVsmWait, c.vsmWaiting.max);
                         minMinCost = Math.min(minMinCost, c.overallCost.min); maxMaxCost = Math.max(maxMaxCost, c.overallCost.max);
                     }
                 }
@@ -984,10 +1033,66 @@ final class PathTree {
             }
             overallBilled.min = minMinBilled + internalBilled.min;
             overallBilled.max = maxMaxBilled + internalBilled.max;
+            // as in SiSi: only the VSM time of the state's own category gets absolute min/max
+            switch (vsmType) {
+                case SimpleSimData.VSM_MAIN -> {
+                    vsmMain.min = minMinMain + internalDuration.min;
+                    vsmMain.max = maxMaxMain + internalDuration.max;
+                }
+                case SimpleSimData.VSM_SECONDARY -> {
+                    vsmSecondary.min = minMinSecondary + internalDuration.min;
+                    vsmSecondary.max = maxMaxSecondary + internalDuration.max;
+                }
+                case SimpleSimData.VSM_WAITING -> {
+                    vsmWaiting.min = minMinVsmWait + internalDuration.min + resultingWaitingTime.min;
+                    vsmWaiting.max = maxMaxVsmWait + internalDuration.max + resultingWaitingTime.max;
+                }
+                default -> { }
+            }
             overallCost.min = minMinCost + internalMinCost;
             overallCost.max = maxMaxCost + internalMaxCost;
+            if (!children.isEmpty()) setAbsoluteCategoryMinMax();
         }
         return overall;
+    }
+
+    private void addCategoryAlternativesOf(PathTree child) {
+        for (Map.Entry<String, Distribution> e : child.categoryDurations.entrySet()) {
+            Distribution mine = categoryDurations.get(e.getKey());
+            if (mine == null) {
+                mine = Distribution.known();
+                mine.beginAlternatives();
+                categoryDurations.put(e.getKey(), mine);
+            }
+            mine.addAlternative(e.getValue(), child.chance);
+        }
+    }
+
+    private void setAbsoluteCategoryMinMax() {
+        for (Map.Entry<String, Distribution> e : categoryDurations.entrySet()) {
+            boolean first = true;
+            double minMin = 0, maxMax = 0;
+            for (PathTree c : children.values()) {
+                Distribution d = c.categoryDurations.get(e.getKey());
+                double childMin = d == null ? 0 : d.min;
+                double childMax = d == null ? 0 : d.max;
+                if (first) {
+                    minMin = childMin;
+                    maxMax = childMax;
+                    first = false;
+                } else {
+                    minMin = Math.min(minMin, childMin);
+                    maxMax = Math.max(maxMax, childMax);
+                }
+            }
+            if (e.getKey().equals(categoryKey) && ownCategoryDuration != null) {
+                e.getValue().min = minMin + ownCategoryDuration.min;
+                e.getValue().max = maxMax + ownCategoryDuration.max;
+            } else {
+                e.getValue().min = minMin;
+                e.getValue().max = maxMax;
+            }
+        }
     }
 
     private void determineInternalWaitingTime(boolean absolute) {

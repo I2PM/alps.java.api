@@ -37,9 +37,71 @@ final class Simulation {
     /** Subjects' runs by behavior IRI, so a macro behavior that belongs to a subject is not simulated twice. */
     private final Map<String, SubjectRun> runsByBehavior = new HashMap<>();
 
+    /** Labels of resources the snapshot does not hold (element category classes); empty without a document. */
+    private final java.util.function.Function<String, java.util.Optional<String>> labelOf;
+    /** message category (lower case) -> [label, count, time] */
+    private final Map<String, Object[]> messageCategories = new LinkedHashMap<>();
+
     Simulation(ProcessSnapshot model, SiSiSettings settings) {
+        this(model, settings, iri -> java.util.Optional.empty());
+    }
+
+    Simulation(ProcessSnapshot model, SiSiSettings settings,
+               java.util.function.Function<String, java.util.Optional<String>> labelOf) {
         this.model = model;
         this.settings = settings;
+        this.labelOf = labelOf;
+    }
+
+    /**
+     * SiSi's category key of an element, "element type|category name": the ALPS exporter types a categorized element
+     * with a class of the model named {@code <ElementType>_Category_<ID>}, labelled with the category's name.
+     */
+    String categoryKeyOf(net.i2pm.alps.snapshot.ElementSnapshot e) {
+        for (String type : e.typeIris()) {
+            String local = type.substring(Math.max(type.lastIndexOf('#'), type.lastIndexOf('/')) + 1);
+            int i = local.indexOf("_Category_");
+            if (i > 0) {
+                String name = labelOf.apply(type).orElse(local.substring(i + "_Category_".length()));
+                return local.substring(0, i) + "|" + name.trim();
+            }
+        }
+        return "";
+    }
+
+    static String categoryName(String key) {
+        int i = key.indexOf('|');
+        return i < 0 ? "" : key.substring(i + 1);
+    }
+
+    /** Category times grouped by category name: total, and do, send and receive states (as SiSi groups them). */
+    static List<CategoryTime> groupCategoryTimes(Map<String, Distribution> byKey) {
+        Map<String, Distribution[]> groups = new LinkedHashMap<>();
+        Map<String, String> names = new LinkedHashMap<>();
+        byKey.forEach((key, time) -> addCategoryTime(groups, names, key, time));
+        List<CategoryTime> result = new ArrayList<>();
+        groups.forEach((k, g) -> result.add(new CategoryTime(names.get(k), g[0].toStats(), g[1].toStats(),
+                g[2].toStats(), g[3].toStats())));
+        return result;
+    }
+
+    private static void addCategoryTime(Map<String, Distribution[]> groups, Map<String, String> names, String key,
+                                        Distribution time) {
+        int i = key.indexOf('|');
+        if (i < 0) return;
+        String elementType = key.substring(0, i);
+        String name = key.substring(i + 1).trim();
+        String groupKey = name.toLowerCase(java.util.Locale.ROOT);
+        Distribution[] g = groups.computeIfAbsent(groupKey, k -> new Distribution[] {Distribution.known(),
+                Distribution.known(), Distribution.known(), Distribution.known()});
+        names.putIfAbsent(groupKey, name);
+        g[0].add(time);
+        switch (elementType) {
+            case "DoState" -> g[1].add(time);
+            case "SendState" -> g[2].add(time);
+            case "ReceiveState" -> g[3].add(time);
+            default -> { }
+        }
     }
 
     SimulationResult run() {
@@ -77,7 +139,7 @@ final class Simulation {
         reiterate();
         List<SubjectResult> results = new ArrayList<>();
         for (SubjectRun run : order) results.add(run.result());
-        return new SimulationResult(results, List.copyOf(findings), settings);
+        return new SimulationResult(results, List.copyOf(findings), valueStreamSummary(results), settings);
     }
 
     private void reportGuardBehaviors(List<SubjectRun> subjects) {
@@ -174,12 +236,77 @@ final class Simulation {
         Distribution existing = transmissionTimes.get(name);
         if (existing == null) {
             transmissionTimes.put(name, d);
+            String categoryKey = categoryKeyOf(m);
+            if (!categoryKey.isEmpty()) {
+                String categoryName = categoryName(categoryKey);
+                Object[] group = messageCategories.computeIfAbsent(categoryName.toLowerCase(java.util.Locale.ROOT),
+                        k -> new Object[] {categoryName, 0, Distribution.known()});
+                ((Distribution) group[2]).add(d);
+                group[1] = (Integer) group[1] + 1;
+            }
         } else if (existing.mean != d.mean || existing.standardDeviation != d.standardDeviation
                 || existing.min != d.min || existing.max != d.max) {
             report(new Finding(Finding.Severity.WARNING, "", m.iri(), "Warning: the message label > " + name
                     + " < exists several times with different transmission times. SimpleSim uses the time of the"
                     + " first one found for all of them. Rename the messages to distinguish them."));
         }
+    }
+
+    /** Port of {@code addAndComputeSimpleSimVSMSummaryShape}, over all messages and simulated subjects. */
+    private ValueStreamSummary valueStreamSummary(List<SubjectResult> results) {
+        double mean = 0, min = 0, max = 0, convIn = 0, convEx = 0, infoIn = 0, infoEx = 0;
+        for (MessageSnapshot m : model.messages()) {
+            Distribution d = SimpleSimData.transmissionDuration(m, settings.sigmasForMinMax());
+            mean += d.mean;
+            min += d.min;
+            max += d.max;
+            switch (m.value(SimpleSimData.VSM_MESSAGE_TYPE).orElse("").trim()) {
+                case "Conveyance Time (internal)" -> convIn += d.mean;
+                case "Conveyance Time (external)" -> convEx += d.mean;
+                case "Information Flow (internal)" -> infoIn += d.mean;
+                case "Information Flow (external)" -> infoEx += d.mean;
+                default -> { }
+            }
+        }
+        Distribution main = Distribution.known(), secondary = Distribution.known(), waiting = Distribution.known();
+        Map<String, Distribution[]> process = new LinkedHashMap<>();
+        Map<String, String> names = new LinkedHashMap<>();
+        for (SubjectResult r : results) {
+            if (!r.simulated()) continue;
+            addSums(main, r.vsmMainProcessing());
+            addSums(secondary, r.vsmSecondaryProcessing());
+            addSums(waiting, r.vsmWaiting());
+        }
+        for (SubjectRun run : internalSubjects.values()) {
+            if (run.root == null || !run.rootValid) continue;
+            run.root.categoryDurations.forEach((key, time) -> addCategoryTime(process, names, key, time));
+        }
+        List<CategoryTime> processCategories = new ArrayList<>();
+        process.forEach((k, g) -> processCategories.add(new CategoryTime(names.get(k), g[0].toStats(),
+                g[1].toStats(), g[2].toStats(), g[3].toStats())));
+        List<ValueStreamSummary.MessageCategoryTime> messageCategoryTimes = new ArrayList<>();
+        for (Object[] g : messageCategories.values()) {
+            messageCategoryTimes.add(new ValueStreamSummary.MessageCategoryTime((String) g[0], (Integer) g[1],
+                    ((Distribution) g[2]).toStats()));
+        }
+        Distribution transmission = Distribution.known();
+        transmission.mean = mean;
+        transmission.min = min;
+        transmission.max = max;
+        return new ValueStreamSummary(transmission.toStats(), TimeStats.toDuration(convIn), TimeStats.toDuration(convEx),
+                TimeStats.toDuration(infoIn), TimeStats.toDuration(infoEx), main.toStats(), secondary.toStats(),
+                waiting.toStats(), messageCategoryTimes, processCategories);
+    }
+
+    /** Adds mean, min and max (SiSi adds up the subjects' values without a deviation). */
+    private static void addSums(Distribution sum, TimeStats t) {
+        sum.mean += days(t.mean());
+        sum.min += days(t.min());
+        sum.max += days(t.max());
+    }
+
+    private static double days(java.time.Duration d) {
+        return d.toNanos() / (24d * 60 * 60 * 1_000_000_000);
     }
 
     Distribution transmissionTime(String messageName) {

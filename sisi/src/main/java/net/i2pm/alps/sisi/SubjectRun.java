@@ -679,14 +679,26 @@ class SubjectRun {
     SubjectResult result() {
         Map<String, Double> chances = new LinkedHashMap<>();
         endStateChances.forEach((s, c) -> chances.put(s.name(), c));
+        String category = subject == null ? "" : Simulation.categoryName(simulation.categoryKeyOf(subject));
+        Map<String, String> vsm = new LinkedHashMap<>();
+        if (subject != null) {
+            subject.value(SimpleSimData.VSM_SUBJECT_TYPE).ifPresent(v -> vsm.put("subjectType", v));
+            subject.value(SimpleSimData.VSM_QUALITY_RATE).ifPresent(v -> vsm.put("qualityRate", v));
+            subject.value(SimpleSimData.VSM_PROCESS_QUANTITY).ifPresent(v -> vsm.put("processQuantity", v));
+            subject.value(SimpleSimData.VSM_AVAILABILITY).ifPresent(v -> vsm.put("availability", v));
+            subject.value(SimpleSimData.VSM_INVENTORY).ifPresent(v -> vsm.put("inventory", v));
+        }
         if (root == null || !rootValid) {
             return new SubjectResult(name, iri, false, TimeStats.ZERO, TimeStats.ZERO, TimeStats.ZERO, TimeStats.ZERO,
-                    CostStats.ZERO, chances, 0, 0, 0);
+                    CostStats.ZERO, TimeStats.ZERO, TimeStats.ZERO, TimeStats.ZERO, category, List.of(), vsm,
+                    allResponsePathsKnown(), allFirstSendPathsKnown(), chances, 0, 0, 0);
         }
         double sum = chances.values().stream().mapToDouble(Double::doubleValue).sum();
         return new SubjectResult(name, iri, true, activeDuration.toStats(), inactiveDuration.toStats(),
-                waitingUntilActivation.toStats(), billedDuration.toStats(), costPerExecution.toStats(), chances, sum,
-                root.size(), root.maxDepth());
+                waitingUntilActivation.toStats(), billedDuration.toStats(), costPerExecution.toStats(),
+                root.vsmMain.toStats(), root.vsmSecondary.toStats(), root.vsmWaiting.toStats(), category,
+                Simulation.groupCategoryTimes(root.categoryDurations), vsm, allResponsePathsKnown(),
+                allFirstSendPathsKnown(), chances, sum, root.size(), root.maxDepth());
     }
 
     static boolean isInterfaceKind(Subject.Kind kind) {

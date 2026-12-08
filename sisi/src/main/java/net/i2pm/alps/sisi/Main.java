@@ -9,9 +9,11 @@ import java.nio.file.Path;
 /**
  * The pilot application: checks and simulates the process models of a file.
  * <pre>
- * java net.i2pm.alps.sisi.Main model.owl [--depth N] [--weighted-min-max] [--validate]
+ * java net.i2pm.alps.sisi.Main model.owl [--depth N] [--weighted-min-max] [--validate] [--html file] [--csv folder]
  * </pre>
  * {@code --validate} also runs the library's validation (the ontology-based model check) before SiSi.
+ * {@code --html} writes an HTML report, {@code --csv} the tables subjects.csv, end-states.csv and findings.csv
+ * (with several process models, prefixed by the model's ID).
  */
 public final class Main {
 
@@ -19,16 +21,21 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
-            System.err.println("usage: Main <model file> [--depth N] [--weighted-min-max] [--validate]");
+            System.err.println("usage: Main <model file> [--depth N] [--weighted-min-max] [--validate]"
+                    + " [--html file] [--csv folder]");
             System.exit(2);
         }
         SiSiSettings settings = SiSiSettings.defaults();
         boolean validate = false;
+        Path html = null;
+        Path csvFolder = null;
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--depth" -> settings = settings.withMaxRecursionDepth(Integer.parseInt(args[++i]));
                 case "--weighted-min-max" -> settings = settings.withAbsoluteMinMax(false);
                 case "--validate" -> validate = true;
+                case "--html" -> html = Path.of(args[++i]);
+                case "--csv" -> csvFolder = Path.of(args[++i]);
                 default -> {
                     System.err.println("unknown option: " + args[i]);
                     System.exit(2);
@@ -43,9 +50,33 @@ public final class Main {
                     + " warning(s)");
             report.issues().forEach(issue -> System.out.println("  " + issue));
         }
-        for (PassProcessModel model : doc.processModels()) {
-            System.out.println("==== SiSi: " + model.id().orElse(model.iri()));
-            System.out.println(SiSi.run(model, settings).report());
+        var models = doc.processModels();
+        StringBuilder pages = new StringBuilder();
+        for (PassProcessModel model : models) {
+            String name = model.id().orElse(model.iri());
+            System.out.println("==== SiSi: " + name);
+            SimulationResult result = SiSi.run(model, settings);
+            System.out.println(result.report());
+            if (csvFolder != null) {
+                java.nio.file.Files.createDirectories(csvFolder);
+                String prefix = models.size() > 1 ? safe(name) + "-" : "";
+                java.nio.file.Files.writeString(csvFolder.resolve(prefix + "subjects.csv"), Reports.subjectsCsv(result));
+                java.nio.file.Files.writeString(csvFolder.resolve(prefix + "end-states.csv"), Reports.endStatesCsv(result));
+                java.nio.file.Files.writeString(csvFolder.resolve(prefix + "findings.csv"), Reports.findingsCsv(result));
+                System.out.println("CSV written to " + csvFolder.toAbsolutePath());
+            }
+            if (html != null) {
+                pages.append(Reports.html(result, "SiSi: " + model.label().orElse(name)));
+            }
         }
+        if (html != null) {
+            java.nio.file.Files.writeString(html, pages.toString());
+            System.out.println("HTML report written to " + html.toAbsolutePath());
+        }
+    }
+
+    private static String safe(String name) {
+        String local = name.substring(Math.max(name.lastIndexOf('#'), name.lastIndexOf('/')) + 1);
+        return local.replaceAll("[^A-Za-z0-9_-]", "_");
     }
 }

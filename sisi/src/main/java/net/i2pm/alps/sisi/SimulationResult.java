@@ -9,9 +9,11 @@ import java.util.stream.Collectors;
  *
  * @param subjects the results per subject (interface subjects are not simulated)
  * @param findings what the model check found, in the order SiSi found it
+ * @param valueStream the value stream (VSM) summary of the model
  * @param settings the settings of the run
  */
-public record SimulationResult(List<SubjectResult> subjects, List<Finding> findings, SiSiSettings settings) {
+public record SimulationResult(List<SubjectResult> subjects, List<Finding> findings, ValueStreamSummary valueStream,
+                               SiSiSettings settings) {
 
     public SimulationResult {
         subjects = List.copyOf(subjects);
@@ -43,9 +45,21 @@ public record SimulationResult(List<SubjectResult> subjects, List<Finding> findi
             sb.append("  billed:           ").append(s.billedDuration()).append('\n');
             sb.append(String.format(java.util.Locale.ROOT, "  costs:            mean %.2f, min %.2f, max %.2f%n", s.costs().mean(),
                     s.costs().min(), s.costs().max()));
+            sb.append("  VSM main/secondary/waiting: ").append(TimeStats.format(s.vsmMainProcessing().mean())).append(" / ")
+                    .append(TimeStats.format(s.vsmSecondaryProcessing().mean())).append(" / ")
+                    .append(TimeStats.format(s.vsmWaiting().mean())).append('\n');
+            for (CategoryTime c : s.categoryTimes()) {
+                sb.append("  category ").append(c.name()).append(": ").append(TimeStats.format(c.total().mean())).append('\n');
+            }
             s.endStateChances().forEach((state, chance) ->
                     sb.append(String.format(java.util.Locale.ROOT, "  end state %s: %.2f%%%n", state, chance * 100)));
             sb.append(String.format(java.util.Locale.ROOT, "  sum of end state chances: %.2f%%%n", s.sumOfEndStateChances() * 100));
+        }
+        if (valueStream != null) {
+            sb.append("#### Value stream: messages ").append(TimeStats.format(valueStream.messageTransmission().mean()))
+                    .append(", main processing ").append(TimeStats.format(valueStream.mainProcessing().mean()))
+                    .append(", secondary ").append(TimeStats.format(valueStream.secondaryProcessing().mean()))
+                    .append(", waiting ").append(TimeStats.format(valueStream.waiting().mean())).append('\n');
         }
         sb.append("#### Model check: ").append(findings.size()).append(" finding(s)\n");
         sb.append(findings.stream().map(f -> "  " + f).collect(Collectors.joining("\n")));

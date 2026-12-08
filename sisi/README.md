@@ -5,7 +5,7 @@ VBA (`SiSi_*` in the add-in's sources) to work on [alps-java-api](../README.md) 
 It reads the SimpleSim values the add-in exports into OWL (durations, choice chances, end stay chances, billed
 waiting time, costs, timeouts).
 
-**Status: being ported.** Steps 1 to 4 of 5 are done. Results are not yet compared with Visio SiSi's output.
+**Status: ported, not yet verified.** All five steps are done. Results are not yet compared with Visio SiSi's output.
 
 | Step | Content | State |
 |---|---|---|
@@ -13,7 +13,7 @@ waiting time, costs, timeouts).
 | 2 | Paths inside one subject: the unrolled path tree with recursion depth, choice chances, end stay chances, duration timeouts (normal tail), receive-state timeouts and user cancels, macros, billed times, costs, end-state chances, and the model check findings made while building the paths | done |
 | 3 | Communication: response, first-send and trigger paths, waiting times for messages, transmission times, activation chances and waiting until activation, interface subject response definitions, the repeated calculation across subjects | done |
 | 4 | Choice segments (paths one after the other, optional paths, model check of path boundaries), extension behaviors (entered at state references, further entry points checked, answering for the extended subject), guard behaviors (reported, not part of runtimes), macro and stand-alone macro subjects | done |
-| 5 | Value stream (VSM) summary, element categories, reports (CSV/HTML) | next |
+| 5 | VSM times per state category (main, secondary, waiting) and the VSM summary (message transmission by VSM message type, subjects' VSM times), element category times per subject and for the process, message category transmission times, reports (text, CSV, HTML) instead of the Excel export | done |
 
 Choice segment paths run in IRI order: an export does not keep the order of the paths in Visio's container list.
 As all paths run, this changes no times. The end of a path is a transition to the path itself, as drawn in Visio.
@@ -53,7 +53,13 @@ mvn -f sisi/pom.xml package
 java -cp <classpath> net.i2pm.alps.sisi.Main model.owl [--depth N] [--weighted-min-max] [--validate]
 ```
 
-`--validate` also runs the library's ontology-based validation before SiSi.
+`--validate` also runs the library's ontology-based validation before SiSi. `--html report.html` writes a
+self-contained HTML report (overview, times per subject, end-state chances, element categories, value stream
+summary, model check); `--csv folder` writes `subjects.csv`, `end-states.csv` and `findings.csv` (semicolon-separated,
+times in hours). In code: `Reports.html(result, title)`, `Reports.subjectsCsv(result)` and so on.
+
+Not ported: the cycle time sum of the VSM summary (a value the add-in keeps on the subject shapes, not exported),
+the diagrams of the Excel export.
 
 ## Checking against Visio SiSi
 
