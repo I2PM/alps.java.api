@@ -5,18 +5,25 @@ VBA (`SiSi_*` in the add-in's sources) to work on [alps-java-api](../README.md) 
 It reads the SimpleSim values the add-in exports into OWL (durations, choice chances, end stay chances, billed
 waiting time, costs, timeouts).
 
-**Status: being ported.** Steps 1 and 2 of 5 are done. Results are not yet compared with Visio SiSi's output.
+**Status: being ported.** Steps 1 to 3 of 5 are done. Results are not yet compared with Visio SiSi's output.
 
 | Step | Content | State |
 |---|---|---|
 | 1 | Durations and costs (mean, deviation, min, max; uniform from min/max; sequence and mixture of alternatives), reading the SimpleSim values | done |
 | 2 | Paths inside one subject: the unrolled path tree with recursion depth, choice chances, end stay chances, duration timeouts (normal tail), receive-state timeouts and user cancels, macros, billed times, costs, end-state chances, and the model check findings made while building the paths | done |
-| 3 | Communication: response, first-send and trigger paths, waiting times for messages, transmission times, activation chances, the repeated calculation across subjects | next |
-| 4 | Choice segments, extension and guard behaviors, interface subject response definitions | |
+| 3 | Communication: response, first-send and trigger paths, waiting times for messages, transmission times, activation chances and waiting until activation, interface subject response definitions, the repeated calculation across subjects | done |
+| 4 | Choice segments, extension and guard behaviors | next |
 | 5 | Value stream (VSM) summary, element categories, reports (CSV/HTML) | |
 
-Until step 3, the waiting time after a receive transition is unknown (0, marked "not fully known"), and the
-receive transitions of a state share its chance equally.
+Subjects and messages are matched by label, as in SiSi. Subjects are set up in IRI order (Visio uses the order
+of the shapes on the page); as SiSi recalculates until all times are known, the order should only matter where a
+time never becomes known.
+
+A time stays "not fully known" when a waiting time cannot be traced to the sender's paths, for example when a
+subject never sends the message, or a sending subject has no path to an end. One case comes from SiSi itself and
+is kept as is: for a subject whose start state is a receive state that is also an end state, the waiting time
+until activation is judged by the start's last child path, which is the stay path, so it stays "not fully known"
+(see `determineWaitingUntilActivation`).
 
 ## Use
 

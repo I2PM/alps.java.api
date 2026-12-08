@@ -10,6 +10,8 @@ import java.util.Map;
  * @param simulated           whether a path tree could be built (a start state exists and a path ends)
  * @param activeDuration      the time of one run of the subject's behavior, including waiting for messages
  * @param waitingDuration     the part of it spent waiting for messages
+ * @param waitingUntilActivation for a subject that starts by receiving: the time until its first message
+ *                            arrives (not part of the active duration)
  * @param billedDuration      the time that is billed (states, and the usable share of waiting times)
  * @param costs               costs per execution
  * @param endStateChances     the chance to end in each end state, by state ID
@@ -18,7 +20,7 @@ import java.util.Map;
  * @param pathTreeDepth       the depth of the path tree
  */
 public record SubjectResult(String name, String iri, boolean simulated, TimeStats activeDuration,
-                            TimeStats waitingDuration, TimeStats billedDuration, CostStats costs,
+                            TimeStats waitingDuration, TimeStats waitingUntilActivation, TimeStats billedDuration, CostStats costs,
                             Map<String, Double> endStateChances, double sumOfEndStateChances, int pathTreeSize,
                             int pathTreeDepth) {
 

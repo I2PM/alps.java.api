@@ -39,6 +39,7 @@ public record SimulationResult(List<SubjectResult> subjects, List<Finding> findi
             }
             sb.append("  active duration:  ").append(s.activeDuration()).append('\n');
             sb.append("  waiting:          ").append(s.waitingDuration()).append('\n');
+            sb.append("  until activation: ").append(s.waitingUntilActivation()).append('\n');
             sb.append("  billed:           ").append(s.billedDuration()).append('\n');
             sb.append(String.format(java.util.Locale.ROOT, "  costs:            mean %.2f, min %.2f, max %.2f%n", s.costs().mean(),
                     s.costs().min(), s.costs().max()));

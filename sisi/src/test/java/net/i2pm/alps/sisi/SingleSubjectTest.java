@@ -149,7 +149,7 @@ class SingleSubjectTest {
     }
 
     @Test
-    void receivedMessagesShareTheChanceUntilCommunicationIsPorted() {
+    void messagesFromSubjectsWithoutBehaviorShareTheChance() {
         Subject a = layer.createSubject("A");
         Subject b = layer.createSubject("B");
         MessageSpecification m1 = layer.createMessageSpecification("M1");
@@ -168,7 +168,7 @@ class SingleSubjectTest {
         assertEquals(0.5, r.endStateChances().get("X"), EPS);
         assertEquals(0.5, r.endStateChances().get("Y"), EPS);
         assertEquals(2, hours(r.activeDuration().mean()), EPS);
-        assertFalse(r.activeDuration().known(), "the waiting times for M1 and M2 are not known yet");
+        assertFalse(r.activeDuration().known(), "A and B have no behavior: their messages' times are unknown");
     }
 
     @Test

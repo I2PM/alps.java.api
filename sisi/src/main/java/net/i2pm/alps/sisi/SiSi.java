@@ -12,10 +12,10 @@ import net.i2pm.alps.snapshot.ProcessSnapshot;
  * }</pre>
  * <p>
  * Ported so far: the paths through each subject's behavior with the SimpleSim durations, choice chances, end
- * stay chances, timeouts, macros, billed times and costs, and the model check findings made while building the
- * paths. Not yet: the communication between subjects (waiting times for messages from response, first-send and
- * trigger paths, transmission times), so waiting times are reported as not known; choice segments; extension and
- * guard behaviors; the value stream summary.
+ * stay chances, timeouts, macros, billed times and costs; the communication between subjects (waiting times for
+ * messages from the senders' response, first-send and trigger paths, transmission times, activation, interface
+ * response definitions, the repeated calculation until all times are known); and the model check findings. Not
+ * yet: choice segments, extension and guard behaviors, the value stream summary.
  */
 public final class SiSi {
 

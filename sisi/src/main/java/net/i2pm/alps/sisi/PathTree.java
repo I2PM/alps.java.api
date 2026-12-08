@@ -14,26 +14,37 @@ import java.util.Set;
 /**
  * One node of SiSi's path tree: a state as reached along one path through a behavior, with the chance of taking
  * this path from the parent, and the times of the state and of everything after it. Port of
- * {@code SiSi_PathTree}; the tree is unrolled, so a state on a loop occurs once per visit, up to the recursion
+ * {@code SiSi_PathTree}. The tree is unrolled, so a state on a loop occurs once per visit, up to the recursion
  * depth.
  * <p>
- * Not ported yet (step 3, communication between subjects): waiting times for messages come from the senders'
- * response, first-send and trigger paths. Until then a path after a receive transition has an unknown waiting
- * time of 0, and the receive transitions of a state share its chance equally.
+ * Contexts: a path entered by a receive transition is in the <em>response context</em> of the sender (an answer
+ * to it may follow); a path entered by a send transition is in the <em>inquiry context</em> of the receiver
+ * (an answer from it may follow). When a send follows, the path back to the matching receive is registered with
+ * the subject as a response path, a first-send path or a trigger path. Times are recalculated until they are
+ * <em>known</em>: a waiting time for a message is known once the sender's paths to it are.
  */
 final class PathTree {
 
     final SubjectRun run;
     final PathTree parent;
     final StateSnapshot state;
-    /** The transition from the parent's state to this state ({@code null} for the root). */
+    /** The transition from the parent's state to this state ({@code null} for the root and terminal paths). */
     final TransitionSnapshot input;
 
+    String responseContextSubject = "";
+    String responseContextMessage = "";
+    String inquiryContextSubject = "";
+    String inquiryContextMessage = "";
+    SubjectRun inputReceiveCorrespondence;
+    double inputReceiveTimeoutChance;
+    double inputReceiveUserCancelChance;
+
     double chance;
-    /** The chance that the message of a receive path arrives (from the sender's paths; 1 until ported). */
     double originalReceiveChance = 1;
-    double receiveTimeoutChance;
-    double receiveUserCancelChance;
+    ResponseObject receiveResponseObject;
+    private boolean receiveUsesFirstSend;
+    private SubjectRun receiveCorrespondence;
+    boolean usedTriggerPath;
 
     final Map<String, PathTree> children = new LinkedHashMap<>();
     boolean terminal;
@@ -41,15 +52,16 @@ final class PathTree {
     boolean endState;
 
     Distribution internalDuration = new Distribution();
-    Distribution resultingWaitingTime = new Distribution();
     Distribution internalWaitingTime = new Distribution();
+    Distribution resultingWaitingTime = new Distribution();
     Distribution overall = new Distribution();
     Distribution overallWaiting = new Distribution();
     Distribution overallBilled = new Distribution();
     Distribution internalBilled = new Distribution();
     CostDistribution overallCost = new CostDistribution();
     double internalCost;
-    MacroRun macro;
+    private MacroRun macro;
+    private boolean macroCalled;
 
     private PathTree(SubjectRun run, PathTree parent, StateSnapshot state, TransitionSnapshot input, double chance) {
         this.run = run;
@@ -59,10 +71,8 @@ final class PathTree {
         this.chance = chance;
     }
 
-    /** Builds the tree from a start state; {@code null} if no path leads to an end. */
-    static PathTree root(SubjectRun run, StateSnapshot start) {
-        PathTree root = new PathTree(run, null, start, null, 1);
-        return root.initialize() ? root : null;
+    static PathTree newRoot(SubjectRun run, StateSnapshot start) {
+        return new PathTree(run, null, start, null, 1);
     }
 
     private static PathTree terminal(SubjectRun run, PathTree parent, double chance) {
@@ -70,25 +80,37 @@ final class PathTree {
         t.terminal = true;
         t.overall = Distribution.known();
         t.overallWaiting = Distribution.known();
-        t.overallBilled = Distribution.known();
-        t.overallCost = CostDistribution.of(0);
-        t.resultingWaitingTime = Distribution.known();
         return t;
+    }
+
+    Simulation sim() {
+        return run.simulation;
+    }
+
+    boolean isReceivePath() {
+        return input != null && input.kind() == Transition.Kind.RECEIVE;
+    }
+
+    boolean isSendPath() {
+        return input != null && input.kind() == Transition.Kind.SEND;
     }
 
     // ---------------------------------------------------------------- building (intialize, createFollowUpPaths)
 
-    private boolean initialize() {
+    /** Builds this path and everything after it; false if it leads nowhere. */
+    boolean initialize() {
         if (occurrences(state) > run.settings.maxRecursionDepth()) {
             // visited too often on this branch without reaching an end: the branch ends here
             cutOffByRecursionDepth = true;
             endState = false;
-            parseInternalDuration();
+            internalDuration.known = false;
+            tryToDetermineDuration();
             return true;
         }
         endState = state.isEndState() || state.kind() == State.Kind.REFERENCE;
         boolean valid = createFollowUpPaths();
-        parseInternalDuration();
+        internalDuration.known = false;
+        tryToDetermineDuration();
         return valid;
     }
 
@@ -108,7 +130,6 @@ final class PathTree {
         int numberOfStandardChoicePaths = 0;
         boolean receiveState = state.kind() == State.Kind.RECEIVE;
 
-        // first round: the chances
         for (TransitionSnapshot t : outgoing) {
             double choiceChance = choiceChance(t);
             sumOfChildChances += choiceChance;
@@ -119,7 +140,7 @@ final class PathTree {
                     sumOfChildChances -= choiceChance;
                 } else {
                     run.finding(Finding.Severity.WARNING, state, describe(state)
-                            + " - Note: for useful simulation only one duration based time-out transition is possible");
+                            + " - Note: for usefull simulation only duration based timeOut Transition possible ");
                 }
             }
             if (t.kind() == Transition.Kind.USER_CANCEL) {
@@ -131,22 +152,19 @@ final class PathTree {
                 numberOfStandardChoicePaths++;
             }
         }
-        if (endState && !receiveState) {
-            sumOfChildChances += endStayChance();
-        }
+        if (endState && !receiveState) sumOfChildChances += endStayChance();
 
-        // second round: the child paths
         boolean equalSplitReported = false;
         Set<String> doTransitionLabels = new HashSet<>();
         Map<String, Set<String>> receivedFrom = new HashMap<>();
         for (TransitionSnapshot t : outgoing) {
             StateSnapshot target = t.target().orElse(null);
             if (target == null) {
-                run.findingOnce(Finding.Severity.ERROR, t, "transition: " + describe(t) + " has no target state");
+                run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " has no target state");
                 continue;
             }
             if (target.kind() == State.Kind.CHOICE_SEGMENT || target.kind() == State.Kind.CHOICE_SEGMENT_PATH) {
-                run.findingOnce(Finding.Severity.NOTE, target, describe(target)
+                run.finding(Finding.Severity.NOTE, target, describe(target)
                         + " - choice segments are not simulated yet: the state is treated as a normal state");
             }
             double choiceChance = choiceChance(t);
@@ -160,7 +178,6 @@ final class PathTree {
             } else if (sumOfChildChances > 0) {
                 newChance = (choiceChance / sumOfChildChances) * (1 - timeoutChance);
             } else {
-                // all choice chances are 0 (or negative): split equally instead of dividing by zero
                 if (numberOfStandardChoicePaths > 0) newChance = (1d / numberOfStandardChoicePaths) * (1 - timeoutChance);
                 if (!equalSplitReported) {
                     run.finding(Finding.Severity.WARNING, state, describe(state) + ". Warning! The choice chances of the"
@@ -170,23 +187,49 @@ final class PathTree {
             }
 
             PathTree child = new PathTree(run, this, target, t, newChance);
+            String receiver = "";
+            String sentMessage = "";
             if (t.kind() == Transition.Kind.RECEIVE) {
-                child.receiveTimeoutChance = timeoutChance;
+                child.responseContextSubject = SubjectRun.nameOf(t.partner().orElse(null));
+                child.responseContextMessage = SubjectRun.nameOf(t.message().orElse(null));
+                child.inputReceiveTimeoutChance = timeoutChance;
                 if (numberOfUserCancels > 0) {
                     if (sumOfUserCancels >= 0 && sumOfUserCancels <= 1) {
-                        child.receiveUserCancelChance = sumOfUserCancels;
+                        child.inputReceiveUserCancelChance = sumOfUserCancels;
                     } else {
                         run.finding(Finding.Severity.WARNING, state, describe(state) + ". Warning! The User Cancel"
                                 + " Transition Chances add up to more than 100% and cancel any chances of receive.");
                     }
                 }
+                run.messagesReceivedInSBD.add(child.responseContextMessage);
             }
-            if (child.initialize()) children.put(t.iri(), child);
+            if (t.kind() == Transition.Kind.SEND) {
+                receiver = SubjectRun.nameOf(t.partner().orElse(null));
+                sentMessage = SubjectRun.nameOf(t.message().orElse(null));
+                child.inquiryContextSubject = receiver;
+                child.inquiryContextMessage = sentMessage;
+                run.messagesSentInSBD.add(sentMessage);
+            }
+
+            boolean valid = child.initialize();
+            if (valid) children.put(t.iri(), child);
+
+            // register response, first-send and trigger paths (not for a branch cut off by the recursion depth)
+            if (valid && !child.cutOffByRecursionDepth && t.kind() == Transition.Kind.SEND) {
+                if (isInADirectResponseContextFrom(receiver)) {
+                    backtraceAndRegisterResponseTime(null, receiver, sentMessage);
+                } else {
+                    backtraceAndRegisterFirstSendAndTriggerPath(null, receiver, sentMessage);
+                    // several answers to one request: registered as a further answer to the last message received
+                    if (isInAMultiResponseContextForSubject(receiver)) {
+                        backtraceAndRegisterResponseTime(null, receiver, sentMessage);
+                    }
+                }
+            }
 
             if (run.firstVisit(t)) checkTransition(t, doTransitionLabels, receivedFrom);
         }
 
-        // at least one terminating path for an end state
         if (endState) {
             double newChance;
             if (receiveState) {
@@ -199,6 +242,7 @@ final class PathTree {
         }
 
         checkState(outgoing.size());
+        if (!children.isEmpty()) run.statesInTree.add(state.iri());
         return !children.isEmpty();
     }
 
@@ -206,12 +250,10 @@ final class PathTree {
         return SimpleSimData.chance(t, SimpleSimData.CHOICE_CHANCE).orElse(SimpleSimData.DEFAULT_CHOICE_CHANCE);
     }
 
-    /** The chance to stay in an end state (1 if the model does not state one). */
     private double endStayChance() {
         return SimpleSimData.chance(state, SimpleSimData.END_STAY_CHANCE).orElse(1d);
     }
 
-    /** The model check of one outgoing transition, done once per transition (as SiSi does). */
     private void checkTransition(TransitionSnapshot t, Set<String> doTransitionLabels,
                                  Map<String, Set<String>> receivedFrom) {
         Transition.Kind k = t.kind();
@@ -240,11 +282,11 @@ final class PathTree {
             if (t.message().isEmpty()) {
                 run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " - Missing received message");
             } else if (t.partner().isPresent()) {
-                String sender = t.partner().get().iri();
-                if (!receivedFrom.computeIfAbsent(sender, s -> new HashSet<>()).add(t.message().get().iri())) {
-                    run.finding(Finding.Severity.ERROR, state, "receivestate: " + describe(state) + " - two outgoing"
-                            + " transitions with the same sender/message combination found ("
-                            + t.partner().get().name() + "/" + t.message().get().name() + ")");
+                String sender = SubjectRun.nameOf(t.partner().get());
+                if (!receivedFrom.computeIfAbsent(sender, s -> new HashSet<>()).add(SubjectRun.nameOf(t.message().get()))) {
+                    run.finding(Finding.Severity.ERROR, state, "receivestate: " + describe(state) + "  - two outgoing"
+                            + " transitions with the same receiver/message combination found(" + sender + "/"
+                            + SubjectRun.nameOf(t.message().get()) + ")");
                 }
             }
         }
@@ -263,36 +305,15 @@ final class PathTree {
         }
     }
 
-    // ---------------------------------------------------------------- times of the state itself
+    // ---------------------------------------------------------------- timeouts
 
-    private void parseInternalDuration() {
-        internalDuration = SimpleSimData.stateDuration(state, run.settings.sigmasForMinMax());
-        internalCost = SimpleSimData.costPerExecution(state);
-        StateSnapshot s = state;
-        if (s.macroBehavior().isPresent()) {
-            macro = run.macro(s.macroBehavior().get(), s);
-            if (macro != null && macro.root != null) {
-                internalDuration.add(macro.root.overall);
-                internalDuration.known = macro.root.overall.known;
-            }
-        } else if (s.kind() == State.Kind.MACRO) {
-            run.findingOnce(Finding.Severity.NOTE, s, "Note: No corresponding Macro Behavior could be found in this"
-                    + " model for call in state: " + describe(s));
-        }
-    }
-
-    /**
-     * Chance that a state's duration exceeds the timeout of its duration time-out transition (normal
-     * distribution; without a deviation it is derived from the max). Port of
-     * {@code computeTimeOutChanceForFunctionState}.
-     */
     private double timeoutChanceForFunctionState(TransitionSnapshot timeout) {
         Distribution d = SimpleSimData.stateDuration(state, run.settings.sigmasForMinMax());
         double timeoutTime = SimpleSimData.timeout(timeout);
         if (d.max < timeoutTime) {
             if (d.mean > 0) {
                 run.finding(Finding.Severity.WARNING, state, "Warning! State: " + describe(state)
-                        + ". With current Settings Max time Value < timeOutValue! time-out branch will not be counted");
+                        + ".  With current Settings Max time Value < timeOutValue! time-out branch will not be counted");
             }
             return 0;
         }
@@ -305,7 +326,6 @@ final class PathTree {
         return d.mean > timeoutTime ? 1 : 0;
     }
 
-    /** P(duration > time) for a normal distribution, bounded by min and max ({@code chanceOfExceeding}). */
     double chanceOfExceeding(Distribution duration, double time) {
         double result = 0;
         double sigma = duration.standardDeviation;
@@ -339,23 +359,36 @@ final class PathTree {
         return x < 0 ? 1 - result : result;
     }
 
-    // ---------------------------------------------------------------- chances of receive paths (tryTodeterminTreeDuration)
+    private boolean isTimeoutPathOfReceiveState() {
+        return parent != null && parent.parent != null && parent.state != null
+                && parent.state.kind() == State.Kind.RECEIVE && input != null && SimpleSimData.isDurationTimeout(input);
+    }
 
-    /** Recomputes the chances of receive paths, their timeouts and end-state stays, for the whole tree. */
-    void normalizeReceiveChances() {
-        for (PathTree c : children.values()) if (!c.terminal) c.normalizeReceiveChances();
+    // ---------------------------------------------------------------- the tree's times and chances (tryTodeterminTreeDuration)
 
+    void refreshOriginalReceiveChance() {
+        if (receiveResponseObject == null) return;
+        receiveResponseObject.refreshChanceFromPaths();
+        originalReceiveChance = receiveResponseObject.chance;
+        if (receiveUsesFirstSend && receiveCorrespondence != null) {
+            originalReceiveChance *= receiveCorrespondence.activationChanceSeenFrom(run.name, null);
+        }
+    }
+
+    void tryToDetermineTreeDuration() {
         double sumOfReceiveChances = 0;
-        double receiveTimeoutChanceHere = 0;
-        double receiveUserCancelChanceHere = 0;
+        double receiveTimeoutChance = 0;
+        double receiveUserCancelChance = 0;
         boolean hasReceiveChild = false;
         PathTree terminalChild = null;
         PathTree timeoutChild = null;
         for (PathTree c : children.values()) {
+            if (!c.overall.known) c.tryToDetermineTreeDuration();
             if (c.isReceivePath()) {
+                c.refreshOriginalReceiveChance();
                 sumOfReceiveChances += c.originalReceiveChance;
-                receiveTimeoutChanceHere = c.receiveTimeoutChance;
-                receiveUserCancelChanceHere = c.receiveUserCancelChance;
+                receiveTimeoutChance = c.inputReceiveTimeoutChance;
+                receiveUserCancelChance = c.inputReceiveUserCancelChance;
                 hasReceiveChild = true;
             }
             if (c.terminal) terminalChild = c;
@@ -364,14 +397,16 @@ final class PathTree {
         boolean useReceiveTimeout = hasReceiveChild && timeoutChild != null && parent != null;
         double receiveTimeoutTime = 0;
         if (useReceiveTimeout) {
-            receiveTimeoutChanceHere = 0;  // replaced by comparing each message with the timeout time below
+            receiveTimeoutChance = 0;
             receiveTimeoutTime = SimpleSimData.timeout(timeoutChild.input);
         }
-        double remaining = (1 - receiveTimeoutChanceHere) - receiveUserCancelChanceHere;
+        double remaining = (1 - receiveTimeoutChance) - receiveUserCancelChance;
         if (remaining < 0) {
             remaining = 0;
-            run.finding(Finding.Severity.WARNING, state, "Warning: timeout and user cancel chances of state "
-                    + describe(state) + " add up to more than 100%");
+            if (sim().errorReportRun) {
+                run.finding(Finding.Severity.WARNING, state, "Warning: timeout and user cancel chances of state "
+                        + state.name() + " add up to more than 100%");
+            }
         }
         double sumInTime = 0;
         for (PathTree c : children.values()) {
@@ -384,7 +419,10 @@ final class PathTree {
                 }
             } else {
                 c.chance = 0;
-                run.finding(Finding.Severity.WARNING, state, "Warning: 0% chance for receiving after state: " + describe(state));
+                if (sim().errorReportRun) {
+                    run.finding(Finding.Severity.WARNING, state, "Warning: 0% chance for receiving after state: "
+                            + state.label().orElse(state.name()) + "(" + state.name() + ")");
+                }
             }
             if (useReceiveTimeout) {
                 c.chance *= 1 - chanceOfExceeding(c.resultingWaitingTime, receiveTimeoutTime);
@@ -398,39 +436,374 @@ final class PathTree {
             if (terminalChild != null) terminalChild.chance = 0;
             timeoutChild.chance = Math.max(0, remaining - sumInTime);
         }
+
+        if (parent == null && !run.waitingUntilActivation.known) determineWaitingUntilActivation();
+        tryToDetermineDuration();
     }
 
-    boolean isReceivePath() {
-        return input != null && input.kind() == Transition.Kind.RECEIVE;
-    }
-
-    // ---------------------------------------------------------------- waiting time of this path
-
-    /**
-     * The waiting time before this path's state: after a receive transition the time until the message arrives
-     * (from the communication analysis; unknown until it is ported), after the duration timeout of a receive
-     * state the timeout itself, else none.
-     */
-    void determineResultingWaitingTime(ResponseTimes responses) {
-        for (PathTree c : children.values()) if (!c.terminal) c.determineResultingWaitingTime(responses);
-        if (isReceivePath()) {
-            resultingWaitingTime = responses.waitingTimeFor(this);
-        } else if (isTimeoutPathOfReceiveState()) {
-            resultingWaitingTime = Distribution.exactly(SimpleSimData.timeout(input));
+    /** For the root: how long the subject waits for the message that starts it (a first send of another subject). */
+    private void determineWaitingUntilActivation() {
+        if (state.kind() != State.Kind.RECEIVE) {
+            run.waitingUntilActivation.known = true;
+            return;
+        }
+        run.waitingUntilActivation.known = true;
+        if (children.isEmpty()) return;
+        boolean absolute = run.settings.useAbsoluteMinMax();
+        run.previousSumOfIncomingFirstSendChances = run.sumOfIncomingFirstSendChances;
+        run.sumOfIncomingFirstSendChances = 0;
+        for (PathTree c : children.values()) {
+            if (c.inputReceiveCorrespondence == null && c.isReceivePath()) {
+                c.inputReceiveCorrespondence = sim().subject(c.responseContextSubject);
+            }
+            if (c.inputReceiveCorrespondence != null) {
+                run.sumOfIncomingFirstSendChances += activationFactor(c);
+            }
+        }
+        if (run.sumOfIncomingFirstSendChances != run.previousSumOfIncomingFirstSendChances) {
+            invalidateSubjectsActivatedByMe();
+        }
+        boolean newSet = false;
+        boolean first = true;
+        double minMin = 0, maxMax = 0;
+        SubjectRun correspondence = null;
+        ResponseObject firstSend = null;
+        for (PathTree c : children.values()) {
+            correspondence = c.inputReceiveCorrespondence;
+            if (correspondence == null) continue;
+            firstSend = correspondence.firstSendObject(run.name, c.responseContextMessage);
+            if (!newSet) {
+                run.waitingUntilActivationPrevious = run.waitingUntilActivation;
+                run.waitingUntilActivation = Distribution.known();
+                newSet = true;
+            }
+            if (firstSend != null) {
+                double factor = activationFactor(c);
+                c.chance = run.sumOfIncomingFirstSendChances == 0 ? 1 : factor / run.sumOfIncomingFirstSendChances;
+                Distribution d = firstSend.averageDuration.copy();
+                Distribution transmission = sim().transmissionTime(c.responseContextMessage);
+                if (transmission != null) d.add(transmission);
+                run.waitingUntilActivation.addAlternative(d, c.chance);
+                if (absolute) {
+                    if (first) {
+                        minMin = d.min;
+                        maxMax = d.max;
+                        first = false;
+                    } else {
+                        minMin = Math.min(minMin, d.min);
+                        maxMax = Math.max(maxMax, d.max);
+                    }
+                }
+            } else {
+                run.waitingUntilActivation.known = false;
+                if (sim().errorReportRun) {
+                    if (c.responseContextMessage.isEmpty()) {
+                        run.finding(Finding.Severity.ERROR, state, "initial receive state: " + state.name()
+                                + " - Missing receive Message Name.");
+                    } else {
+                        run.finding(Finding.Severity.WARNING, state, "initial receive state: " + state.name()
+                                + " - could not get a first send time from: " + c.responseContextSubject
+                                + " asking for message: " + c.responseContextMessage + " (May not be send?)");
+                    }
+                }
+            }
+        }
+        if (absolute) {
+            run.waitingUntilActivation.min = minMin;
+            run.waitingUntilActivation.max = maxMax;
+        }
+        boolean changed = run.waitingUntilActivationPrevious == null
+                || run.waitingUntilActivation.mean != run.waitingUntilActivationPrevious.mean;
+        if (changed) invalidateSubjectsActivatedByMe();
+        // as in SiSi: judged by the last of the start's receive paths
+        if (correspondence != null && firstSend != null) {
+            run.waitingUntilActivation.known = correspondence.waitingUntilActivation.known && firstSend.averageDuration.known;
         } else {
-            resultingWaitingTime = Distribution.known();
+            run.waitingUntilActivation.known = false;
         }
     }
 
-    private boolean isTimeoutPathOfReceiveState() {
-        return parent != null && parent.parent != null && parent.state.kind() == State.Kind.RECEIVE
-                && SimpleSimData.isDurationTimeout(input);
+    private double activationFactor(PathTree c) {
+        SubjectRun correspondence = c.inputReceiveCorrespondence;
+        ResponseObject firstSend = correspondence.firstSendObject(run.name, c.responseContextMessage);
+        if (firstSend == null) return 0;
+        if (correspondence.isActivatedBy(run.name, null)) {
+            if (sim().errorReportRun) {
+                run.finding(Finding.Severity.NOTE, state, "Note: this subject and " + correspondence.name
+                        + " are (possibly indirectly) initializing each other. This may be okay, but could also be an"
+                        + " untraceable error and it makes tracing activation chances difficult.");
+            }
+            return correspondence.sumOfIncomingFirstSendChancesWithoutInfluenceFrom(run.name, null);
+        }
+        return firstSend.chance * correspondence.sumOfIncomingFirstSendChances;
+    }
+
+    private void invalidateSubjectsActivatedByMe() {
+        for (String subjectName : run.firstSendPaths.keySet()) {
+            SubjectRun other = sim().subject(subjectName);
+            if (other != null && other.isActivatedBy(run.name, null)) {
+                other.waitingUntilActivation.known = false;
+                if (other.root != null) other.root.overall.known = false;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- the state's times (tryToDeterminDuration)
+
+    void tryToDetermineDuration() {
+        if (overall.known) return;
+        if (!internalDuration.known) {
+            internalDuration = SimpleSimData.stateDuration(state, run.settings.sigmasForMinMax());
+            internalDuration.known = true;
+            internalCost = SimpleSimData.costPerExecution(state);
+            if (state.macroBehavior().isPresent()) {
+                macroCalled = true;
+                macro = run.macro(state.macroBehavior().get(), state);
+                if (macro != null) {
+                    if (macro.root != null) {
+                        internalDuration.add(macro.root.overall);
+                        internalDuration.known = macro.root.overall.known;
+                    } else {
+                        internalDuration.known = false;
+                    }
+                }
+            } else if (state.kind() == State.Kind.MACRO && !macroCalled) {
+                run.finding(Finding.Severity.NOTE, state, "Note: No corresponding Macro Behavior could be found in"
+                        + " this model for call in state: " + describe(state) + " - this is normal for simple model check.");
+                macroCalled = true;
+            }
+        }
+
+        if (isReceivePath()) {
+            if (!resultingWaitingTime.known) determineWaitingForMessage();
+        } else {
+            if (isTimeoutPathOfReceiveState()) resultingWaitingTime = Distribution.exactly(SimpleSimData.timeout(input));
+            resultingWaitingTime.known = true;
+        }
+        getDurationIncludingSubtrees();
+    }
+
+    /** The waiting time after a receive transition: from the sender's response, trigger or first-send paths. */
+    private void determineWaitingForMessage() {
+        String subjectName = responseContextSubject;
+        String receivedMessage = responseContextMessage;
+        SubjectRun correspondence = sim().subject(subjectName);
+        String lastMessageSent = determineLastMessageSentTo(subjectName);
+        if (correspondence == null) {
+            if (parent.parent != null) {
+                resultingWaitingTime.known = false;
+                if (sim().errorReportRun) {
+                    run.finding(Finding.Severity.WARNING, input, "receive transition: " + input.name()
+                            + " - could not find a corresponiding Subject: " + subjectName);
+                }
+            }
+            return;
+        }
+        ResponseObject response = correspondence.responseObject(run.name, lastMessageSent, receivedMessage);
+        for (int i = 1; response == null && i <= Simulation.MAXIMUM_RESPONSE_CONTEXT_SKIPS; i++) {
+            lastMessageSent = determinePreviousToLastMessageSentTo(subjectName, i, 0);
+            response = correspondence.responseObject(run.name, lastMessageSent, receivedMessage);
+        }
+        usedTriggerPath = false;
+        if (response == null && shouldUseTriggerSearch()) {
+            response = correspondence.findTriggerSendObject(run.name, run.name, receivedMessage, null);
+            if (response != null) {
+                usedTriggerPath = true;
+                run.usingTrigger = true;
+                if (response.averageDuration.known && response.averageDuration.mean < response.averageDuration.min) {
+                    response.averageDuration.known = false;
+                }
+            }
+        }
+        boolean usedFirstSend = false;
+        if (response == null) {
+            response = correspondence.firstSendObject(run.name, receivedMessage);
+            usedFirstSend = response != null;
+        }
+        if (response != null) {
+            originalReceiveChance = response.chance;
+            receiveResponseObject = response;
+            receiveUsesFirstSend = usedFirstSend;
+            receiveCorrespondence = correspondence;
+            if (usedFirstSend) originalReceiveChance *= correspondence.activationChanceSeenFrom(run.name, null);
+            Distribution inquiry = sim().transmissionTime(lastMessageSent);
+            Distribution incoming = sim().transmissionTime(receivedMessage);
+            Distribution fromSendToReply = new Distribution();
+            fromSendToReply.add(inquiry == null ? new Distribution() : inquiry);
+            fromSendToReply.add(response.averageDuration);
+            fromSendToReply.add(incoming == null ? new Distribution() : incoming);
+            Distribution ownTime = parent.determineTimeToGetHere(correspondence, lastMessageSent, usedTriggerPath, 0);
+            resultingWaitingTime = fromSendToReply.minus(ownTime);
+            resultingWaitingTime.known = response.averageDuration.known && ownTime.known;
+        } else {
+            resultingWaitingTime.known = false;
+            if (sim().errorReportRun) {
+                if (receivedMessage.isEmpty()) {
+                    run.finding(Finding.Severity.ERROR, input, "receive transition: " + input.name() + " - Missing Message Name.");
+                } else if (!parent.state.equals(run.startState())) {
+                    if (lastMessageSent.isEmpty()) lastMessageSent = determineLastMessageSentTo(subjectName);
+                    run.finding(Finding.Severity.WARNING, input, "receive transition: " + input.name()
+                            + " - could not get a response from: " + subjectName + " asking for message: "
+                            + receivedMessage + " - in response to message: " + lastMessageSent);
+                }
+            }
+        }
+    }
+
+    private boolean shouldUseTriggerSearch() {
+        for (PathTree p = this; p != null; p = p.parent) if (p.state.kind() == State.Kind.SEND) return true;
+        return false;
+    }
+
+    Distribution determineTimeToGetHere(SubjectRun correspondence, String lastMessageSent, boolean considerTrigger,
+                                        int depth) {
+        Distribution result = new Distribution();
+        result.add(internalDuration);
+        result.known = internalDuration.known;
+        if (considerTrigger) {
+            // with a trigger path only the time since the previous send counts (as in SiSi, not added up)
+            if (parent != null && !isSendPath()) parent.determineTimeToGetHere(correspondence, lastMessageSent, true, depth + 1);
+        } else if (!(inquiryContextSubject.equals(correspondence.name) && inquiryContextMessage.equals(lastMessageSent))) {
+            if (isReceivePath() && responseContextSubject.equals(correspondence.name)) {
+                result.add(resultingWaitingTime);
+                if (result.known) result.known = resultingWaitingTime.known;
+            }
+            if (parent != null) {
+                Distribution before = parent.determineTimeToGetHere(correspondence, lastMessageSent, false, depth + 1);
+                result.add(before);
+                if (result.known) result.known = before.known;
+            } else if (depth > 0 && lastMessageSent.isEmpty()) {
+                result.add(run.waitingUntilActivation);
+                if (result.known) result.known = run.waitingUntilActivation.known;
+            }
+        }
+        return result;
+    }
+
+    String determineLastMessageSentTo(String subjectName) {
+        if (inquiryContextSubject.equals(subjectName)) return inquiryContextMessage;
+        return parent == null ? "" : parent.determineLastMessageSentTo(subjectName);
+    }
+
+    private String determinePreviousToLastMessageSentTo(String subjectName, int toSkip, int skipped) {
+        if (inquiryContextSubject.equals(subjectName)) {
+            if (skipped < toSkip) {
+                return parent == null ? "" : parent.determinePreviousToLastMessageSentTo(subjectName, toSkip, skipped + 1);
+            }
+            return inquiryContextMessage;
+        }
+        if (skipped > 0 && isReceivePath() && responseContextSubject.equals(subjectName)) return "";
+        return parent == null ? "" : parent.determinePreviousToLastMessageSentTo(subjectName, toSkip, skipped);
+    }
+
+    // ---------------------------------------------------------------- contexts
+
+    boolean isInADirectResponseContextFrom(String subjectName) {
+        if (responseContextSubject.equals(subjectName)) return true;
+        if (parent != null && !inquiryContextSubject.equals(subjectName)) return parent.isInADirectResponseContextFrom(subjectName);
+        return false;
+    }
+
+    boolean isInAMultiResponseContextForSubject(String subjectName) {
+        if (responseContextSubject.equals(subjectName)) return true;
+        return parent != null && parent.isInAMultiResponseContextForSubject(subjectName);
+    }
+
+    boolean currentlyInInquiryContextFrom(String subjectName) {
+        if (parent == null) return false;
+        if (inquiryContextSubject.equals(subjectName)) return true;
+        if (responseContextSubject.equals(subjectName)) return false;
+        return parent.currentlyInInquiryContextFrom(subjectName);
+    }
+
+    // ---------------------------------------------------------------- registering paths
+
+    void backtraceAndRegisterResponseTime(ResponsePath path, String receivingSubject, String responseMessage) {
+        ResponsePath mine;
+        if (path == null) {
+            mine = new ResponsePath();
+            mine.pathDuration = internalDuration.copy();
+            mine.pathDuration.known = internalDuration.known;
+        } else {
+            mine = path;
+            mine.pathDuration.add(internalDuration);
+            if (isSendPath() && receivingSubject.equals(responseContextSubject)
+                    && responseMessage.equals(inquiryContextMessage)) {
+                return;
+            }
+        }
+        mine.nodes.add(this);
+        mine.chance = chance * mine.chance;
+        if (!resultingWaitingTime.known) mine.pathDuration.known = false;
+        if (receivingSubject.equals(responseContextSubject)) {
+            mine.inquiryMessage = responseContextMessage;
+            mine.correspondenceSubject = responseContextSubject;
+            mine.responseMessage = responseMessage;
+            run.addResponsePath(mine);
+        } else if (parent != null) {
+            parent.backtraceAndRegisterResponseTime(mine, receivingSubject, responseMessage);
+        }
+    }
+
+    void backtraceAndRegisterFirstSendAndTriggerPath(ResponsePath path, String receivingSubject, String message) {
+        if (!internalDuration.known) {
+            internalDuration = SimpleSimData.stateDuration(state, run.settings.sigmasForMinMax());
+            internalDuration.known = true;
+        }
+        ResponsePath mine;
+        if (path == null) {
+            mine = new ResponsePath();
+            mine.pathDuration = internalDuration.copy();
+            mine.pathDuration.known = internalDuration.known;
+        } else {
+            if (isSendPath() && inquiryContextSubject.equals(receivingSubject)) return;
+            mine = path;
+            mine.pathDuration.add(internalDuration);
+        }
+        mine.nodes.add(this);
+        mine.chance = chance * mine.chance;
+        if (!resultingWaitingTime.known) mine.pathDuration.known = false;
+        if (parent == null) {
+            mine.triggeredSubject = receivingSubject;
+            mine.responseMessage = message;
+            run.addFirstSendPath(mine);
+            return;
+        }
+        if (parent.parent != null && isReceivePath() && !receivingSubject.equals(responseContextSubject)
+                && !currentlyInInquiryContextFrom(responseContextSubject)
+                && !mine.containsReceiveFrom(responseContextSubject) && !mine.containsSendTo(responseContextSubject)) {
+            ResponsePath trigger = mine.copy();
+            trigger.correspondenceSubject = responseContextSubject;
+            trigger.inquiryMessage = responseContextMessage;
+            trigger.triggeredSubject = receivingSubject;
+            trigger.responseMessage = message;
+            run.addTriggerPath(trigger);
+        }
+        parent.backtraceAndRegisterFirstSendAndTriggerPath(mine, receivingSubject, message);
+    }
+
+    /** In the first round, paths that used a trigger time are recalculated ({@code setPathsWithTriggerUsedToUnknown}). */
+    boolean setPathsWithTriggerUsedToUnknown() {
+        boolean result = false;
+        for (PathTree c : children.values()) {
+            if (!c.terminal && c.setPathsWithTriggerUsedToUnknown()) {
+                result = true;
+                overall.known = false;
+            }
+        }
+        if (usedTriggerPath) {
+            result = true;
+            overall.known = false;
+            resultingWaitingTime.known = false;
+            internalDuration.known = false;
+        }
+        return result;
     }
 
     // ---------------------------------------------------------------- times including the subtrees (getDurationIncludingSubtrees)
 
-    void computeDurations() {
-        if (terminal) return;
+    Distribution getDurationIncludingSubtrees() {
+        if (overall.known) return overall;
         boolean absolute = run.settings.useAbsoluteMinMax();
         boolean countsWaiting = parent != null && parent.parent != null;
 
@@ -438,7 +811,6 @@ final class PathTree {
         overallWaiting = Distribution.known();
         overallBilled = Distribution.known();
         internalBilled = Distribution.known();
-
         overall.add(internalDuration);
         if (parent != null) {
             if (countsWaiting) {
@@ -477,70 +849,54 @@ final class PathTree {
         double internalMinCost = overallCost.min;
         double internalMaxCost = overallCost.max;
 
+        double minMin = 0, maxMax = 0, minMinWait = 0, maxMaxWait = 0, minMinBilled = 0, maxMaxBilled = 0;
+        double minMinCost = 0, maxMaxCost = 0;
         if (!children.isEmpty()) {
-            double minMin = 0, maxMax = 0, minMinWait = 0, maxMaxWait = 0, minMinBilled = 0, maxMaxBilled = 0;
-            double minMinCost = 0, maxMaxCost = 0;
             boolean first = true;
             overall.beginAlternatives();
             overallWaiting.beginAlternatives();
             overallBilled.beginAlternatives();
             overallCost.beginAlternatives();
             for (PathTree c : children.values()) {
-                c.computeDurations();
-                overall.addAlternative(c.overall, c.chance);
+                Distribution d = c.getDurationIncludingSubtrees();
+                overall.addAlternative(d, c.chance);
                 overallWaiting.addAlternative(c.overallWaiting, c.chance);
                 overallBilled.addAlternative(c.overallBilled, c.chance);
                 overallCost.addAlternative(c.overallCost, c.chance);
                 if (absolute) {
                     if (first) {
-                        minMin = c.overall.min; maxMax = c.overall.max;
+                        minMin = d.min; maxMax = d.max;
                         minMinWait = c.overallWaiting.min; maxMaxWait = c.overallWaiting.max;
                         minMinBilled = c.overallBilled.min; maxMaxBilled = c.overallBilled.max;
                         minMinCost = c.overallCost.min; maxMaxCost = c.overallCost.max;
                         first = false;
                     } else {
-                        minMin = Math.min(minMin, c.overall.min); maxMax = Math.max(maxMax, c.overall.max);
+                        minMin = Math.min(minMin, d.min); maxMax = Math.max(maxMax, d.max);
                         minMinWait = Math.min(minMinWait, c.overallWaiting.min); maxMaxWait = Math.max(maxMaxWait, c.overallWaiting.max);
                         minMinBilled = Math.min(minMinBilled, c.overallBilled.min); maxMaxBilled = Math.max(maxMaxBilled, c.overallBilled.max);
                         minMinCost = Math.min(minMinCost, c.overallCost.min); maxMaxCost = Math.max(maxMaxCost, c.overallCost.max);
                     }
                 }
             }
-            if (absolute) {
-                if (countsWaiting) {
-                    overall.min = minMin + internalDuration.min + resultingWaitingTime.min;
-                    overall.max = maxMax + internalDuration.max + resultingWaitingTime.max;
-                    overallWaiting.min = minMinWait + resultingWaitingTime.min;
-                    overallWaiting.max = maxMaxWait + resultingWaitingTime.max;
-                } else {
-                    overall.min = minMin + internalDuration.min;
-                    overall.max = maxMax + internalDuration.max;
-                    overallWaiting.min = minMinWait;
-                    overallWaiting.max = maxMaxWait;
-                }
-                overallBilled.min = minMinBilled + internalBilled.min;
-                overallBilled.max = maxMaxBilled + internalBilled.max;
-                overallCost.min = minMinCost + internalMinCost;
-                overallCost.max = maxMaxCost + internalMaxCost;
-            }
-        } else if (absolute) {
-            // as in SiSi: without child paths the absolute min/max are those of the state alone
-            if (countsWaiting) {
-                overall.min = internalDuration.min + resultingWaitingTime.min;
-                overall.max = internalDuration.max + resultingWaitingTime.max;
-                overallWaiting.min = resultingWaitingTime.min;
-                overallWaiting.max = resultingWaitingTime.max;
-            } else {
-                overall.min = internalDuration.min;
-                overall.max = internalDuration.max;
-                overallWaiting.min = 0;
-                overallWaiting.max = 0;
-            }
-            overallBilled.min = internalBilled.min;
-            overallBilled.max = internalBilled.max;
-            overallCost.min = internalMinCost;
-            overallCost.max = internalMaxCost;
         }
+        if (absolute) {
+            if (countsWaiting) {
+                overall.min = minMin + internalDuration.min + resultingWaitingTime.min;
+                overall.max = maxMax + internalDuration.max + resultingWaitingTime.max;
+                overallWaiting.min = minMinWait + resultingWaitingTime.min;
+                overallWaiting.max = maxMaxWait + resultingWaitingTime.max;
+            } else {
+                overall.min = minMin + internalDuration.min;
+                overall.max = maxMax + internalDuration.max;
+                overallWaiting.min = minMinWait;
+                overallWaiting.max = maxMaxWait;
+            }
+            overallBilled.min = minMinBilled + internalBilled.min;
+            overallBilled.max = maxMaxBilled + internalBilled.max;
+            overallCost.min = minMinCost + internalMinCost;
+            overallCost.max = maxMaxCost + internalMaxCost;
+        }
+        return overall;
     }
 
     private void determineInternalWaitingTime(boolean absolute) {
@@ -596,13 +952,5 @@ final class PathTree {
 
     static String describe(TransitionSnapshot t) {
         return t.name() + t.label().map(l -> " - (Label: " + l.replaceAll("\\s+", " ") + ")").orElse("");
-    }
-
-    /** Where the waiting times of receive paths come from: the communication analysis (step 3). */
-    interface ResponseTimes {
-        Distribution waitingTimeFor(PathTree receivePath);
-
-        /** Until communication is ported: unknown waiting times of 0. */
-        ResponseTimes UNKNOWN = path -> new Distribution();
     }
 }

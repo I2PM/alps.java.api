@@ -6,6 +6,6 @@ import net.i2pm.alps.snapshot.BehaviorSnapshot;
 final class MacroRun extends SubjectRun {
 
     MacroRun(BehaviorSnapshot macro, Simulation simulation) {
-        super(macro.label().orElse(macro.name()), macro.iri(), macro, simulation);
+        super(nameOf(macro), macro.iri(), null, macro, false, simulation);
     }
 }
