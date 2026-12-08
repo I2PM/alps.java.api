@@ -291,6 +291,64 @@ public final class GraphDocument implements PassDocument {
         return view(r);
     }
 
+    /**
+     * An id for a new element based on {@code base}: {@code base} itself if no element has its IRI yet, else
+     * {@code base_2}, {@code base_3} and so on.
+     */
+    public String freshId(String base) {
+        String id = base;
+        for (int n = 2; raw.containsResource(raw.getResource(newIri(id))); n++) id = base + "_" + n;
+        return id;
+    }
+
+    /** Removes statements of the raw data, keeping the inferences in step. */
+    void remove(List<Statement> statements) {
+        if (!statements.isEmpty()) inferred.remove(statements);
+    }
+
+    /**
+     * Deletes an element with everything that goes with it (see {@link PassElement#delete()}): every statement
+     * about or pointing to any of the deleted elements is removed.
+     */
+    void delete(GraphElement element) {
+        Set<GraphElement> doomed = deletionSet(element);
+        List<Statement> statements = new ArrayList<>();
+        for (GraphElement e : doomed) {
+            Resource r = e.resource();
+            statements.addAll(raw.listStatements(r, null, (RDFNode) null).toList());
+            statements.addAll(raw.listStatements(null, null, r).toList());
+        }
+        remove(statements.stream().distinct().toList());
+        doomed.forEach(e -> views.remove(e.resource()));
+    }
+
+    /** The element, the parts only it (or its own containers) contain, and dependents, transitively. */
+    private static Set<GraphElement> deletionSet(GraphElement element) {
+        Set<GraphElement> outside = new LinkedHashSet<>(element.ancestors());
+        Set<GraphElement> doomed = new LinkedHashSet<>();
+        doomed.add(element);
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (GraphElement d : List.copyOf(doomed)) {
+                for (GraphElement dependent : d.dependents()) changed |= doomed.add(dependent);
+                for (GraphElement part : d.partElements()) {
+                    if (doomed.contains(part) || outside.contains(part)) continue;
+                    boolean owned = part.containerElements().stream()
+                            .allMatch(c -> doomed.contains(c) || outside.contains(c));
+                    if (owned) changed |= doomed.add(part);
+                }
+            }
+        }
+        return doomed;
+    }
+
+    /** The last segment of an IRI, after {@code #} or {@code /}. */
+    static String localName(String iri) {
+        int cut = Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/'));
+        return cut >= 0 && cut < iri.length() - 1 ? iri.substring(cut + 1) : iri;
+    }
+
     boolean hasType(Resource element, Resource type) {
         return inferred.contains(element, RDF.type, type);
     }

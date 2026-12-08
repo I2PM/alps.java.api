@@ -1,5 +1,6 @@
 package net.i2pm.alps.api;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -8,6 +9,9 @@ import java.util.Set;
  * Any element of a PASS model (a {@code standard-pass-ont:PASSProcessModelElement}).
  * <p>
  * Elements are views on their {@link PassDocument}; two views of the same IRI in the same document are equal.
+ * Besides the typed methods of the specific interfaces, every element offers generic access to any property by
+ * IRI ({@link #values}, {@link #setValue}, {@link #related}), so properties without a typed method (for example
+ * SimpleSim or 2D layout values) are still readable and writable.
  */
 public interface PassElement {
 
@@ -31,6 +35,12 @@ public interface PassElement {
     /** Sets the label for one language ({@code ""} for untagged), replacing any previous label in that language. */
     void setLabel(String text, String language);
 
+    /** The {@code hasModelComponentComment} value. */
+    Optional<String> comment();
+
+    /** Replaces the comment; {@code null} removes it. */
+    void setComment(String comment);
+
     /** The IRIs of the types stated for this element in the document (not inferred ones). */
     Set<String> typeIris();
 
@@ -39,4 +49,41 @@ public interface PassElement {
 
     /** This element as a more specific kind, if it is one. */
     <T extends PassElement> Optional<T> as(Class<T> kind);
+
+    /** The elements that contain this one directly ({@code contains}, {@code belongsTo}, {@code containsBehavior}). */
+    List<PassElement> containers();
+
+    // ---------------------------------------------------------------- generic property access
+
+    /** The lexical forms of all literal values of a property, e.g. a SimpleSim duration. */
+    List<String> values(String propertyIri);
+
+    /** The first literal value of a property. */
+    Optional<String> value(String propertyIri);
+
+    /** Replaces all values of a property with one plain string; {@code null} removes the values. */
+    void setValue(String propertyIri, String value);
+
+    /**
+     * Replaces all values of a property with one typed literal, e.g.
+     * {@code setValue(alpsNs + "hasSimpleSimDurationMeanValue", "PT5M", "http://www.w3.org/2001/XMLSchema#dayTimeDuration")}.
+     * {@code null} as value removes the values.
+     */
+    void setValue(String propertyIri, String lexicalForm, String datatypeIri);
+
+    /** The elements this element points to with a property. */
+    List<PassElement> related(String propertyIri);
+
+    // ---------------------------------------------------------------- deleting
+
+    /**
+     * Removes this element from the document, together with the parts that only exist for it, and every
+     * statement that refers to any of them.
+     * <p>
+     * What goes with an element: the elements it contains that no surviving element contains (a subject takes
+     * its behaviors, a behavior its states, transitions and conditions), and dependents that make no sense
+     * without it: the transitions of a state, the condition of a transition, the message exchanges of a subject
+     * or message, the payload descriptions of a message. Views of deleted elements must not be used afterwards.
+     */
+    void delete();
 }

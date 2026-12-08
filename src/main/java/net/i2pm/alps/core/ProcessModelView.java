@@ -1,12 +1,12 @@
 package net.i2pm.alps.core;
 
+import net.i2pm.alps.api.MessageExchange;
+import net.i2pm.alps.api.MessageSpecification;
 import net.i2pm.alps.api.ModelLayer;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.Subject;
-import net.i2pm.alps.vocab.Alps;
 import net.i2pm.alps.vocab.StandardPass;
-import org.apache.jena.rdf.model.Property;
 import org.apache.jena.rdf.model.Resource;
 
 import java.util.ArrayDeque;
@@ -16,19 +16,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-final class ProcessModelView extends GraphElement implements PassProcessModel {
-
-    /** Properties that lead from a container to the elements inside it. */
-    private static final List<Property> CONTAINMENT = List.of(
-            StandardPass.contains, StandardPass.containsBehavior, StandardPass.containsBaseBehavior);
+final class ProcessModelView extends ContainerView implements PassProcessModel {
 
     ProcessModelView(GraphDocument document, Resource resource) {
         super(document, resource);
-    }
-
-    @Override
-    public List<PassElement> contents() {
-        return objects(StandardPass.contains, PassElement.class);
     }
 
     @Override
@@ -40,11 +31,7 @@ final class ProcessModelView extends GraphElement implements PassProcessModel {
         todo.add(this);
         seen.add(this);
         while (!todo.isEmpty()) {
-            GraphElement current = todo.poll();
-            List<GraphElement> next = new ArrayList<>();
-            for (Property p : CONTAINMENT) next.addAll(current.objects(p, GraphElement.class));
-            next.addAll(current.subjectsWith(StandardPass.belongsTo, GraphElement.class));
-            for (GraphElement e : next) {
+            for (GraphElement e : todo.poll().partElements()) {
                 if (seen.add(e)) {
                     todo.add(e);
                     if (kind.isInstance(e)) result.add(kind.cast(e));
@@ -65,22 +52,36 @@ final class ProcessModelView extends GraphElement implements PassProcessModel {
     }
 
     @Override
+    public List<MessageSpecification> messageSpecifications() {
+        return allElements(MessageSpecification.class);
+    }
+
+    @Override
+    public List<MessageExchange> messageExchanges() {
+        return allElements(MessageExchange.class);
+    }
+
+    @Override
     public List<Subject> startSubjects() {
         return union(objects(StandardPass.hasStartSubject, Subject.class),
-                subjects().stream().filter(s -> ((GraphElement) s).is(StandardPass.StartSubject)).toList());
+                subjects().stream().filter(Subject::isStartSubject).toList());
     }
 
     @Override
     public ModelLayer createLayer(String id) {
-        GraphElement layer = document.createElement(id, Alps.ModelLayer);
+        return createLayer(id, ModelLayer.Kind.STANDARD);
+    }
+
+    @Override
+    public ModelLayer createLayer(String id, ModelLayer.Kind kind) {
+        GraphElement layer = document.createElement(id, Kinds.LAYER.get(kind));
         link(StandardPass.contains, layer);
         return (ModelLayer) layer;
     }
 
     @Override
-    public Subject createSubject(String id) {
-        GraphElement subject = document.createElement(id, StandardPass.FullySpecifiedSubject);
-        link(StandardPass.contains, subject);
-        return (Subject) subject;
+    protected List<GraphElement> dependents() {
+        // Everything inside the model goes with it, even elements another container shares.
+        return allElements(GraphElement.class);
     }
 }

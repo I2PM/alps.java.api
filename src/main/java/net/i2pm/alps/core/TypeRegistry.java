@@ -9,6 +9,7 @@ import net.i2pm.alps.api.State;
 import net.i2pm.alps.api.Subject;
 import net.i2pm.alps.api.SubjectBehavior;
 import net.i2pm.alps.api.Transition;
+import net.i2pm.alps.api.TransitionCondition;
 import net.i2pm.alps.vocab.Alps;
 import net.i2pm.alps.vocab.StandardPass;
 import org.apache.jena.rdf.model.Resource;
@@ -47,6 +48,7 @@ public final class TypeRegistry {
         r.register(StandardPass.SubjectBehavior, SubjectBehavior.class, SubjectBehaviorView::new);
         r.register(StandardPass.State, State.class, StateView::new);
         r.register(StandardPass.Transition, Transition.class, TransitionView::new);
+        r.register(StandardPass.TransitionCondition, TransitionCondition.class, TransitionConditionView::new);
         r.register(StandardPass.MessageExchange, MessageExchange.class, MessageExchangeView::new);
         r.register(StandardPass.MessageSpecification, MessageSpecification.class, MessageSpecificationView::new);
         return r;

@@ -16,8 +16,15 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
 - Load PASS models from RDF/XML (`.owl`, `.rdf`, `.xml`), JSON-LD (`.jsonld`, `.json`), Turtle (`.ttl`) and
   N-Triples (`.nt`), and save them in any of these formats. RDF/XML and JSON-LD are told apart by content, so an
   `.owl` file that Protégé saved as JSON-LD loads too.
-- Plain Java interfaces for process models, ALPS layers, subjects, behaviors, states, transitions, message
-  exchanges and message specifications. Applications never need to touch Jena.
+- Plain Java interfaces for process models, ALPS layers, subjects, behaviors, states, transitions, transition
+  conditions, message exchanges and message specifications. Applications never need to touch Jena.
+- Kinds instead of class explosions: `subject.kind()` tells a fully specified subject from an interface
+  subject, a guard or macro extension or a subject group; states, transitions, behaviors and layers work the same
+  way. ALPS relations are covered: `extendedSubject()`, `implementedSubjects()`, `extendedLayers()`, guards.
+- Editing that keeps the model consistent: create subjects, behaviors, states, transitions and messages; moving
+  the initial state, re-targeting a transition or deleting an element updates every related statement.
+- Generic access to any property by IRI (`value`, `setValue`, `related`) for everything without a typed method,
+  such as SimpleSim values or 2D layout.
 - Types are understood through the ontologies (RDFS inference), including subclasses defined inside a model
   file. A state can be a `DoState` and an initial and end state at the same time, as in real models.
 - Nothing is lost: statements the library does not interpret (other tools' data, unknown types) are kept and
@@ -84,9 +91,19 @@ for (PassProcessModel model : doc.processModels()) {
 PassDocument created = PassDocument.create("http://example.org/models/order");
 PassProcessModel model = created.createProcessModel("OrderProcess");
 ModelLayer base = model.createLayer("BaseLayer");
-Subject clerk = base.createSubject("Clerk");
-clerk.setLabel("Clerk", "en");
-clerk.setLabel("Sachbearbeiter", "de");
+Subject customer = base.createSubject("Customer");
+customer.setLabel("Customer", "en");
+customer.setLabel("Kunde", "de");
+customer.setStartSubject(true);
+Subject shop = base.createSubject("Shop");
+MessageSpecification order = base.createMessageSpecification("Order");
+
+SubjectBehavior behavior = customer.createBaseBehavior("SBD_Customer");
+State send = behavior.createState("SendOrder", State.Kind.SEND);   // the first state becomes the initial state
+State done = behavior.createState("Done", State.Kind.DO);
+done.setEndState(true);
+Transition sent = behavior.createTransition("OrderSent", send, done);  // a send transition, from the source state
+sent.setMessage(shop, order);   // fills the send condition and creates the Customer -> Shop message exchange
 created.save(Path.of("order.owl"));
 ```
 
@@ -96,6 +113,36 @@ Elements are found by kind or by their `hasModelComponentID`:
 List<MessageExchange> exchanges = doc.elements(MessageExchange.class);
 Optional<Subject> shop = doc.elementById("Shop").flatMap(e -> e.as(Subject.class));
 ```
+
+### Editing
+
+Elements are created by the element that will contain them (`model.createLayer`, `layer.createSubject`,
+`subject.createBaseBehavior`, `behavior.createState`, `behavior.createTransition`), and the library writes the
+statements the PASS tools write: an element created in a layer is listed in the layer and in its process model,
+a transition gets a condition holding its message and partner, and so on.
+
+Relations that PASS allows in two directions (`hasSourceState` and `hasOutgoingTransition`, `hasInitialState` and
+`isInitialStateOf`, ...) are read from both. Setters remove the old link in both directions before writing the
+new one, so a model never ends up with two sources for one transition, or two initial states in one behavior.
+
+`element.delete()` removes an element together with what only exists for it: a subject takes its behaviors (and
+their states, transitions and conditions) and its message exchanges; a state takes its transitions; a message
+specification takes its exchanges and payload descriptions. Elements still shared with something that remains
+are kept, and every statement pointing to a deleted element is removed.
+
+Properties without a typed method are reached by IRI:
+
+```java
+String alps = "http://www.imi.kit.edu/abstract-pass-ont#";
+state.value(alps + "hasSimpleSimDurationMeanValue");               // Optional<String>, e.g. "PT5M"
+state.setValue(alps + "hasSimpleSimDurationMeanValue", "PT10M", "http://www.w3.org/2001/XMLSchema#dayTimeDuration");
+subject.related(alps + "hasCommunicationChannel");                 // List<PassElement>
+```
+
+Not covered by typed methods yet: data definitions and data mappings, input pool constraints, communication
+channels and restrictions, passive object lifecycles, SimpleSim and 2D layout values (all readable and writable
+through the generic access above). Models in the pre-1.0 PASS vocabulary (`FullySpecifiedSingleSubject`,
+`StandardTransition`, ...) load, but their elements are not recognized by kind.
 
 ### Invalid IRIs
 

@@ -2,12 +2,32 @@ package net.i2pm.alps.api;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /** The behavior of a subject ({@code SubjectBehavior}): its states and transitions. */
 public interface SubjectBehavior extends PassElement {
 
+    /** What sort of behavior this is. */
+    enum Kind {
+        /** The subject's main behavior ({@code SubjectBaseBehavior}, or linked by {@code containsBaseBehavior}). */
+        BASE,
+        /** A behavior that guards states or behaviors ({@code GuardBehavior}). */
+        GUARD,
+        /** A reusable behavior that macro states call ({@code MacroBehavior}). */
+        MACRO,
+        /** An ALPS behavior extension ({@code ExtensionBehavior}). */
+        EXTENSION,
+        /** Any other behavior. */
+        OTHER
+    }
+
+    Kind kind();
+
     /** The subject this behavior belongs to. */
     Optional<Subject> subject();
+
+    /** {@code hasPriorityNumber}. */
+    OptionalInt priority();
 
     List<State> states();
 
@@ -15,4 +35,31 @@ public interface SubjectBehavior extends PassElement {
 
     /** The initial state ({@code hasInitialState}, or the state typed {@code InitialStateOfBehavior}). */
     Optional<State> initialState();
+
+    /** The end states ({@code hasEndState}, or the states typed {@code EndState}). */
+    List<State> endStates();
+
+    /** States a guard behavior guards ({@code guardsState}). */
+    List<State> guardedStates();
+
+    /** Behaviors a guard behavior guards ({@code guardsBehavior}). */
+    List<SubjectBehavior> guardedBehaviors();
+
+    // ---------------------------------------------------------------- editing
+
+    /**
+     * Adds a state. The first state added to a behavior without an initial state becomes the initial state.
+     *
+     * @throws IllegalArgumentException for {@link State.Kind#OTHER}
+     */
+    State createState(String id, State.Kind kind);
+
+    /**
+     * Adds a transition whose kind follows from the source state: send states get send transitions, receive
+     * states receive transitions, all others do transitions.
+     */
+    Transition createTransition(String id, State source, State target);
+
+    /** Adds a transition of the given kind. */
+    Transition createTransition(String id, State source, State target, Transition.Kind kind);
 }

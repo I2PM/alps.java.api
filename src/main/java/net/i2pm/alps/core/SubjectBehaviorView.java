@@ -9,6 +9,7 @@ import org.apache.jena.rdf.model.Resource;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 final class SubjectBehaviorView extends GraphElement implements SubjectBehavior {
 
@@ -17,10 +18,24 @@ final class SubjectBehaviorView extends GraphElement implements SubjectBehavior 
     }
 
     @Override
+    public Kind kind() {
+        Kind kind = Kinds.read(Kinds.BEHAVIOR, this::is, Kind.OTHER);
+        if (kind == Kind.OTHER && !subjectsWith(StandardPass.containsBaseBehavior, Subject.class).isEmpty()) {
+            return Kind.BASE;
+        }
+        return kind;
+    }
+
+    @Override
     public Optional<Subject> subject() {
         return union(objects(StandardPass.belongsTo, Subject.class),
                 subjectsWith(StandardPass.containsBehavior, Subject.class),
                 subjectsWith(StandardPass.containsBaseBehavior, Subject.class)).stream().findFirst();
+    }
+
+    @Override
+    public OptionalInt priority() {
+        return integer(StandardPass.hasPriorityNumber);
     }
 
     @Override
@@ -38,5 +53,56 @@ final class SubjectBehaviorView extends GraphElement implements SubjectBehavior 
     public Optional<State> initialState() {
         Optional<State> declared = object(StandardPass.hasInitialState, State.class);
         return declared.isPresent() ? declared : states().stream().filter(State::isInitialState).findFirst();
+    }
+
+    @Override
+    public List<State> endStates() {
+        return union(objects(StandardPass.hasEndState, State.class),
+                states().stream().filter(State::isEndState).toList());
+    }
+
+    @Override
+    public List<State> guardedStates() {
+        return objects(StandardPass.guardsState, State.class);
+    }
+
+    @Override
+    public List<SubjectBehavior> guardedBehaviors() {
+        return objects(StandardPass.guardsBehavior, SubjectBehavior.class);
+    }
+
+    // ---------------------------------------------------------------- editing
+
+    @Override
+    public State createState(String id, State.Kind kind) {
+        if (kind == State.Kind.OTHER) {
+            throw new IllegalArgumentException("Choose a specific state kind; OTHER has no ontology class to create");
+        }
+        boolean first = initialState().isEmpty();
+        State state = (State) document.createElement(id, Kinds.STATE.get(kind));
+        link(StandardPass.contains, (GraphElement) state);
+        if (first) state.setInitialState(true);
+        return state;
+    }
+
+    @Override
+    public Transition createTransition(String id, State source, State target) {
+        Transition.Kind kind = switch (source.kind()) {
+            case SEND -> Transition.Kind.SEND;
+            case RECEIVE -> Transition.Kind.RECEIVE;
+            default -> Transition.Kind.DO;
+        };
+        return createTransition(id, source, target, kind);
+    }
+
+    @Override
+    public Transition createTransition(String id, State source, State target, Transition.Kind kind) {
+        element(source);
+        element(target);
+        Transition transition = (Transition) document.createElement(id, Kinds.transitionTypeToCreate(kind));
+        link(StandardPass.contains, (GraphElement) transition);
+        transition.setSource(source);
+        transition.setTarget(target);
+        return transition;
     }
 }

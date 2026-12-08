@@ -33,13 +33,34 @@ class RealModelsSmokeTest {
             List<PassProcessModel> models = doc.processModels();
             assertFalse(models.isEmpty(), "no PASSProcessModel in " + file);
             int elements = doc.elements(PassElement.class).size();
+            // Walk the typed API over everything, and count how much of the communication it resolves.
+            java.util.Map<Subject.Kind, Integer> kinds = new java.util.TreeMap<>();
+            int communication = 0, resolved = 0, orphanStates = 0;
             for (PassProcessModel m : models) {
                 for (Subject s : m.subjects()) {
+                    kinds.merge(s.kind(), 1, Integer::sum);
+                    s.extendedSubject();
                     for (SubjectBehavior b : s.behaviors()) {
-                        b.states().forEach(st -> { st.kind(); st.outgoingTransitions(); });
+                        b.kind();
+                        b.endStates();
+                        for (State st : b.states()) {
+                            st.kind();
+                            if (st.behavior().isEmpty()) orphanStates++;
+                        }
+                        for (Transition t : b.transitions()) {
+                            t.alpsType();
+                            t.source();
+                            t.target();
+                            if (t.kind() == Transition.Kind.SEND || t.kind() == Transition.Kind.RECEIVE) {
+                                communication++;
+                                if (t.messageType().isPresent() && t.partner().isPresent()) resolved++;
+                            }
+                        }
                     }
                 }
             }
+            System.out.printf("    subject kinds=%s send/receive transitions=%d with message and partner=%d"
+                    + " states without behavior=%d%n", kinds, communication, resolved, orphanStates);
             String issues = doc.loadIssues().stream()
                     .collect(java.util.stream.Collectors.groupingBy(LoadIssue::kind, java.util.TreeMap::new,
                             java.util.stream.Collectors.counting()))

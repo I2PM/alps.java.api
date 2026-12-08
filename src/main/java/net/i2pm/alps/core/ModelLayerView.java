@@ -1,24 +1,32 @@
 package net.i2pm.alps.core;
 
+import net.i2pm.alps.api.MessageExchange;
+import net.i2pm.alps.api.MessageSpecification;
 import net.i2pm.alps.api.ModelLayer;
-import net.i2pm.alps.api.PassElement;
+import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.Subject;
 import net.i2pm.alps.vocab.Alps;
 import net.i2pm.alps.vocab.StandardPass;
 import org.apache.jena.rdf.model.Resource;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 
-final class ModelLayerView extends GraphElement implements ModelLayer {
+final class ModelLayerView extends ContainerView implements ModelLayer {
 
     ModelLayerView(GraphDocument document, Resource resource) {
         super(document, resource);
     }
 
     @Override
-    public List<PassElement> contents() {
-        return objects(StandardPass.contains, PassElement.class);
+    public Kind kind() {
+        return Kinds.read(Kinds.LAYER, this::is, Kind.STANDARD);
+    }
+
+    @Override
+    public Optional<PassProcessModel> processModel() {
+        return enclosing(PassProcessModel.class);
     }
 
     @Override
@@ -27,8 +35,23 @@ final class ModelLayerView extends GraphElement implements ModelLayer {
     }
 
     @Override
+    public List<MessageSpecification> messageSpecifications() {
+        return objects(StandardPass.contains, MessageSpecification.class);
+    }
+
+    @Override
+    public List<MessageExchange> messageExchanges() {
+        return objects(StandardPass.contains, MessageExchange.class);
+    }
+
+    @Override
     public OptionalInt priority() {
         return integer(StandardPass.hasPriorityNumber);
+    }
+
+    @Override
+    public void setPriority(int priority) {
+        setInteger(StandardPass.hasPriorityNumber, priority, "http://www.w3.org/2001/XMLSchema#positiveInteger");
     }
 
     @Override
@@ -37,9 +60,7 @@ final class ModelLayerView extends GraphElement implements ModelLayer {
     }
 
     @Override
-    public Subject createSubject(String id) {
-        GraphElement subject = document.createElement(id, StandardPass.FullySpecifiedSubject);
-        link(StandardPass.contains, subject);
-        return (Subject) subject;
+    public List<ModelLayer> guardedLayers() {
+        return objects(Alps.guardsLayer, ModelLayer.class);
     }
 }

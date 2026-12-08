@@ -7,4 +7,7 @@ public interface MessageSpecification extends PassElement {
 
     /** Payload descriptions of the message ({@code containsPayloadDescription}). */
     List<PassElement> payloads();
+
+    /** The message exchanges that send this message. */
+    List<MessageExchange> exchanges();
 }

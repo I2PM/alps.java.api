@@ -1,0 +1,241 @@
+package net.i2pm.alps.api;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Builds a model through the API, then edits, saves, reloads and deletes parts of it. */
+class EditingTest {
+
+    static final String BASE = "http://example.org/alps-test/editing";
+
+    @TempDir
+    Path tempDir;
+
+    PassDocument doc;
+    PassProcessModel model;
+    ModelLayer layer;
+    Subject customer;
+    Subject shop;
+    MessageSpecification order;
+    SubjectBehavior customerSbd;
+    State sendOrder;
+    State done;
+    Transition sent;
+
+    /** Customer sends an order to the shop, then is done. */
+    @BeforeEach
+    void build() {
+        doc = PassDocument.create(BASE);
+        model = doc.createProcessModel("OrderProcess");
+        layer = model.createLayer("BaseLayer", ModelLayer.Kind.BASE);
+        customer = layer.createSubject("Customer");
+        shop = layer.createSubject("Shop");
+        customer.setStartSubject(true);
+        order = layer.createMessageSpecification("Order");
+        customerSbd = customer.createBaseBehavior("SBD_Customer");
+        sendOrder = customerSbd.createState("SendOrder", State.Kind.SEND);
+        done = customerSbd.createState("Done", State.Kind.DO);
+        done.setEndState(true);
+        sent = customerSbd.createTransition("Sent", sendOrder, done);
+        sent.setMessage(shop, order);
+    }
+
+    @Test
+    void createdStructureReadsBack() {
+        assertEquals(ModelLayer.Kind.BASE, layer.kind());
+        assertEquals(Set.of(customer, shop), Set.copyOf(layer.subjects()), "RDF keeps no order");
+        // Created in the layer, and listed in the model too, as PASS tools write it
+        assertTrue(model.contents().containsAll(List.of(layer, customer, shop, order, customerSbd)));
+        assertEquals(List.of(customer), model.startSubjects());
+        assertEquals(SubjectBehavior.Kind.BASE, customerSbd.kind());
+        assertEquals(customerSbd, customer.baseBehavior().orElseThrow());
+        assertEquals(customer, customerSbd.subject().orElseThrow());
+        assertEquals(sendOrder, customerSbd.initialState().orElseThrow(), "first state becomes initial");
+        assertEquals(List.of(done), customerSbd.endStates());
+        assertEquals(Transition.Kind.SEND, sent.kind(), "kind follows the source state");
+        assertEquals(sendOrder, sent.source().orElseThrow());
+        assertEquals(done, sent.target().orElseThrow());
+        assertEquals(List.of(sent), sendOrder.outgoingTransitions());
+    }
+
+    @Test
+    void setMessageCreatesTheMatchingExchange() {
+        TransitionCondition condition = sent.condition().orElseThrow();
+        assertEquals(TransitionCondition.Kind.SEND, condition.kind());
+        assertEquals(order, sent.messageType().orElseThrow());
+        assertEquals(shop, sent.partner().orElseThrow());
+        MessageExchange exchange = condition.messageExchange().orElseThrow();
+        assertEquals(customer, exchange.sender().orElseThrow());
+        assertEquals(shop, exchange.receiver().orElseThrow());
+        assertEquals(order, exchange.messageType().orElseThrow());
+        assertEquals(List.of(exchange), layer.messageExchanges());
+        assertEquals(List.of(exchange), customer.outgoingMessageExchanges());
+        assertEquals(List.of(exchange), shop.incomingMessageExchanges());
+        assertEquals(List.of(customerSbd), condition.containers());
+    }
+
+    @Test
+    void receiveSideReusesTheExchange() {
+        SubjectBehavior shopSbd = shop.createBaseBehavior("SBD_Shop");
+        State receive = shopSbd.createState("Receive", State.Kind.RECEIVE);
+        State handle = shopSbd.createState("Handle", State.Kind.DO);
+        Transition received = shopSbd.createTransition("Received", receive, handle);
+        assertEquals(Transition.Kind.RECEIVE, received.kind());
+        received.setMessage(customer, order);
+        assertEquals(1, model.messageExchanges().size());
+        assertEquals(sent.condition().orElseThrow().messageExchange(), received.condition().orElseThrow().messageExchange());
+    }
+
+    @Test
+    void setMessageOnDoTransitionIsRejected() {
+        State other = customerSbd.createState("Other", State.Kind.DO);
+        Transition t = customerSbd.createTransition("DoIt", done, other);
+        assertThrows(IllegalStateException.class, () -> t.setMessage(shop, order));
+    }
+
+    @Test
+    void initialStateMovesInsteadOfDuplicating() {
+        done.setInitialState(true);
+        assertTrue(done.isInitialState());
+        assertFalse(sendOrder.isInitialState());
+        assertEquals(done, customerSbd.initialState().orElseThrow());
+        done.setInitialState(false);
+        assertTrue(customerSbd.initialState().isEmpty());
+    }
+
+    @Test
+    void endStateRoleCanBeRemoved() {
+        done.setEndState(false);
+        assertFalse(done.isEndState());
+        assertTrue(customerSbd.endStates().isEmpty());
+    }
+
+    @Test
+    void retargetingKeepsOneLink() {
+        State other = customerSbd.createState("Other", State.Kind.DO);
+        sent.setTarget(other);
+        assertEquals(other, sent.target().orElseThrow());
+        assertTrue(done.incomingTransitions().isEmpty());
+        assertEquals(List.of(sent), other.incomingTransitions());
+    }
+
+    @Test
+    void timeoutTransition() {
+        State waiting = customerSbd.createState("Waiting", State.Kind.RECEIVE);
+        Transition timeout = customerSbd.createTransition("TooLong", waiting, done, Transition.Kind.TIME);
+        timeout.setTimeout(Duration.ofMinutes(90));
+        assertEquals(Transition.Kind.TIME, timeout.kind());
+        assertEquals("PT1H30M", timeout.timeout().orElseThrow());
+        assertEquals(TransitionCondition.Kind.TIME, timeout.condition().orElseThrow().kind());
+        assertThrows(IllegalStateException.class, () -> sent.setTimeout(Duration.ofSeconds(1)));
+    }
+
+    @Test
+    void subjectKindsAndRelations() {
+        Subject guard = layer.createSubject("ShopGuard", Subject.Kind.GUARD_EXTENSION);
+        guard.setExtendedSubject(shop);
+        assertEquals(Subject.Kind.GUARD_EXTENSION, guard.kind());
+        assertEquals(shop, guard.extendedSubject().orElseThrow());
+        Subject external = layer.createSubject("Bank", Subject.Kind.INTERFACE);
+        assertEquals(Subject.Kind.INTERFACE, external.kind());
+        external.setReferencedSubject(shop);
+        assertEquals(shop, external.referencedSubject().orElseThrow());
+        customer.setMaximumInstances(3);
+        assertEquals(3, customer.maximumInstances().orElseThrow());
+    }
+
+    @Test
+    void secondBaseBehaviorIsRejected() {
+        assertThrows(IllegalStateException.class, () -> customer.createBaseBehavior("Another"));
+        assertEquals(SubjectBehavior.Kind.MACRO, customer.createBehavior("Macro", SubjectBehavior.Kind.MACRO).kind());
+    }
+
+    @Test
+    void genericValuesAndComments() {
+        String alps = "http://www.imi.kit.edu/abstract-pass-ont#";
+        done.setValue(alps + "hasSimpleSimDurationMeanValue", "PT5M", "http://www.w3.org/2001/XMLSchema#dayTimeDuration");
+        assertEquals("PT5M", done.value(alps + "hasSimpleSimDurationMeanValue").orElseThrow());
+        done.setComment("checked by hand");
+        assertEquals("checked by hand", done.comment().orElseThrow());
+        done.setComment(null);
+        assertTrue(done.comment().isEmpty());
+    }
+
+    @Test
+    void survivesSaveAndReload() throws IOException {
+        Path file = tempDir.resolve("edited.owl");
+        doc.save(file);
+        PassDocument reloaded = PassDocument.load(file);
+        assertTrue(reloaded.loadIssues().isEmpty(), reloaded.loadIssues().toString());
+        PassProcessModel m = reloaded.processModels().get(0);
+        assertEquals(Set.of("Customer", "Shop"), ids(m.subjects()));
+        Transition t = reloaded.elementById("Sent").flatMap(e -> e.as(Transition.class)).orElseThrow();
+        assertEquals("Order", t.messageType().flatMap(PassElement::id).orElseThrow());
+        assertEquals("Shop", t.partner().flatMap(PassElement::id).orElseThrow());
+        assertEquals("SendOrder", t.behavior().flatMap(SubjectBehavior::initialState).flatMap(PassElement::id).orElseThrow());
+    }
+
+    @Test
+    void deletingAStateTakesItsTransitionsAndConditions() {
+        sendOrder.delete();
+        assertEquals(Set.of("Done"), ids(customerSbd.states()));
+        assertTrue(customerSbd.transitions().isEmpty());
+        assertTrue(doc.elements(TransitionCondition.class).isEmpty());
+        assertTrue(done.incomingTransitions().isEmpty());
+        assertTrue(doc.elementById("SendOrder").isEmpty());
+        // The message exchange belongs to the subjects, not to the transition: it stays
+        assertEquals(1, model.messageExchanges().size());
+    }
+
+    @Test
+    void deletingASubjectTakesItsBehaviorAndExchanges() {
+        customer.delete();
+        assertEquals(List.of(shop), model.subjects());
+        assertTrue(doc.elements(SubjectBehavior.class).isEmpty());
+        assertTrue(doc.elements(State.class).isEmpty());
+        assertTrue(doc.elements(Transition.class).isEmpty());
+        assertTrue(doc.elements(MessageExchange.class).isEmpty());
+        assertTrue(model.startSubjects().isEmpty());
+        assertEquals(List.of(order), model.messageSpecifications(), "messages are not owned by a subject");
+        assertTrue(layer.contents().containsAll(List.of(shop, order)));
+    }
+
+    @Test
+    void deletingAMessageTakesItsExchanges() {
+        order.delete();
+        assertTrue(model.messageExchanges().isEmpty());
+        assertTrue(sent.messageType().isEmpty());
+        assertTrue(sent.condition().orElseThrow().messageExchange().isEmpty());
+    }
+
+    @Test
+    void deletingTheModelEmptiesTheDocument() throws IOException {
+        model.delete();
+        assertTrue(doc.processModels().isEmpty());
+        assertTrue(doc.elements(PassElement.class).isEmpty());
+    }
+
+    @Test
+    void elementsOfAnotherDocumentAreRejected() {
+        PassDocument other = PassDocument.create("http://example.org/other");
+        Subject stranger = other.createProcessModel("M").createSubject("Stranger");
+        assertThrows(IllegalArgumentException.class, () -> sent.setMessage(stranger, order));
+    }
+
+    static Set<String> ids(List<? extends PassElement> elements) {
+        return elements.stream().map(e -> e.id().orElse(e.iri())).collect(Collectors.toSet());
+    }
+}
