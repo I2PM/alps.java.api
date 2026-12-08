@@ -320,6 +320,11 @@ The ontology files live in `src/main/resources/net/i2pm/alps/ontology/`. After r
 names in `Ontologies` and `VocabGenerator` and regenerate the vocabulary classes with
 `net.i2pm.alps.tools.VocabGenerator` (in the test sources).
 
+## SiSi
+
+The folder [`sisi`](sisi/README.md) holds a port of the Visio add-in's SiSi (SimpleSim) model check and simulation
+to this library, as a separate Maven project (`alps-sisi`). It is being ported step by step.
+
 ## Related projects
 
 - [Standard PASS ontology](https://github.com/I2PM/Standard-PASS-Ontology)

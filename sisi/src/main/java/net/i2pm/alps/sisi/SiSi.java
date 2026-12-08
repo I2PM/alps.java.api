@@ -1,0 +1,35 @@
+package net.i2pm.alps.sisi;
+
+import net.i2pm.alps.api.PassProcessModel;
+import net.i2pm.alps.snapshot.ProcessSnapshot;
+
+/**
+ * SiSi (SimpleSim) for Java: the model check and time/chance simulation of the ALPS Visio add-in, working on
+ * alps-java-api models instead of Visio drawings.
+ * <pre>{@code
+ * SimulationResult result = SiSi.run(doc.processModels().get(0));
+ * System.out.println(result.report());
+ * }</pre>
+ * <p>
+ * Ported so far: the paths through each subject's behavior with the SimpleSim durations, choice chances, end
+ * stay chances, timeouts, macros, billed times and costs, and the model check findings made while building the
+ * paths. Not yet: the communication between subjects (waiting times for messages from response, first-send and
+ * trigger paths, transmission times), so waiting times are reported as not known; choice segments; extension and
+ * guard behaviors; the value stream summary.
+ */
+public final class SiSi {
+
+    private SiSi() { }
+
+    public static SimulationResult run(PassProcessModel model) {
+        return run(model.snapshot(), SiSiSettings.defaults());
+    }
+
+    public static SimulationResult run(PassProcessModel model, SiSiSettings settings) {
+        return run(model.snapshot(), settings);
+    }
+
+    public static SimulationResult run(ProcessSnapshot model, SiSiSettings settings) {
+        return new Simulation(model, settings).run();
+    }
+}
