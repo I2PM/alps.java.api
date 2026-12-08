@@ -1,5 +1,6 @@
 package net.i2pm.alps.sisi;
 
+import net.i2pm.alps.api.State;
 import net.i2pm.alps.api.Subject;
 import net.i2pm.alps.snapshot.BehaviorSnapshot;
 import net.i2pm.alps.snapshot.ElementSnapshot;
@@ -44,6 +45,10 @@ class SubjectRun {
     PathTree root;
     boolean rootValid;
     private StateSnapshot startState;
+    /** Subjects extending this one (ALPS): answers not found here are looked up there. */
+    final List<SubjectRun> extendingSubjects = new ArrayList<>();
+    private final List<StateSnapshot> entryStateExtensions = new ArrayList<>();
+    private final List<PathTree> additionalEntryPaths = new ArrayList<>();
 
     /** corresponding subject -> inquiry message -> response message -> response object */
     final Map<String, Map<String, Map<String, ResponseObject>>> responseObjects = new LinkedHashMap<>();
@@ -102,7 +107,7 @@ class SubjectRun {
             finding(Finding.Severity.WARNING, null, "Warning! No SBD page found for subject: " + name);
             return;
         }
-        startState = behavior.initialState().orElse(null);
+        startState = findStartState();
         if (startState == null) {
             finding(Finding.Severity.WARNING, null, "Warning! No Start State found in SBD of: " + name);
             return;
@@ -116,10 +121,43 @@ class SubjectRun {
             triggersClear = false;
             runtimeClear = false;
         }
+        createAdditionalEntryPaths();
         compareMessagesSentInSIDAndSBD();
         tryToCalculateAllResponsePaths();
         tryToCalculateAllFirstSendPaths();
         tryToCalculateAllTriggerPaths(null);
+    }
+
+    /**
+     * The start state; an extension behavior without one is entered where a transition leaves a state reference
+     * (a state of the extended behavior), else at a state reference that is reached at all.
+     */
+    private StateSnapshot findStartState() {
+        StateSnapshot initial = behavior.initialState().orElse(null);
+        if (initial != null) return initial;
+        if (subject != null && subject.kind() == Subject.Kind.EXTENSION) {
+            for (StateSnapshot s : behavior.states()) {
+                if (s.kind() == State.Kind.REFERENCE && !s.outgoingTransitions().isEmpty()) entryStateExtensions.add(s);
+            }
+            if (!entryStateExtensions.isEmpty()) return entryStateExtensions.get(0);
+        }
+        for (StateSnapshot s : behavior.states()) {
+            if (s.kind() == State.Kind.REFERENCE && !s.incomingTransitions().isEmpty()) return s;
+        }
+        return null;
+    }
+
+    /** Further entry points of an extension behavior, built only for the model check. */
+    private void createAdditionalEntryPaths() {
+        for (StateSnapshot entry : entryStateExtensions) {
+            if (!entry.equals(startState)) {
+                PathTree path = PathTree.newRoot(this, entry);
+                path.checkOnly = true;
+                path.initialize();
+                additionalEntryPaths.add(path);
+            }
+            statesInTree.add(entry.iri());
+        }
     }
 
     /** Interface subjects: no behavior; their answers come from the SimpleSim response definitions, if any. */
@@ -198,16 +236,27 @@ class SubjectRun {
         for (MessageExchangeSnapshot x : subject.outgoingMessageExchanges()) x.message().ifPresent(m -> sentInSID.add(nameOf(m)));
         Set<String> receivedInSID = new LinkedHashSet<>();
         for (MessageExchangeSnapshot x : subject.incomingMessageExchanges()) x.message().ifPresent(m -> receivedInSID.add(nameOf(m)));
+        Set<String> sentInSBD = new HashSet<>();
+        Set<String> receivedInSBD = new HashSet<>();
+        collectMessagesInSBD(sentInSBD, receivedInSBD, new HashSet<>());
         for (String m : sentInSID) {
-            if (!messagesSentInSBD.contains(m)) {
+            if (!sentInSBD.contains(m)) {
                 finding(Finding.Severity.WARNING, null, "The message > " + m + " < is defined to be send in the SID but never send in SBD");
             }
         }
         for (String m : receivedInSID) {
-            if (!messagesReceivedInSBD.contains(m)) {
+            if (!receivedInSBD.contains(m)) {
                 finding(Finding.Severity.WARNING, null, "The message > " + m + " < is defined to be received in the SID but never received in SBD");
             }
         }
+    }
+
+    /** The messages sent and received in this behavior and in the behaviors of the subjects extending it. */
+    private void collectMessagesInSBD(Set<String> sent, Set<String> received, Set<SubjectRun> seen) {
+        if (!seen.add(this)) return;
+        for (SubjectRun e : extendingSubjects) e.collectMessagesInSBD(sent, received, seen);
+        sent.addAll(messagesSentInSBD);
+        received.addAll(messagesReceivedInSBD);
     }
 
     // ---------------------------------------------------------------- registering paths
@@ -257,7 +306,15 @@ class SubjectRun {
     ResponseObject responseObject(String sender, String inquiry, String response) {
         ResponseObject found = null;
         var bySubject = responseObjects.get(sender);
-        if (bySubject != null && bySubject.get(inquiry) != null) found = bySubject.get(inquiry).get(response);
+        if (bySubject != null) {
+            if (bySubject.get(inquiry) != null) found = bySubject.get(inquiry).get(response);
+        } else {
+            for (SubjectRun e : extendingSubjects) {
+                if (e == this) continue;
+                found = e.responseObject(sender, inquiry, response);
+                if (found != null) break;
+            }
+        }
         if (found != null) found.refreshChanceFromPaths();
         if (found == null && isInterface) {
             ResponseObject r = new ResponseObject(ResponseObject.Type.RESPONSE, simulation);
@@ -280,6 +337,12 @@ class SubjectRun {
             result = new ResponseObject(ResponseObject.Type.FIRST_SEND, simulation);
             result.targetSubject = receiver;
             result.responseMessage = message;
+        } else {
+            for (SubjectRun e : extendingSubjects) {
+                if (e == this) continue;
+                result = e.firstSendObject(receiver, message);
+                if (result != null) break;
+            }
         }
         if (result != null) result.refreshChanceFromPaths();
         return result;
@@ -582,6 +645,7 @@ class SubjectRun {
         if (behavior == null) return;
         Set<String> inTree = new HashSet<>(visitedTransitions);
         inTree.addAll(statesInTree);
+        for (PathTree p : additionalEntryPaths) collectStates(p, inTree);
         for (StateSnapshot s : behavior.states()) {
             if (s.kind() != net.i2pm.alps.api.State.Kind.GROUP && !inTree.contains(s.iri())) {
                 finding(Finding.Severity.WARNING, s, "shape: " + PathTree.describe(s).substring("state: ".length())
@@ -595,6 +659,11 @@ class SubjectRun {
         }
     }
 
+    private static void collectStates(PathTree p, Set<String> into) {
+        if (p.state != null && !p.children.isEmpty()) into.add(p.state.iri());
+        for (PathTree c : p.children.values()) collectStates(c, into);
+    }
+
     boolean firstVisit(ElementSnapshot transition) {
         return visitedTransitions.add(transition.iri());
     }
@@ -603,7 +672,7 @@ class SubjectRun {
         simulation.report(new Finding(severity, name, element == null ? iri : element.iri(), message));
     }
 
-    MacroRun macro(BehaviorSnapshot macroBehavior, StateSnapshot caller) {
+    SubjectRun macro(BehaviorSnapshot macroBehavior, StateSnapshot caller) {
         return simulation.macro(macroBehavior, this, caller);
     }
 

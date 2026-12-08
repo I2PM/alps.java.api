@@ -34,6 +34,8 @@ final class Simulation {
     private final Map<String, MacroRun> macros = new HashMap<>();
     private final Set<String> macrosInProgress = new HashSet<>();
     private final Map<String, Distribution> transmissionTimes = new HashMap<>();
+    /** Subjects' runs by behavior IRI, so a macro behavior that belongs to a subject is not simulated twice. */
+    private final Map<String, SubjectRun> runsByBehavior = new HashMap<>();
 
     Simulation(ProcessSnapshot model, SiSiSettings settings) {
         this.model = model;
@@ -42,24 +44,61 @@ final class Simulation {
 
     SimulationResult run() {
         for (MessageSnapshot m : model.messages()) readTransmissionTime(m);
-        List<SubjectRun> order = new ArrayList<>();
+        // create all runs first, so subjects can find the subjects extending them
+        Map<SubjectSnapshot, SubjectRun> runs = new LinkedHashMap<>();
         for (SubjectSnapshot s : model.subjects()) {
             String name = SubjectRun.nameOf(s);
-            if (SubjectRun.isInterfaceKind(s.kind())) {
-                SubjectRun run = new SubjectRun(name, s.iri(), s, null, true, this);
+            BehaviorSnapshot behavior = s.baseBehavior().orElse(s.behaviors().isEmpty() ? null : s.behaviors().get(0));
+            boolean isInterface = SubjectRun.isInterfaceKind(s.kind());
+            runs.put(s, new SubjectRun(name, s.iri(), s, isInterface ? null : behavior, isInterface, this));
+        }
+        runs.forEach((s, run) -> s.extendedSubject().map(runs::get).ifPresent(base -> base.extendingSubjects.add(run)));
+
+        List<SubjectRun> order = new ArrayList<>();
+        for (SubjectRun run : runs.values()) {
+            if (run.isInterface) {
                 run.initializeInterface();
                 register(interfaceSubjects, run);
             } else {
-                SubjectRun run = new SubjectRun(name, s.iri(), s, s.baseBehavior().orElse(null), false, this);
+                MacroRun asMacro = run.behavior == null ? null : macros.get(run.behavior.iri());
+                if (asMacro != null) {
+                    // the behavior already ran as a called macro: use that run for the subject too
+                    register(internalSubjects, asMacro);
+                    order.add(asMacro);
+                    continue;
+                }
                 run.initializeSubject();
                 register(internalSubjects, run);
                 order.add(run);
+                if (run.behavior != null) runsByBehavior.put(run.behavior.iri(), run);
             }
         }
+        reportGuardBehaviors(order);
         reiterate();
         List<SubjectResult> results = new ArrayList<>();
         for (SubjectRun run : order) results.add(run.result());
         return new SimulationResult(results, List.copyOf(findings), settings);
+    }
+
+    private void reportGuardBehaviors(List<SubjectRun> subjects) {
+        boolean guardFound = false;
+        for (SubjectRun s : subjects) {
+            if (s.subject == null) continue;
+            if (s.subject.kind() == net.i2pm.alps.api.Subject.Kind.GUARD_EXTENSION) {
+                guardFound = true;
+                s.finding(Finding.Severity.NOTE, null, "Note: " + s.name + " is a guard behavior. Its runtime (once"
+                        + " it is triggered) is listed separately, but it is not part of the runtime of the guarded subject.");
+            } else if (s.subject.kind() == net.i2pm.alps.api.Subject.Kind.EXTENSION) {
+                s.finding(Finding.Severity.NOTE, null, "Note: " + s.name + " is an extension behavior. It is checked"
+                        + " from all its entry points (state extensions with outgoing transitions), but its runtime is"
+                        + " not meaningful. For a simulation, change the base behavior instead.");
+            }
+        }
+        if (guardFound) {
+            report(new Finding(Finding.Severity.WARNING, "", "", "Warning: the model contains guard behaviors"
+                    + " (interrupts at an unknown point in time). SimpleSim does not consider them in the runtimes -"
+                    + " with guards the calculated runtimes are debatable."));
+        }
     }
 
     private void register(Map<String, SubjectRun> into, SubjectRun run) {
@@ -158,9 +197,11 @@ final class Simulation {
     }
 
     /** The run of a macro behavior, set up once; {@code null} for a macro that (indirectly) calls itself. */
-    MacroRun macro(BehaviorSnapshot macro, SubjectRun caller, StateSnapshot callingState) {
+    SubjectRun macro(BehaviorSnapshot macro, SubjectRun caller, StateSnapshot callingState) {
         MacroRun done = macros.get(macro.iri());
         if (done != null) return done;
+        SubjectRun ofSubject = runsByBehavior.get(macro.iri());
+        if (ofSubject != null && ofSubject.root != null) return ofSubject;
         if (!macrosInProgress.add(macro.iri())) {
             caller.finding(Finding.Severity.WARNING, callingState, PathTree.describe(callingState)
                     + " - the macro " + macro.name() + " calls itself; its time is not counted again");

@@ -5,15 +5,21 @@ VBA (`SiSi_*` in the add-in's sources) to work on [alps-java-api](../README.md) 
 It reads the SimpleSim values the add-in exports into OWL (durations, choice chances, end stay chances, billed
 waiting time, costs, timeouts).
 
-**Status: being ported.** Steps 1 to 3 of 5 are done. Results are not yet compared with Visio SiSi's output.
+**Status: being ported.** Steps 1 to 4 of 5 are done. Results are not yet compared with Visio SiSi's output.
 
 | Step | Content | State |
 |---|---|---|
 | 1 | Durations and costs (mean, deviation, min, max; uniform from min/max; sequence and mixture of alternatives), reading the SimpleSim values | done |
 | 2 | Paths inside one subject: the unrolled path tree with recursion depth, choice chances, end stay chances, duration timeouts (normal tail), receive-state timeouts and user cancels, macros, billed times, costs, end-state chances, and the model check findings made while building the paths | done |
 | 3 | Communication: response, first-send and trigger paths, waiting times for messages, transmission times, activation chances and waiting until activation, interface subject response definitions, the repeated calculation across subjects | done |
-| 4 | Choice segments, extension and guard behaviors | next |
-| 5 | Value stream (VSM) summary, element categories, reports (CSV/HTML) | |
+| 4 | Choice segments (paths one after the other, optional paths, model check of path boundaries), extension behaviors (entered at state references, further entry points checked, answering for the extended subject), guard behaviors (reported, not part of runtimes), macro and stand-alone macro subjects | done |
+| 5 | Value stream (VSM) summary, element categories, reports (CSV/HTML) | next |
+
+Choice segment paths run in IRI order: an export does not keep the order of the paths in Visio's container list.
+As all paths run, this changes no times. The end of a path is a transition to the path itself, as drawn in Visio.
+
+Extensions are found through `extends`, whatever the order of the subjects (in Visio SiSi, a base subject only
+finds the extensions set up before it).
 
 Subjects and messages are matched by label, as in SiSi. Subjects are set up in IRI order (Visio uses the order
 of the shapes on the page); as SiSi recalculates until all times are known, the order should only matter where a

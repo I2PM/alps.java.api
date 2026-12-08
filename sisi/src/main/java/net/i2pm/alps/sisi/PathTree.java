@@ -49,6 +49,8 @@ final class PathTree {
     final Map<String, PathTree> children = new LinkedHashMap<>();
     boolean terminal;
     boolean cutOffByRecursionDepth;
+    /** Only for the model check (further entry points of an extension): registers no response, first-send or trigger paths. */
+    boolean checkOnly;
     boolean endState;
 
     Distribution internalDuration = new Distribution();
@@ -60,7 +62,7 @@ final class PathTree {
     Distribution internalBilled = new Distribution();
     CostDistribution overallCost = new CostDistribution();
     double internalCost;
-    private MacroRun macro;
+    private SubjectRun macro;
     private boolean macroCalled;
 
     private PathTree(SubjectRun run, PathTree parent, StateSnapshot state, TransitionSnapshot input, double chance) {
@@ -163,9 +165,31 @@ final class PathTree {
                 run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " has no target state");
                 continue;
             }
-            if (target.kind() == State.Kind.CHOICE_SEGMENT || target.kind() == State.Kind.CHOICE_SEGMENT_PATH) {
-                run.finding(Finding.Severity.NOTE, target, describe(target)
-                        + " - choice segments are not simulated yet: the state is treated as a normal state");
+            // choice segments: their paths run one after the other, then the segment's follow-up state
+            StateSnapshot surroundingPath = choicePathOf(state);
+            if (surroundingPath != null && target.kind() != State.Kind.CHOICE_SEGMENT_PATH
+                    && !surroundingPath.equals(choicePathOf(target))) {
+                run.finding(Finding.Severity.ERROR, state, "Error in State: " + state.name() + " - State is in choice"
+                        + " segement path, but target state " + target.name() + " is not in the same choice segment"
+                        + " path. This is not allowed!");
+            }
+            if (target.kind() == State.Kind.CHOICE_SEGMENT) {
+                StateSnapshot firstPath = choicePaths(target).stream().findFirst().orElse(null);
+                target = firstPath == null ? null : initialStateOfPath(firstPath);
+                if (target == null) {
+                    run.finding(Finding.Severity.WARNING, state, describe(state) + ". Warning! Found a choice segement"
+                            + " but could not find any initial states in any choice segement path");
+                    return false;
+                }
+            } else if (target.kind() == State.Kind.CHOICE_SEGMENT_PATH) {
+                StateSnapshot next = nextChoicePath(target);
+                target = next == null ? followUpStateOfChoiceSegment(target) : initialStateOfPath(next);
+                if (target == null) {
+                    if (run.firstVisit(t)) {
+                        run.finding(Finding.Severity.ERROR, t, "transition: " + describe(t) + " has no valid target");
+                    }
+                    continue;
+                }
             }
             double choiceChance = choiceChance(t);
             double newChance = 0;
@@ -187,6 +211,7 @@ final class PathTree {
             }
 
             PathTree child = new PathTree(run, this, target, t, newChance);
+            child.checkOnly = checkOnly;
             String receiver = "";
             String sentMessage = "";
             if (t.kind() == Transition.Kind.RECEIVE) {
@@ -215,7 +240,7 @@ final class PathTree {
             if (valid) children.put(t.iri(), child);
 
             // register response, first-send and trigger paths (not for a branch cut off by the recursion depth)
-            if (valid && !child.cutOffByRecursionDepth && t.kind() == Transition.Kind.SEND) {
+            if (valid && !child.cutOffByRecursionDepth && !checkOnly && t.kind() == Transition.Kind.SEND) {
                 if (isInADirectResponseContextFrom(receiver)) {
                     backtraceAndRegisterResponseTime(null, receiver, sentMessage);
                 } else {
@@ -244,6 +269,65 @@ final class PathTree {
         checkState(outgoing.size());
         if (!children.isEmpty()) run.statesInTree.add(state.iri());
         return !children.isEmpty();
+    }
+
+    // ---------------------------------------------------------------- choice segments
+
+    /** The choice segment path a state is directly inside, if any. */
+    private static StateSnapshot choicePathOf(StateSnapshot s) {
+        return s.containingState().filter(c -> c.kind() == State.Kind.CHOICE_SEGMENT_PATH).orElse(null);
+    }
+
+    /** The paths of a choice segment, in IRI order (an export does not keep Visio's list order). */
+    private static java.util.List<StateSnapshot> choicePaths(StateSnapshot segment) {
+        return segment.innerStates().stream().filter(p -> p.kind() == State.Kind.CHOICE_SEGMENT_PATH).toList();
+    }
+
+    private static StateSnapshot nextChoicePath(StateSnapshot path) {
+        StateSnapshot segment = path.containingState().orElse(null);
+        if (segment == null) return null;
+        var paths = choicePaths(segment);
+        int i = paths.indexOf(path);
+        return i >= 0 && i + 1 < paths.size() ? paths.get(i + 1) : null;
+    }
+
+    private StateSnapshot initialStateOfPath(StateSnapshot path) {
+        StateSnapshot initial = path.initialInnerState()
+                .orElse(path.innerStates().stream().findFirst().orElse(null));
+        if (initial == null) {
+            run.finding(Finding.Severity.WARNING, path, "Could not find an Initial State in choice segement path: "
+                    + path.name() + ". Please make sure that the initial Transition is connected");
+        }
+        return initial;
+    }
+
+    private StateSnapshot followUpStateOfChoiceSegment(StateSnapshot pathOrSegment) {
+        StateSnapshot segment = pathOrSegment.kind() == State.Kind.CHOICE_SEGMENT_PATH
+                ? pathOrSegment.containingState().orElse(pathOrSegment) : pathOrSegment;
+        StateSnapshot result = null;
+        for (TransitionSnapshot t : segment.outgoingTransitions()) {
+            if (t.kind() != Transition.Kind.DO) continue;
+            if (result != null) {
+                run.finding(Finding.Severity.WARNING, segment, "Warning: Found more than one outgoing Do Transition"
+                        + " after Choice Segement: " + segment.name());
+            }
+            result = t.target().orElse(null);
+            run.firstVisit(t);
+        }
+        if (result == null) {
+            run.finding(Finding.Severity.ERROR, segment, "Could not find a follow up state after Choice Segement "
+                    + segment.name() + ". Please make sure that at least one Do transistion leads from the choice"
+                    + " segment to another state");
+        } else {
+            run.statesInTree.add(segment.iri());
+        }
+        return result;
+    }
+
+    /** States of an optional choice segment path may be skipped: they do not count for the minimum time. */
+    private boolean isInOptionalChoiceSegmentPath() {
+        StateSnapshot path = choicePathOf(state);
+        return path != null && path.value(StandardPassIris.OPTIONAL_TO_START).map("true"::equalsIgnoreCase).orElse(false);
     }
 
     private double choiceChance(TransitionSnapshot t) {
@@ -572,6 +656,8 @@ final class PathTree {
                         + " this model for call in state: " + describe(state) + " - this is normal for simple model check.");
                 macroCalled = true;
             }
+            // an optional choice segment path may be skipped: mean and max stay, the minimum is 0
+            if (isInOptionalChoiceSegmentPath()) internalDuration.min = 0;
         }
 
         if (isReceivePath()) {
@@ -640,7 +726,7 @@ final class PathTree {
             if (sim().errorReportRun) {
                 if (receivedMessage.isEmpty()) {
                     run.finding(Finding.Severity.ERROR, input, "receive transition: " + input.name() + " - Missing Message Name.");
-                } else if (!parent.state.equals(run.startState())) {
+                } else if (!parent.state.equals(run.startState()) && !isGuardReceiveState(parent.state)) {
                     if (lastMessageSent.isEmpty()) lastMessageSent = determineLastMessageSentTo(subjectName);
                     run.finding(Finding.Severity.WARNING, input, "receive transition: " + input.name()
                             + " - could not get a response from: " + subjectName + " asking for message: "
@@ -648,6 +734,11 @@ final class PathTree {
                 }
             }
         }
+    }
+
+    /** Guard receive states are not classical waiting states. */
+    private static boolean isGuardReceiveState(StateSnapshot s) {
+        return s.typeIris().stream().anyMatch(t -> t.endsWith("GuardReceiveState"));
     }
 
     private boolean shouldUseTriggerSearch() {
