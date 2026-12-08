@@ -72,4 +72,7 @@ public interface State extends PassElement {
 
     /** States inside a choice segment, choice segment path or group state ({@code contains}). */
     List<State> innerStates();
+
+    /** For a choice segment path: the state its inner flow starts in ({@code hasInitialState}). */
+    Optional<State> initialInnerState();
 }

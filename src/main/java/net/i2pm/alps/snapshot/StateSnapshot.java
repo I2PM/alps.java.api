@@ -16,6 +16,9 @@ public final class StateSnapshot extends ElementSnapshot {
     List<TransitionSnapshot> outgoing = List.of();
     List<TransitionSnapshot> incoming = List.of();
     BehaviorSnapshot macroBehavior;
+    List<StateSnapshot> innerStates = List.of();
+    StateSnapshot initialInnerState;
+    StateSnapshot containingState;
 
     StateSnapshot(State source) {
         super(source);
@@ -65,6 +68,21 @@ public final class StateSnapshot extends ElementSnapshot {
     /** The IRI of the state's function specification (what a do state does), if any. */
     public Optional<String> functionSpecificationIri() {
         return Optional.ofNullable(functionSpecificationIri);
+    }
+
+    /** States inside this one (the paths of a choice segment, the states of a path or group state). */
+    public List<StateSnapshot> innerStates() {
+        return innerStates;
+    }
+
+    /** For a choice segment path: the state its inner flow starts in. */
+    public Optional<StateSnapshot> initialInnerState() {
+        return Optional.ofNullable(initialInnerState);
+    }
+
+    /** The state this one is inside (a choice segment path, choice segment or group state), if any. */
+    public Optional<StateSnapshot> containingState() {
+        return Optional.ofNullable(containingState);
     }
 
     /** For a macro state: the macro behavior it runs, if it is in the same snapshot. */

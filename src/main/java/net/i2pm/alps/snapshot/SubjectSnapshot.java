@@ -19,6 +19,7 @@ public final class SubjectSnapshot extends ElementSnapshot {
     List<MessageExchangeSnapshot> incoming = List.of();
     List<MessageExchangeSnapshot> outgoing = List.of();
     SubjectSnapshot referencedSubject;
+    SubjectSnapshot extendedSubject;
 
     SubjectSnapshot(Subject source) {
         super(source);
@@ -69,6 +70,11 @@ public final class SubjectSnapshot extends ElementSnapshot {
     /** Message exchanges in which this subject is the sender. */
     public List<MessageExchangeSnapshot> outgoingMessageExchanges() {
         return outgoing;
+    }
+
+    /** For a subject extension (ALPS): the subject it extends, if it is in the same snapshot. */
+    public Optional<SubjectSnapshot> extendedSubject() {
+        return Optional.ofNullable(extendedSubject);
     }
 
     /** For an interface subject: the fully specified subject it stands for, if it is in the same snapshot. */

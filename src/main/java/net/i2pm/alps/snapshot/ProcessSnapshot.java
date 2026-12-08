@@ -190,6 +190,7 @@ public final class ProcessSnapshot {
                 snap.incoming = all(s.incomingMessageExchanges(), exchanges);
                 snap.outgoing = all(s.outgoingMessageExchanges(), exchanges);
                 snap.referencedSubject = one(s.referencedSubject(), subjects);
+                snap.extendedSubject = one(s.extendedSubject(), subjects);
             }
             for (SubjectBehavior b : behaviorViews) {
                 BehaviorSnapshot snap = behaviors.get(b.iri());
@@ -205,6 +206,9 @@ public final class ProcessSnapshot {
                 snap.outgoing = all(s.outgoingTransitions(), transitions);
                 snap.incoming = all(s.incomingTransitions(), transitions);
                 snap.macroBehavior = one(s.macroBehavior(), behaviors);
+                snap.innerStates = all(s.innerStates(), states);
+                snap.initialInnerState = one(s.initialInnerState(), states);
+                snap.containingState = one(s.containers().stream().filter(c -> c instanceof State).findFirst(), states);
             }
             for (Transition t : transitionViews) {
                 TransitionSnapshot snap = transitions.get(t.iri());

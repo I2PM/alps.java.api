@@ -111,6 +111,11 @@ final class StateView extends GraphElement implements State {
     }
 
     @Override
+    public Optional<State> initialInnerState() {
+        return objects(StandardPass.hasInitialState, State.class).stream().findFirst();
+    }
+
+    @Override
     public List<State> innerStates() {
         return union(objects(StandardPass.contains, State.class), subjectsWith(StandardPass.belongsTo, State.class));
     }
