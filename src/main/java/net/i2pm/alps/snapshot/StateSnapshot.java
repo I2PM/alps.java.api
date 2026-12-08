@@ -1,0 +1,74 @@
+package net.i2pm.alps.snapshot;
+
+import net.i2pm.alps.api.State;
+
+import java.util.List;
+import java.util.Optional;
+
+/** A state of a {@link BehaviorSnapshot}. */
+public final class StateSnapshot extends ElementSnapshot {
+
+    private final State.Kind kind;
+    private final boolean initial;
+    private final boolean end;
+    private final String functionSpecificationIri;
+    BehaviorSnapshot behavior;
+    List<TransitionSnapshot> outgoing = List.of();
+    List<TransitionSnapshot> incoming = List.of();
+    BehaviorSnapshot macroBehavior;
+
+    StateSnapshot(State source) {
+        super(source);
+        this.kind = source.kind();
+        this.initial = source.isInitialState();
+        this.end = source.isEndState();
+        this.functionSpecificationIri = source.functionSpecification().map(f -> f.iri()).orElse(null);
+    }
+
+    public State.Kind kind() {
+        return kind;
+    }
+
+    public boolean isInitialState() {
+        return initial;
+    }
+
+    public boolean isEndState() {
+        return end;
+    }
+
+    public boolean isSend() {
+        return kind == State.Kind.SEND;
+    }
+
+    public boolean isReceive() {
+        return kind == State.Kind.RECEIVE;
+    }
+
+    public boolean isDo() {
+        return kind == State.Kind.DO;
+    }
+
+    public Optional<BehaviorSnapshot> behavior() {
+        return Optional.ofNullable(behavior);
+    }
+
+    /** Transitions leaving this state: the choices an instance in this state has. */
+    public List<TransitionSnapshot> outgoingTransitions() {
+        return outgoing;
+    }
+
+    public List<TransitionSnapshot> incomingTransitions() {
+        return incoming;
+    }
+
+    /** The IRI of the state's function specification (what a do state does), if any. */
+    public Optional<String> functionSpecificationIri() {
+        return Optional.ofNullable(functionSpecificationIri);
+    }
+
+    /** For a macro state: the macro behavior it runs, if it is in the same snapshot. */
+    public Optional<BehaviorSnapshot> macroBehavior() {
+        return Optional.ofNullable(macroBehavior);
+    }
+}

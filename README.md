@@ -217,6 +217,36 @@ do not write the information yet: `model-without-start-subject` and `link-target
 specifications. The shapes file can also be used without this library, with any SHACL validator, on a file
 saved with links in both directions.
 
+### Snapshots for runtime use
+
+`model.snapshot()` copies a process model into immutable plain Java objects that point to each other directly:
+no RDF, no inference, no lookups. This is meant for programs that read a model many times, such as a workflow
+engine or a simulator.
+
+```java
+ProcessSnapshot snap = model.snapshot();
+for (SubjectSnapshot subject : snap.startSubjects()) {
+    StateSnapshot state = subject.baseBehavior().orElseThrow().initialState().orElseThrow();
+    for (TransitionSnapshot t : state.outgoingTransitions()) {
+        t.kind();          // DO, SEND, RECEIVE, TIME, ...
+        t.message();       // for send/receive: the message
+        t.partner();       // the receiver or sender
+        t.timeoutDuration();
+        t.target();
+    }
+}
+snap.matchingReceives(sendTransition);   // where a sent message can be received
+```
+
+A snapshot holds subjects, behaviors, states, transitions (with what their conditions say), message
+specifications and message exchanges, each with its ID, labels, comment, types and all literal values (such as
+SimpleSim values). Layers are flattened. Lists are sorted by IRI, so the same model always gives the same order.
+A snapshot does not follow later changes to the document; take a new one after editing. It can be shared
+between threads.
+
+On the 09 reference model (152 elements), taking a snapshot takes about 120 ms, and walking all states and
+transitions about 13 µs, compared with about 5 ms through the live views.
+
 ### Invalid IRIs
 
 Some PASS tools write IRIs that are not valid, such as `...Zeichenblatt-1#[Test]_Model` or `.../SID 18`.
@@ -264,7 +294,7 @@ The library is organized in layers:
 | `net.i2pm.alps.api` | The public API: plain Java interfaces, no Jena types. Start with `PassDocument`. |
 | `net.i2pm.alps.core` | The implementation. A `GraphDocument` keeps the model as a Jena graph; element objects are thin views on it. |
 | `net.i2pm.alps.vocab` | Constants for every class and property of the bundled ontologies (`StandardPass`, `Alps`), generated from the ontology files. |
-| `net.i2pm.alps.snapshot` | Planned: immutable plain-Java copies of a model for fast runtime use, e.g. in a workflow engine. |
+| `net.i2pm.alps.snapshot` | Immutable plain-Java copies of a model for fast runtime use, e.g. in a workflow engine. Built through the API only; no Jena. |
 
 Principles:
 

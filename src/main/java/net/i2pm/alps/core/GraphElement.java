@@ -112,6 +112,20 @@ public class GraphElement implements PassElement {
     }
 
     @Override
+    public Map<String, List<String>> literals() {
+        Map<String, List<String>> result = new java.util.TreeMap<>();
+        for (Statement s : document.rawModel().listStatements(resource.inModel(document.rawModel()), null,
+                (RDFNode) null).toList()) {
+            if (s.getObject().isLiteral()) {
+                result.computeIfAbsent(s.getPredicate().getURI(), k -> new ArrayList<>())
+                        .add(s.getObject().asLiteral().getLexicalForm());
+            }
+        }
+        result.replaceAll((k, v) -> List.copyOf(v));
+        return Collections.unmodifiableMap(result);
+    }
+
+    @Override
     public Set<String> typeIris() {
         Set<String> types = new LinkedHashSet<>();
         for (RDFNode t : document.rawModel().listObjectsOfProperty(resource.inModel(document.rawModel()), RDF.type).toList()) {

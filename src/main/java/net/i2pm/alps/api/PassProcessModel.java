@@ -19,4 +19,12 @@ public interface PassProcessModel extends InteractionContainer {
 
     /** Adds a new layer of the given kind to this model. */
     ModelLayer createLayer(String id, ModelLayer.Kind kind);
+
+    /**
+     * An immutable copy of this model in plain Java objects, for fast runtime use such as a workflow engine (see
+     * {@link net.i2pm.alps.snapshot.ProcessSnapshot}). Later changes to the document do not affect it.
+     */
+    default net.i2pm.alps.snapshot.ProcessSnapshot snapshot() {
+        return net.i2pm.alps.snapshot.ProcessSnapshot.of(this);
+    }
 }

@@ -9,7 +9,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
@@ -59,6 +61,24 @@ class RealModelsSmokeTest {
                     }
                 }
             }
+            // The snapshot copies what the views see, and its communication resolves the same
+            int snapshotStates = 0, snapshotResolved = 0;
+            for (PassProcessModel m : models) {
+                net.i2pm.alps.snapshot.ProcessSnapshot snap = m.snapshot();
+                for (State st : m.allElements(State.class)) {
+                    assertTrue(snap.element(st.iri(), net.i2pm.alps.snapshot.StateSnapshot.class).isPresent()
+                            || snap.element(st.iri()).isPresent(), "state missing from the snapshot: " + st.iri());
+                }
+                for (var subject : snap.subjects()) {
+                    for (var b : subject.behaviors()) {
+                        snapshotStates += b.states().size();
+                        snapshotResolved += (int) b.transitions().stream()
+                                .filter(t -> t.message().isPresent() && t.partner().isPresent()).count();
+                    }
+                }
+            }
+            assertEquals(resolved, snapshotResolved, "resolved send/receive transitions in the snapshot of " + file);
+            System.out.printf("    snapshot states=%d%n", snapshotStates);
             System.out.printf("    subject kinds=%s send/receive transitions=%d with message and partner=%d"
                     + " states without behavior=%d%n", kinds, communication, resolved, orphanStates);
             String issues = doc.loadIssues().stream()
@@ -71,4 +91,5 @@ class RealModelsSmokeTest {
                     .forEach(i -> System.out.println("    " + i.message()));
         }));
     }
+
 }

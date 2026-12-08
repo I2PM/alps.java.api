@@ -58,6 +58,12 @@ public interface PassElement {
     /** The lexical forms of all literal values of a property, e.g. a SimpleSim duration. */
     List<String> values(String propertyIri);
 
+    /**
+     * All literal values the document states for this element, by property IRI (lexical forms; labels included
+     * without their language). Useful to copy data the typed methods do not cover, such as SimpleSim values.
+     */
+    Map<String, List<String>> literals();
+
     /** The first literal value of a property. */
     Optional<String> value(String propertyIri);
 
