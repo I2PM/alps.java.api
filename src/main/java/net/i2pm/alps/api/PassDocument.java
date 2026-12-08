@@ -13,8 +13,9 @@ import java.util.Optional;
  * A loaded or newly created PASS document: one RDF graph holding one or more process models.
  * <p>
  * The document is the single source of truth. Element objects are live views on it: changes made through
- * any view are immediately visible through all others, and {@link #save} writes exactly what the document
- * holds, including statements this library does not interpret.
+ * any view are immediately visible through all others, and {@link #save} writes everything the document holds,
+ * including statements this library does not interpret. By default it also writes the reverse direction of
+ * links (see {@link SaveOptions}); {@link SaveOptions#linksAsStated()} writes exactly what the document holds.
  * <p>
  * Not thread-safe: use one document per thread or synchronize externally.
  */
@@ -69,9 +70,19 @@ public interface PassDocument {
     /** Adds a new, empty process model. */
     PassProcessModel createProcessModel(String id);
 
+    /** Saves to a file with {@link SaveOptions#defaults()}; the format is taken from the file extension. */
+    default void save(Path file) throws IOException {
+        save(file, SaveOptions.defaults());
+    }
+
     /** Saves to a file; the format is taken from the file extension. */
-    void save(Path file) throws IOException;
+    void save(Path file, SaveOptions options) throws IOException;
+
+    /** Writes the document to a stream in the given format, with {@link SaveOptions#defaults()}. */
+    default void save(OutputStream out, RdfFormat format) throws IOException {
+        save(out, format, SaveOptions.defaults());
+    }
 
     /** Writes the document to a stream in the given format. */
-    void save(OutputStream out, RdfFormat format) throws IOException;
+    void save(OutputStream out, RdfFormat format, SaveOptions options) throws IOException;
 }

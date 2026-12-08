@@ -88,10 +88,19 @@ class InverseLinksTest {
     }
 
     @Test
-    void savingWritesOnlyWhatIsStated() throws IOException {
-        String saved = turtle(load(ONE_DIRECTION));
-        assertFalse(saved.contains("hasSourceState"), "inferred inverses are not written");
-        assertFalse(saved.contains("isExtendedBy"));
+    void savingWritesBothDirectionsByDefault() throws IOException {
+        PassDocument doc = load(ONE_DIRECTION);
+        String saved = turtle(doc);
+        assertTrue(saved.contains("<" + BASE + "T> <" + PASS + "hasSourceState> <" + BASE + "S1>"));
+        assertTrue(saved.contains("<" + BASE + "SubA2> <" + ALPS + "extends> <" + BASE + "A>"));
+        assertTrue(saved.contains("<" + BASE + "A> <" + ALPS + "isExtendedBy> <" + BASE + "SubA2>"));
+        assertTrue(saved.contains("<" + BASE + "Model> <" + PASS + "contains> <" + BASE + "X>"));
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        doc.save(out, RdfFormat.N_TRIPLES, SaveOptions.defaults().linksAsStated());
+        String asStated = out.toString(StandardCharsets.UTF_8);
+        assertFalse(asStated.contains("hasSourceState"), "inferred inverses are not written");
+        assertFalse(asStated.contains("isExtendedBy"));
     }
 
     @Test

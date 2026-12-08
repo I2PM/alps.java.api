@@ -60,7 +60,7 @@ class InvalidLiteralTest {
         assertEquals(3, s2.maximumInstances().orElseThrow());
 
         Path saved = tempDir.resolve("saved.owl");
-        doc.save(saved);
+        doc.save(saved, SaveOptions.defaults().linksAsStated());
         GraphDocument reloaded = (GraphDocument) PassDocument.load(saved);
         assertTrue(((GraphDocument) doc).rawModel().isIsomorphicWith(reloaded.rawModel()), "values must survive unchanged");
         assertEquals(3, reloaded.loadIssues().size());

@@ -1,6 +1,8 @@
 package net.i2pm.alps.api;
 
 import net.i2pm.alps.core.GraphDocument;
+import org.apache.jena.rdf.model.RDFNode;
+import org.apache.jena.vocabulary.RDF;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,13 +28,31 @@ class RoundTripTest {
         GraphDocument original = (GraphDocument) PassDocument.load(source);
         for (String name : new String[] {"copy.owl", "copy.ttl", "copy.nt", "copy.jsonld"}) {
             Path target = tempDir.resolve(name);
-            original.save(target);
+            original.save(target, SaveOptions.defaults().linksAsStated());
             GraphDocument reloaded = (GraphDocument) PassDocument.load(target);
             assertTrue(original.rawModel().isIsomorphicWith(reloaded.rawModel()),
                     () -> name + " differs from the original");
             // Nothing inferred leaks into the file
             assertEquals(original.rawModel().size(), reloaded.rawModel().size(), name);
         }
+    }
+
+    @Test
+    void savingByDefaultAddsOnlyReverseLinks() throws IOException {
+        GraphDocument original = (GraphDocument) PassDocument.load(LoadFixtureTest.fixtureCopy(tempDir));
+        Path target = tempDir.resolve("both.owl");
+        original.save(target);
+        GraphDocument reloaded = (GraphDocument) PassDocument.load(target);
+        assertTrue(reloaded.rawModel().containsAll(original.rawModel()), "everything stated is still there");
+        assertTrue(reloaded.rawModel().size() > original.rawModel().size(), "reverse links were added");
+        // Only links were added: no inferred types, and the inferred view is the same
+        assertEquals(original.rawModel().listStatements(null, RDF.type, (RDFNode) null).toList().size(),
+                reloaded.rawModel().listStatements(null, RDF.type, (RDFNode) null).toList().size());
+        assertTrue(original.model().isIsomorphicWith(reloaded.model()), "same meaning");
+        // Saving again changes nothing more
+        Path again = tempDir.resolve("again.owl");
+        reloaded.save(again);
+        assertTrue(reloaded.rawModel().isIsomorphicWith(((GraphDocument) PassDocument.load(again)).rawModel()));
     }
 
     @Test

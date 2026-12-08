@@ -45,7 +45,9 @@ final class PassInference {
 
     private static final class Holder {
         static final Reasoner REASONER = createReasoner();
-        static final Map<Property, Set<Source>> ENTAILERS = entailerIndex(Ontologies.schema());
+        static final Map<Property, Set<Source>> ENTAILED = entailedIndex(Ontologies.schema());
+        static final Map<Property, Set<Source>> ENTAILERS = reverse(ENTAILED);
+        static final Set<Resource> WITH_INVERSE = withInverse(Ontologies.schema());
     }
 
     private PassInference() { }
@@ -66,14 +68,37 @@ final class PassInference {
         return result;
     }
 
+    /**
+     * Everything a statement {@code a property b} makes true: {@code Source(q, false)} for {@code a q b}, {@code
+     * Source(q, true)} for {@code b q a}. Includes {@code property} itself.
+     */
+    static Set<Source> entailed(Property property) {
+        return Holder.ENTAILED.getOrDefault(property, Set.of(new Source(property, false)));
+    }
+
+    /** Whether the ontologies declare an inverse for {@code property}. */
+    static boolean hasInverse(Property property) {
+        return Holder.WITH_INVERSE.contains(property);
+    }
+
+    private static Set<Resource> withInverse(Model schema) {
+        Set<Resource> result = new LinkedHashSet<>();
+        for (Statement s : schema.listStatements(null, OWL2.inverseOf, (Resource) null).toList()) {
+            if (!s.getObject().isURIResource()) continue;
+            result.add(s.getSubject());
+            result.add(s.getResource());
+        }
+        return Set.copyOf(result);
+    }
+
     private static Reasoner createReasoner() {
         GenericRuleReasoner reasoner = new GenericRuleReasoner(Rule.parseRules(RULES));
         reasoner.setMode(GenericRuleReasoner.FORWARD_RETE);
         return reasoner.bindSchema(Ontologies.schema());
     }
 
-    /** For each property, the ways of stating it (the reverse of what each property entails). */
-    private static Map<Property, Set<Source>> entailerIndex(Model schema) {
+    /** For each property with super-properties or inverses, everything a statement of it entails. */
+    private static Map<Property, Set<Source>> entailedIndex(Model schema) {
         Map<Resource, Set<Resource>> superProperties = new HashMap<>();
         Map<Resource, Set<Resource>> inverses = new HashMap<>();
         for (Statement s : schema.listStatements(null, RDFS.subPropertyOf, (Resource) null).toList()) {
@@ -103,10 +128,19 @@ final class PassInference {
                     todo.push(new Source(schema.createProperty(inv.getURI()), !next.inverse()));
                 }
             }
+            index.put(stated, Set.copyOf(entailed));
+        }
+        return Map.copyOf(index);
+    }
+
+    /** From "what does r entail" to "what entails p". */
+    private static Map<Property, Set<Source>> reverse(Map<Property, Set<Source>> entailedIndex) {
+        Map<Property, Set<Source>> index = new HashMap<>();
+        entailedIndex.forEach((stated, entailed) -> {
             for (Source e : entailed) {
                 index.computeIfAbsent(e.property(), k -> new LinkedHashSet<>()).add(new Source(stated, e.inverse()));
             }
-        }
+        });
         index.replaceAll((k, v) -> Set.copyOf(v));
         return Map.copyOf(index);
     }

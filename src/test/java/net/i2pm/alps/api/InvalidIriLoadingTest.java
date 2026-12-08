@@ -68,7 +68,7 @@ class InvalidIriLoadingTest {
         assertTrue(first.rawModel().isIsomorphicWith(second.rawModel()), "same input must give the same IRIs");
 
         Path saved = tempDir.resolve("saved.owl");
-        first.save(saved);
+        first.save(saved, SaveOptions.defaults().linksAsStated());
         GraphDocument reloaded = (GraphDocument) PassDocument.load(saved, LoadOptions.defaults().strict());
         assertTrue(reloaded.loadIssues().isEmpty());
         assertTrue(first.rawModel().isIsomorphicWith(reloaded.rawModel()));

@@ -6,6 +6,7 @@ import net.i2pm.alps.api.PassDocument;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.RdfFormat;
+import net.i2pm.alps.api.SaveOptions;
 import net.i2pm.alps.vocab.Alps;
 import net.i2pm.alps.vocab.StandardPass;
 import org.apache.jena.rdf.model.InfModel;
@@ -224,31 +225,60 @@ public final class GraphDocument implements PassDocument {
     }
 
     @Override
-    public void save(Path file) throws IOException {
+    public void save(Path file, SaveOptions options) throws IOException {
         RdfFormat format = RdfFormat.fromFileName(file).orElseThrow(() ->
                 new IOException("Cannot tell the RDF format from the file name: " + file));
         try (OutputStream out = Files.newOutputStream(file)) {
-            save(out, format);
+            save(out, format, options);
         }
     }
 
     @Override
-    public void save(OutputStream out, RdfFormat format) throws IOException {
+    public void save(OutputStream out, RdfFormat format, SaveOptions options) throws IOException {
+        Model toWrite = options.links() == SaveOptions.Links.AS_STATED ? raw : withInverseLinks();
         try {
-            RDFDataMgr.write(out, raw, writeFormat(format));
+            RDFDataMgr.write(out, toWrite, writeFormat(format));
         } catch (RuntimeException e) {
             throw new IOException("Could not write the document as " + format + ": " + e.getMessage(), e);
         }
     }
 
+    /**
+     * A copy of the raw data plus the reverse direction of every link whose property (or a super-property of it)
+     * has an inverse, repeated until nothing new follows. Repeating makes saving idempotent: a file saved this way
+     * and loaded again is saved unchanged. For {@code b containsBehavior c} this writes {@code c belongsTo b} and,
+     * as the reverse of that, {@code b contains c}. Only properties that have an inverse themselves are written,
+     * not generic super-properties such as {@code hasRelationToModelComponent}.
+     */
+    private Model withInverseLinks() {
+        Model result = ModelFactory.createDefaultModel().setNsPrefixes(raw.getNsPrefixMap()).add(raw);
+        java.util.Deque<Statement> todo = new java.util.ArrayDeque<>(raw.listStatements().toList());
+        while (!todo.isEmpty()) {
+            Statement s = todo.pop();
+            if (!s.getObject().isResource()) continue;
+            for (PassInference.Source entailed : PassInference.entailed(s.getPredicate())) {
+                if (!entailed.inverse() || !PassInference.hasInverse(entailed.property())) continue;
+                Statement reverse = result.createStatement(s.getResource(), entailed.property(), s.getSubject());
+                if (!result.contains(reverse)) {
+                    result.add(reverse);
+                    todo.push(reverse);
+                }
+            }
+        }
+        return result;
+    }
+
     // ---------------------------------------------------------------- access for views and extensions
 
-    /** The document's own statements, without inferences. This is what {@link #save} writes. */
+    /**
+     * The document's own statements, without inferences. This is what {@link #save} writes with {@link
+     * SaveOptions#linksAsStated()}; by default it adds the reverse direction of links.
+     */
     public Model rawModel() {
         return raw;
     }
 
-    /** The document's statements plus RDFS inferences over the bundled ontologies. Writes go to the raw data. */
+    /** The document's statements plus inferences over the bundled ontologies (see {@code PassInference}). Writes go to the raw data. */
     public Model model() {
         return inferred;
     }

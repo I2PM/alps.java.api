@@ -127,8 +127,19 @@ a transition gets a condition holding its message and partner, and so on.
 Relations that PASS allows in two directions (`hasSourceState` and `hasOutgoingTransition`, `hasInitialState` and
 `isInitialStateOf`, ...) are read from both. Changing or removing a link removes every form in which it was
 stated (either direction, or a sub-property such as `containsBehavior` for `contains`), so a model never ends up
-with two sources for one transition, or two initial states in one behavior. New links are written in one
-direction only, the one the PASS tools write.
+with two sources for one transition, or two initial states in one behavior. In the document, new links are
+stated in one direction only, the one the PASS tools write.
+
+Saving writes links in both directions by default: for `t hasSourceState s` the file also gets
+`s hasOutgoingTransition t`, and so on for every inverse pair in the ontologies (`contains`/`belongsTo`,
+`hasSender`/`hasOutgoingMessageExchange`, `extends`/`isExtendedBy`, ...). Tools and scripts that do not apply the
+ontology then find every link from either end. This adds about 15-35% statements on real models. Inferred types
+are not written, and saving is stable: a file saved this way, loaded and saved again, does not change. To write
+exactly what the document holds, for example to keep a file identical to what another tool wrote:
+
+```java
+doc.save(Path.of("order.owl"), SaveOptions.defaults().linksAsStated());
+```
 
 `element.delete()` removes an element together with what only exists for it: a subject takes its behaviors (and
 their states, transitions and conditions) and its message exchanges; a state takes its transitions; a message
@@ -201,11 +212,12 @@ The library is organized in layers:
 Principles:
 
 - **The graph is the single source of truth.** Changes through any element view are immediately visible
-  through all others, and saving writes exactly the document's statements.
+  through all others, and saving writes the document's statements (by default with the reverse direction of
+  links added, see Editing).
 - **Reading uses inference, writing does not.** Reads go through inference over the bundled ontologies (class
   and property hierarchies as in RDFS, without domain and range, plus inverse properties), so
   `subject.isFullySpecified()` or `element.hasType(...)` respect the class hierarchy and links read from both
-  ends. Inferred statements are never saved: a file keeps the directions it was written with.
+  ends. Other inferred statements (types, super-properties) are never saved.
 - **The API hides the storage.** Because applications only see the interfaces, the graph could later live
   somewhere else (for example in a remote triple store) without changing application code.
 
