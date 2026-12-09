@@ -4,7 +4,8 @@ A Java library to load, inspect, edit and save **subject-oriented process models
 the [Standard PASS ontology](https://github.com/I2PM/Standard-PASS-Ontology), extended by the
 [Abstract Layered PASS ontology (ALPS_ONT)](https://github.com/MatthesElstermann/ALPS_ONT).
 It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.api), built on
-[Apache Jena](https://jena.apache.org/).
+[Apache Jena](https://jena.apache.org/). For Python there is [alps.python.api](https://github.com/I2PM/alps.python.api),
+which offers the same features and gives the same results.
 
 > **Version 1.1.0**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
 > complete rebuild on Jena with a new API; the earlier code (a 2024 port of alps.net.api, never released) is in
@@ -351,6 +352,8 @@ with `java -jar alps-sisi-0.1.0-cli.jar model.owl`.
 - [Standard PASS ontology](https://github.com/I2PM/Standard-PASS-Ontology)
 - [ALPS_ONT](https://github.com/MatthesElstermann/ALPS_ONT), the Abstract Layered PASS ontology
 - [alps.net.api](https://github.com/I2PM/alps.net.api), the .NET library this project started from
+- [alps.python.api](https://github.com/I2PM/alps.python.api), the Python counterpart (same features and results,
+  including SiSi)
 
 ## License
 
