@@ -158,7 +158,7 @@ final class ResponseObject {
             case FIRST_SEND -> "Warning: 0 Chance for path to first-send trigger subject: " + p.triggeredSubject
                     + "  - with message: " + p.responseMessage;
         };
-        simulation.report(new Finding(Finding.Severity.WARNING, "", "", message));
+        simulation.report(Finding.Severity.WARNING, "", "", message);
     }
 
     void refreshChanceFromPaths() {

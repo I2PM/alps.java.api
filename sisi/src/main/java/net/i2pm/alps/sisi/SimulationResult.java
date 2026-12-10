@@ -25,6 +25,11 @@ public record SimulationResult(List<SubjectResult> subjects, List<Finding> findi
         return subjects.stream().filter(s -> s.name().equals(name)).findFirst();
     }
 
+    /** The findings of one section of the model check, such as the construction problems. */
+    public List<Finding> findings(Finding.Section section) {
+        return findings.stream().filter(f -> f.section() == section).toList();
+    }
+
     /** The findings of one severity. */
     public List<Finding> findings(Finding.Severity severity) {
         return findings.stream().filter(f -> f.severity() == severity).toList();

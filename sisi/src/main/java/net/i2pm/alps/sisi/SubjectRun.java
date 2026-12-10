@@ -669,7 +669,7 @@ class SubjectRun {
     }
 
     void finding(Finding.Severity severity, ElementSnapshot element, String message) {
-        simulation.report(new Finding(severity, name, element == null ? iri : element.iri(), message));
+        simulation.report(severity, name, element == null ? iri : element.iri(), message);
     }
 
     SubjectRun macro(SubjectBehaviorSnapshot macroBehavior, StateSnapshot caller) {

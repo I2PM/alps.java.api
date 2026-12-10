@@ -10,7 +10,10 @@ import java.nio.file.Path;
  * The pilot application: checks and simulates the process models of a file.
  * <pre>
  * java net.i2pm.alps.sisi.Main model.owl [--depth N] [--weighted-min-max] [--validate] [--html file] [--csv folder]
+ * java net.i2pm.alps.sisi.Main model.owl --check [--depth N] [--validate] [--json]
  * </pre>
+ * {@code --check} runs the model check instead of the simulation (depth 2 unless {@code --depth} says otherwise) and
+ * prints its findings by section with advice, or with {@code --json} as JSON for programs and agents.
  * {@code --validate} also runs the library's validation (the ontology-based model check) before SiSi.
  * {@code --html} writes an HTML report, {@code --csv} the tables subjects.csv, end-states.csv and findings.csv
  * (with several process models, prefixed by the model's ID).
@@ -22,16 +25,24 @@ public final class Main {
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
             System.err.println("usage: Main <model file> [--depth N] [--weighted-min-max] [--validate]"
-                    + " [--html file] [--csv folder]");
+                    + " [--html file] [--csv folder]\n       Main <model file> --check [--depth N] [--validate] [--json]");
             System.exit(2);
         }
         SiSiSettings settings = SiSiSettings.defaults();
         boolean validate = false;
+        boolean check = false;
+        boolean json = false;
+        Integer depth = null;
         Path html = null;
         Path csvFolder = null;
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
-                case "--depth" -> settings = settings.withMaxRecursionDepth(Integer.parseInt(args[++i]));
+                case "--depth" -> {
+                    depth = Integer.parseInt(args[++i]);
+                    settings = settings.withMaxRecursionDepth(depth);
+                }
+                case "--check" -> check = true;
+                case "--json" -> json = true;
                 case "--weighted-min-max" -> settings = settings.withAbsoluteMinMax(false);
                 case "--validate" -> validate = true;
                 case "--html" -> html = Path.of(args[++i]);
@@ -43,6 +54,19 @@ public final class Main {
             }
         }
         PassDocument doc = PassDocument.load(Path.of(args[0]));
+        if (check) {
+            ModelCheckOptions options = ModelCheckOptions.defaults();
+            if (depth != null) options = options.withDepth(depth);
+            if (validate) options = options.withValidation();
+            var models = doc.processModels();
+            if (json) System.out.print(models.size() == 1 ? "" : "[\n");
+            for (int i = 0; i < models.size(); i++) {
+                ModelCheckReport report = ModelCheck.run(models.get(i), options);
+                System.out.print(json ? report.toJson() + (i < models.size() - 1 ? ",\n" : "") : report.toString());
+            }
+            if (json && models.size() != 1) System.out.print("]\n");
+            return;
+        }
         doc.loadIssues().forEach(issue -> System.out.println("load issue: " + issue.message()));
         if (validate) {
             ValidationReport report = doc.validate();

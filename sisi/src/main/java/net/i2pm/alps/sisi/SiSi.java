@@ -20,6 +20,9 @@ import net.i2pm.alps.snapshot.ProcessSnapshot;
  */
 public final class SiSi {
 
+    /** SiSi's log: a summary of every run at INFO; subjects, findings and iterations at DEBUG. */
+    static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SiSi.class);
+
     private SiSi() { }
 
     public static SimulationResult run(PassProcessModel model) {
@@ -28,11 +31,24 @@ public final class SiSi {
 
     /** Runs on a model of a document; the document also gives the names of element categories. */
     public static SimulationResult run(PassProcessModel model, SiSiSettings settings) {
-        return new Simulation(model.snapshot(), settings, model.document()::labelOf).run();
+        return logged(model.iri(), settings, () -> new Simulation(model.snapshot(), settings, model.document()::labelOf).run());
     }
 
     /** Runs on a snapshot; element categories are then named by their IDs. */
     public static SimulationResult run(ProcessSnapshot model, SiSiSettings settings) {
-        return new Simulation(model, settings).run();
+        return logged(model.iri(), settings, () -> new Simulation(model, settings).run());
+    }
+
+    private static SimulationResult logged(String model, SiSiSettings settings,
+                                           java.util.function.Supplier<SimulationResult> run) {
+        long started = System.nanoTime();
+        SimulationResult result = run.get();
+        if (LOG.isInfoEnabled()) {
+            LOG.info("SiSi on {} (depth {}): {} subject(s), {} finding(s): {} construction, {} additional, {} runtime chance;"
+                    + " {} ms", model, settings.maxRecursionDepth(), result.subjects().size(), result.findings().size(),
+                    result.findings(Finding.Section.CONSTRUCTION).size(), result.findings(Finding.Section.ADDITIONAL).size(),
+                    result.findings(Finding.Section.RUNTIME_CHANCE).size(), (System.nanoTime() - started) / 1_000_000);
+        }
+        return result;
     }
 }

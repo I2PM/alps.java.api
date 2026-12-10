@@ -85,8 +85,24 @@ public interface PassDocument {
      */
     ValidationReport validate();
 
-    /** Checks the document with the given options (see {@link ValidationOptions}). Never changes the model. */
+    /**
+     * Checks the document with the given options (see {@link ValidationOptions}). Never changes the model. As long as
+     * the document does not change, validating again with the same checks returns the same report without
+     * checking again.
+     */
     ValidationReport validate(ValidationOptions options);
+
+    /**
+     * A number that grows with every change of the document's statements, made through the API or directly in the
+     * raw model; equal numbers mean an unchanged document.
+     */
+    long revision();
+
+    /**
+     * The report of the last validation, if the document has not changed since; empty if it was never validated or
+     * has changed. Lets a later step (such as SiSi's model check) skip validating again.
+     */
+    Optional<ValidationReport> currentValidation();
 
     /** The options used by {@link #validate()} and on saving; set by {@link LoadOptions#validation} on loading. */
     ValidationOptions validationOptions();

@@ -73,9 +73,27 @@ public final class GraphDocument implements PassDocument {
     private final List<LoadIssue> loadIssues;
     private ValidationOptions validationOptions = ValidationOptions.defaults();
     private final Map<Resource, GraphElement> views = new HashMap<>();
+    /** Counts the changes of the raw statements; see {@link #revision()}. */
+    private long revision;
+    /** The last validation, the revision it was made at and its options, for {@link #currentValidation()}. */
+    private ValidationReport lastValidation;
+    private long lastValidationRevision = -1;
+    private ValidationOptions lastValidationOptions;
 
     private GraphDocument(Model raw, String baseIri, TypeRegistry registry, List<LoadIssue> loadIssues) {
         this.raw = raw;
+        // every change of the raw statements counts, also those made directly through rawModel()
+        raw.register(new org.apache.jena.rdf.listeners.StatementListener() {
+            @Override
+            public void addedStatement(Statement s) {
+                revision++;
+            }
+
+            @Override
+            public void removedStatement(Statement s) {
+                revision++;
+            }
+        });
         this.inferred = ModelFactory.createInfModel(PassInference.reasoner(), raw);
         this.baseIri = baseIri;
         this.registry = registry;
@@ -266,7 +284,34 @@ public final class GraphDocument implements PassDocument {
 
     @Override
     public ValidationReport validate(ValidationOptions options) {
-        return Validator.validate(this, options);
+        if (lastValidation != null && lastValidationRevision == revision && sameChecks(options, lastValidationOptions)) {
+            LOG.debug("Validation reused: the document has not changed since it was validated with these checks");
+            return lastValidation;
+        }
+        long started = System.nanoTime();
+        ValidationReport report = Validator.validate(this, options);
+        lastValidation = report;
+        lastValidationRevision = revision;
+        lastValidationOptions = options;
+        LOG.debug("Validated in {} ms: {} error(s), {} warning(s), {} finding(s) in all", (System.nanoTime() - started) / 1_000_000,
+                report.errors().size(), report.warnings().size(), report.issues().size());
+        return report;
+    }
+
+    /** Whether two options make validation report the same: the same checks, rules and minimum severity. */
+    private static boolean sameChecks(ValidationOptions a, ValidationOptions b) {
+        return a.checks().equals(b.checks()) && a.disabledRules().equals(b.disabledRules())
+                && a.minimumSeverity() == b.minimumSeverity();
+    }
+
+    @Override
+    public long revision() {
+        return revision;
+    }
+
+    @Override
+    public Optional<ValidationReport> currentValidation() {
+        return lastValidationRevision == revision ? Optional.ofNullable(lastValidation) : Optional.empty();
     }
 
     @Override

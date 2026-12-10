@@ -17,6 +17,14 @@ public record SiSiSettings(int maxRecursionDepth, int sigmasForMinMax, boolean u
         return new SiSiSettings(3, 6, true, 0.9);
     }
 
+    /**
+     * The settings of the Visio add-in's Model Check button: depth 2, 1 sigma, absolute min/max, warning below 90%.
+     * Its times are not meant to be read, only its findings (see {@link ModelCheck}).
+     */
+    public static SiSiSettings modelCheck() {
+        return new SiSiSettings(2, 1, true, 0.9);
+    }
+
     public SiSiSettings withMaxRecursionDepth(int depth) {
         return new SiSiSettings(depth, sigmasForMinMax, useAbsoluteMinMax, warningLevelForPathChances);
     }

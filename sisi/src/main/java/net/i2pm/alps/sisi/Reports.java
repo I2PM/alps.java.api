@@ -53,9 +53,9 @@ public final class Reports {
 
     /** One row per finding of the model check. */
     public static String findingsCsv(SimulationResult result) {
-        StringBuilder sb = new StringBuilder("severity;subject;element;message\n");
+        StringBuilder sb = new StringBuilder("section;severity;subject;element;message\n");
         for (Finding f : result.findings()) {
-            sb.append(f.severity()).append(';').append(csv(f.subject())).append(';').append(csv(f.elementIri()))
+            sb.append(f.section()).append(';').append(f.severity()).append(';').append(csv(f.subject())).append(';').append(csv(f.elementIri()))
                     .append(';').append(csv(f.message())).append('\n');
         }
         return sb.toString();

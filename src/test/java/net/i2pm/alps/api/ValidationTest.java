@@ -221,6 +221,26 @@ class ValidationTest {
     }
 
     /** Property IRIs used by the tests. */
+    @Test
+    void anUnchangedDocumentReusesItsValidation() {
+        assertTrue(doc.currentValidation().isEmpty(), "never validated");
+        ValidationReport first = doc.validate();
+        assertTrue(doc.currentValidation().isPresent());
+        assertTrue(first == doc.validate(), "validating the unchanged document again gives the same report");
+        assertTrue(first != doc.validate(ValidationOptions.defaults().without(Check.INTERACTION)), "other checks: validated anew");
+
+        long revision = doc.revision();
+        customer.setLabel("Kunde", "de");
+        assertTrue(doc.revision() > revision, "a change through the API counts");
+        assertTrue(doc.currentValidation().isEmpty(), "after a change the validation is no longer current");
+        assertTrue(first != doc.validate());
+
+        doc.validate();
+        org.apache.jena.rdf.model.Model raw = ((net.i2pm.alps.core.GraphDocument) doc).rawModel();
+        raw.add(raw.createResource("http://example.org/x"), raw.createProperty("http://example.org/p"), "direct");
+        assertTrue(doc.currentValidation().isEmpty(), "a change made directly in the raw model counts too");
+    }
+
     static final class StandardPassIris {
         static final String NS = "http://www.i2pm.net/standard-pass-ont#";
         static final String HAS_TARGET_STATE = NS + "hasTargetState";
