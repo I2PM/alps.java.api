@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 (unreleased)
+
+- Fix: after a statement was removed, elements could lose inferred types that other statements still imply. For
+  example, a receive state that stopped being the initial state (because another state became initial) was no
+  longer recognized as a state: it dropped out of `behavior.states()` and was read as a generic element until the
+  document was reloaded. Jena's forward rules retract every conclusion of a removed statement; the inferences are
+  now recomputed after removals. Found by the new conformance suite.
+
 ## 1.1.0 (2026-12-08)
 
 The first release, and a complete rebuild: the library now uses Apache Jena's graph and inference instead of

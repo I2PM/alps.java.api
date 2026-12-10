@@ -264,4 +264,30 @@ class EditingTest {
                 () -> customerSbd.addRelated(StandardPass.hasEndState, PassDocument.create(BASE + "2")
                         .createProcessModel("Other")), "elements of another document are refused");
     }
+
+    /**
+     * Removing a statement must not take along conclusions that other statements still support: a state that stops
+     * being the initial state stays a state (found by the conformance suite; Jena's forward rules retracted the type
+     * State, derived from both InitialStateOfBehavior and ReceiveState).
+     */
+    @Test
+    void removingAStatementKeepsWhatOtherStatementsStillImply() {
+        State receive = customerSbd.createState("Receive", State.Kind.RECEIVE);
+        receive.setInitialState(true);
+        sendOrder.setInitialState(true);   // Receive loses the initial-state role
+
+        PassElement again = doc.elementById("Receive").orElseThrow();
+        assertTrue(again instanceof State, "still a state: " + again.getClass());
+        assertTrue(again.hasType(StandardPass.State));
+        assertTrue(customerSbd.states().contains(again));
+        assertEquals(sendOrder, customerSbd.initialState().orElseThrow());
+
+        // the same for a removed type and a removed link
+        receive.addType(StandardPass.EndState);
+        receive.removeType(StandardPass.EndState);
+        assertTrue(doc.elementById("Receive").orElseThrow() instanceof State);
+        customerSbd.removeRelated(StandardPass.contains, receive);
+        customerSbd.addRelated(StandardPass.contains, receive);
+        assertTrue(customerSbd.states().contains(doc.elementById("Receive").orElseThrow()));
+    }
 }

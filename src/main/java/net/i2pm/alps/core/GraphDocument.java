@@ -399,7 +399,14 @@ public final class GraphDocument implements PassDocument {
                         : raw.listStatements(s.getSubject(), source.property(), object).toList());
             }
         }
-        if (!stated.isEmpty()) inferred.remove(List.copyOf(stated));
+        if (!stated.isEmpty()) {
+            inferred.remove(List.copyOf(stated));
+            // Jena's forward rules retract every conclusion of a removed statement, also conclusions that other
+            // statements still support (removing the type InitialStateOfBehavior took the type State along,
+            // although ReceiveState implies it too). Recompute the inferences, and choose views anew.
+            inferred.rebind();
+            views.clear();
+        }
     }
 
     /**
