@@ -11,7 +11,11 @@ import net.i2pm.alps.api.ValidationOptions;
 import net.i2pm.alps.api.ValidationReport;
 import net.i2pm.alps.core.vocab.Alps;
 import net.i2pm.alps.core.vocab.StandardPass;
-import org.apache.jena.rdf.model.InfModel;
+import org.apache.jena.graph.Graph;
+import org.apache.jena.graph.GraphEvents;
+import org.apache.jena.graph.GraphMemFactory;
+import org.apache.jena.graph.Triple;
+import org.apache.jena.graph.compose.Union;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Property;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -67,7 +71,11 @@ public final class GraphDocument implements PassDocument {
     private static final int MAX_LISTED_ISSUES = 20;
 
     private final Model raw;
-    private final InfModel inferred;
+    /** The document's statements plus the deductions; reads see both, writes go to the document's statements. */
+    private final Model inferred;
+    /** What the document's statements entail, kept up to date edit by edit (see {@link Inference}). */
+    private final Graph deductions = GraphMemFactory.createDefaultGraph();
+    private Inference.Hierarchy hierarchy;
     private final String baseIri;
     private final TypeRegistry registry;
     private final List<LoadIssue> loadIssues;
@@ -82,19 +90,32 @@ public final class GraphDocument implements PassDocument {
 
     private GraphDocument(Model raw, String baseIri, TypeRegistry registry, List<LoadIssue> loadIssues) {
         this.raw = raw;
-        // every change of the raw statements counts, also those made directly through rawModel()
+        this.inferred = ModelFactory.createModelForGraph(new DocumentGraph(raw.getGraph(), deductions));
+        recompute();
+        // every change of the raw statements counts and keeps the deductions up to date, also changes made directly
+        // through rawModel()
         raw.register(new org.apache.jena.rdf.listeners.StatementListener() {
             @Override
             public void addedStatement(Statement s) {
                 revision++;
+                added(s.asTriple());
             }
 
             @Override
             public void removedStatement(Statement s) {
                 revision++;
+                removed(s.asTriple());
+            }
+
+            @Override
+            public void notifyEvent(Model m, Object event) {
+                // bulk changes such as removeAll(...) are reported as one event, not statement by statement
+                if (event instanceof GraphEvents) {
+                    revision++;
+                    recompute();
+                }
             }
         });
-        this.inferred = ModelFactory.createInfModel(PassInference.reasoner(), raw);
         this.baseIri = baseIri;
         this.registry = registry;
         this.loadIssues = List.copyOf(loadIssues);
@@ -444,14 +465,8 @@ public final class GraphDocument implements PassDocument {
                         : raw.listStatements(s.getSubject(), source.property(), object).toList());
             }
         }
-        if (!stated.isEmpty()) {
-            inferred.remove(List.copyOf(stated));
-            // Jena's forward rules retract every conclusion of a removed statement, also conclusions that other
-            // statements still support (removing the type InitialStateOfBehavior took the type State along,
-            // although ReceiveState implies it too). Recompute the inferences, and choose views anew.
-            inferred.rebind();
-            views.clear();
-        }
+        // the listener takes out what only these statements entailed (see removed(Triple))
+        if (!stated.isEmpty()) raw.remove(List.copyOf(stated));
     }
 
     /**
@@ -502,7 +517,54 @@ public final class GraphDocument implements PassDocument {
     }
 
     boolean isSubClassOf(Resource sub, Resource sup) {
-        return inferred.contains(sub, RDFS.subClassOf, sup);
+        return hierarchy.isSubClassOf(sub.asNode(), sup.asNode());
+    }
+
+    // ---------------------------------------------------------------- keeping the deductions up to date
+
+    /** All deductions anew, and the hierarchy; for a new document and when hierarchy statements change. */
+    private void recompute() {
+        hierarchy = Inference.Hierarchy.of(raw.getGraph());
+        deductions.clear();
+        Inference.materialize(raw.getGraph(), hierarchy).find().forEach(deductions::add);
+        views.clear();
+    }
+
+    /** An added statement adds what it entails itself; as the hierarchies are closed, nothing else changes. */
+    private void added(Triple t) {
+        if (Inference.isHierarchy(t.getPredicate())) {
+            recompute();
+            return;
+        }
+        for (Triple c : Inference.conclusions(t, hierarchy)) deductions.add(c);
+        if (t.getPredicate().equals(RDF.type.asNode())) views.remove(inferred.wrapAsResource(t.getSubject()));
+    }
+
+    /**
+     * A removed statement takes out those of its conclusions that no remaining statement entails: a receive state
+     * that stops being the initial state is still a state.
+     */
+    private void removed(Triple t) {
+        if (Inference.isHierarchy(t.getPredicate())) {
+            recompute();
+            return;
+        }
+        for (Triple c : Inference.conclusions(t, hierarchy)) {
+            if (!Inference.supported(c, raw.getGraph(), hierarchy)) deductions.delete(c);
+        }
+        if (t.getPredicate().equals(RDF.type.asNode())) views.remove(inferred.wrapAsResource(t.getSubject()));
+    }
+
+    /** Reads see the document's statements and the deductions; writes and removals go to the document's statements. */
+    private static final class DocumentGraph extends Union {
+        DocumentGraph(Graph statements, Graph deductions) {
+            super(statements, deductions);
+        }
+
+        @Override
+        public void performDelete(Triple t) {
+            L.delete(t);
+        }
     }
 
     // ---------------------------------------------------------------- helpers

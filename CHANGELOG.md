@@ -11,6 +11,12 @@
   raw model. `validate()` reuses its report while the document is unchanged, and `currentValidation()` gives the
   last report if it is still current, so a later step (such as SiSi's model check) need not validate again.
 - Validation logs at DEBUG how long it took and when a report was reused.
+- Editing is fast for large models. Each removal used to recompute all inferences (re-linking 400 transitions took
+  68 s, deleting 200 states 29 s). The inferences no longer come from Jena's rule engine but are kept up to date
+  edit by edit, as in the Python, TypeScript and .NET libraries: an added statement adds what it entails, a removed
+  one takes out those of its conclusions that no remaining statement entails. Re-linking 2,000 transitions now takes
+  about 0.05 s, deleting 1,000 states 0.8 s. Results are unchanged (the conformance suite and 30 real models give
+  identical output). Bulk removals made directly in the raw model (`removeAll`) now also count as changes.
 
 alps-sisi (0.x, unreleased): the model check of the Visio add-in as `ModelCheck` (SiSi at depth 2 with the Model
 Check button's settings, reporting only its findings; optionally the ontology validation first). Findings carry the
