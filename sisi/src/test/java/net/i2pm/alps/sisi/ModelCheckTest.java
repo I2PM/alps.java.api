@@ -80,6 +80,7 @@ class ModelCheckTest {
         ModelCheckReport stopped = ModelCheck.run(model, ModelCheckOptions.defaults().withValidation());
         assertFalse(stopped.validation().orElseThrow().conforms(), stopped.toString());
         assertFalse(stopped.simulated());
+        assertFalse(stopped.validationReused(), "the changed document was validated anew");
         assertTrue(stopped.findings().isEmpty());
         assertTrue(stopped.advice().contains("SiSi did not run"));
         ModelCheckReport forced = ModelCheck.run(model,

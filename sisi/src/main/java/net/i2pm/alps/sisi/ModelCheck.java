@@ -43,7 +43,7 @@ public final class ModelCheck {
                     validation.warnings().size());
             if (!validation.conforms() && !options.simulatesDespiteValidationErrors()) {
                 SiSi.LOG.info("Model check of {}: SiSi not run because of the validation errors", model.iri());
-                return new ModelCheckReport(model.iri(), options.depth(), validation, true, false, null);
+                return new ModelCheckReport(model.iri(), options.depth(), validation, reused, false, null);
             }
         }
         SimulationResult result = SiSi.run(model, settings(options));
