@@ -75,6 +75,11 @@ To try the library on a folder of your own models (they are only read):
 ./mvnw test -Dtest=RealModelsSmokeTest -Dsurefire.failIfNoSpecifiedTests=false -Dalps.realModels=/path/to/models
 ```
 
+This library is the reference of the conformance suite [alps.conformance](https://github.com/I2PM/alps.conformance),
+which keeps the PASS libraries in all languages consistent. After a change, run the suite's generator with the new
+jars (see its README): if the suite's expected results do not change, the library still conforms; if they do, the
+change must also be made in the other libraries.
+
 To use it from another Maven project after `./mvnw install`:
 
 ```xml
