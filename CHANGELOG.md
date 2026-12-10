@@ -7,6 +7,16 @@
   longer recognized as a state: it dropped out of `behavior.states()` and was read as a generic element until the
   document was reloaded. Jena's forward rules retract every conclusion of a removed statement; the inferences are
   now recomputed after removals. Found by the new conformance suite, [alps.conformance](https://github.com/I2PM/alps.conformance).
+- `PassDocument.revision()` counts every change of the document's statements, also changes made directly in the
+  raw model. `validate()` reuses its report while the document is unchanged, and `currentValidation()` gives the
+  last report if it is still current, so a later step (such as SiSi's model check) need not validate again.
+- Validation logs at DEBUG how long it took and when a report was reused.
+
+alps-sisi (0.x, unreleased): the model check of the Visio add-in as `ModelCheck` (SiSi at depth 2 with the Model
+Check button's settings, reporting only its findings; optionally the ontology validation first). Findings carry the
+add-in's section (construction, additional, runtime chance), and `findings.csv` starts with it. The model check
+report gives advice and has a JSON form for programs and agents; SiSi logs a summary of every run through SLF4J.
+The CLI has `--check [--depth N] [--validate] [--json]`.
 
 ## 1.1.0 (2026-12-08)
 

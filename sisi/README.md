@@ -49,10 +49,42 @@ System.out.println(result.report());
 Settings (`SiSiSettings.defaults()`) follow the add-in: recursion depth 3, min/max at 6 sigmas, absolute min/max,
 a note when the end-state chances of a subject add up to less than 90%.
 
+## Model check
+
+In Visio, SiSi also runs behind the **Model Check** button: the same simulation with recursion depth 2, showing only
+the findings. `ModelCheck` does the same:
+
+```java
+ModelCheckReport check = ModelCheck.run(model);                  // depth 2, the button's settings
+check.constructionProblems();                                    // fix these first
+check.findings(Finding.Section.ADDITIONAL);                      // one section; check.findings() for all
+System.out.println(check);                                       // by section, with advice what to do next
+String json = check.toJson();                                    // the same for programs and agents
+
+ModelCheckOptions options = ModelCheckOptions.defaults()
+        .withDepth(1)                                            // 1 to 5; 1 is fast and enough for construction problems
+        .withValidation();                                       // the ontology validation first
+ModelCheck.run(model, options);
+```
+
+The findings are sorted into the add-in's sections: **construction problems** (found while setting up the subjects
+and their paths: the structure is broken), **additional problems** (found while working out the communication) and
+**runtime chance problems** (chances of paths and end states). Fix construction problems first: the other findings
+are often consequences of them. `advice()` says what to do next, in the words the add-in's agent API uses.
+
+Three checks build on each other: the ontology validation alone (`doc.validate()`), SiSi's model check alone, or
+both. SiSi's results are only meaningful for a model without validation errors, so with `withValidation()` SiSi does
+not run if the validation finds errors (unless `simulatingDespiteValidationErrors()`). A validation made after the
+document's last change is reused instead of validating again (`doc.currentValidation()`, `doc.revision()`).
+
+SiSi logs through SLF4J (logger `net.i2pm.alps.sisi.SiSi`): a summary of every run at INFO (subjects, findings per
+section, time), and at DEBUG each subject's path tree, each finding and the number of iterations.
+
 ## Pilot application
 
 ```
 java -jar alps-sisi-0.1.0-cli.jar model.owl [--depth N] [--weighted-min-max] [--validate] [--html file] [--csv folder]
+java -jar alps-sisi-0.1.0-cli.jar model.owl --check [--depth N] [--validate] [--json]
 ```
 
 The `-cli` jar contains everything it needs. To build it (Maven is downloaded by the wrapper):
