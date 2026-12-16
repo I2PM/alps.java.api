@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.1 (unreleased)
+## 1.1.1 (2026-12-16)
 
 - Fix: `label()` and `labels()` depended on statement order when an element had several labels without an English
   or untagged one, several English ones, or several with the same tag; in snapshots and SiSi the shown label could
