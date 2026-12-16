@@ -24,11 +24,12 @@
   about 0.05 s, deleting 1,000 states 0.8 s. Results are unchanged (the conformance suite and 30 real models give
   identical output). Bulk removals made directly in the raw model (`removeAll`) now also count as changes.
 
-alps-sisi (0.x, unreleased): the model check of the Visio add-in as `ModelCheck` (SiSi at depth 2 with the Model
-Check button's settings, reporting only its findings; optionally the ontology validation first). Findings carry the
-add-in's section (construction, additional, runtime chance), and `findings.csv` starts with it. The model check
-report gives advice and has a JSON form for programs and agents; SiSi logs a summary of every run through SLF4J.
-The CLI has `--check [--depth N] [--validate] [--json]`.
+alps-sisi 1.1.1 (was 0.1.0; versioned with the library from now on): the model check of the Visio add-in as
+`ModelCheck` (SiSi at depth 2 with the Model Check button's settings, reporting only its findings; optionally the
+ontology validation first). Findings carry the add-in's section (construction, additional, runtime chance), and
+`findings.csv` starts with it. The model check report gives advice and has a JSON form for programs and agents; SiSi
+logs a summary of every run through SLF4J. The CLI has `--check [--depth N] [--validate] [--json]`. Fix: the model
+check reported a fresh validation as reused when SiSi did not run.
 
 ## 1.1.0 (2026-12-08)
 

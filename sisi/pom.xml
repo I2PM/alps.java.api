@@ -8,7 +8,7 @@
          Builds on alps-java-api; install that first (mvn install in the parent folder). -->
     <groupId>net.i2pm.alps</groupId>
     <artifactId>alps-sisi</artifactId>
-    <version>0.1.0</version>
+    <version>1.1.1</version>
     <packaging>jar</packaging>
 
     <name>alps-sisi</name>

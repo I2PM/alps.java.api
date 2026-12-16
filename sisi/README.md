@@ -5,8 +5,10 @@ VBA (`SiSi_*` in the add-in's sources) to work on [alps-java-api](../README.md) 
 It reads the SimpleSim values the add-in exports into OWL (durations, choice chances, end stay chances, billed
 waiting time, costs, timeouts).
 
-**Status: ported, verified on one model.** All five steps are done. On Example5 (two communicating subjects, one
-missing answer) every result Visio SiSi saved matches (see below). Choice segments and extensions with behaviors
+**Status: 1.1.1, released with alps.java.api 1.1.1.** All five steps are done. On Example5 (two communicating
+subjects, one missing answer) every result Visio SiSi saved matches (see below). Its results are the reference for
+the SiSi ports in alps.python.api, alps.typescript.api, alps.net.api and alps.rust.api (the 22 SiSi models of
+[alps.conformance](https://github.com/I2PM/alps.conformance) and 30 real models give identical results). Choice segments and extensions with behaviors
 are not yet compared with Visio, because no exported model with them exists yet.
 
 | Step | Content | State |
@@ -83,15 +85,15 @@ section, time), and at DEBUG each subject's path tree, each finding and the numb
 ## Pilot application
 
 ```
-java -jar alps-sisi-0.1.0-cli.jar model.owl [--depth N] [--weighted-min-max] [--validate] [--html file] [--csv folder]
-java -jar alps-sisi-0.1.0-cli.jar model.owl --check [--depth N] [--validate] [--json]
+java -jar alps-sisi-1.1.1-cli.jar model.owl [--depth N] [--weighted-min-max] [--validate] [--html file] [--csv folder]
+java -jar alps-sisi-1.1.1-cli.jar model.owl --check [--depth N] [--validate] [--json]
 ```
 
 The `-cli` jar contains everything it needs. To build it (Maven is downloaded by the wrapper):
 
 ```
 ./mvnw install                   # in the parent folder: installs alps-java-api 1.1.0
-cd sisi && ./mvnw package        # builds target/alps-sisi-0.1.0.jar and target/alps-sisi-0.1.0-cli.jar
+cd sisi && ./mvnw package        # builds target/alps-sisi-1.1.1.jar and target/alps-sisi-1.1.1-cli.jar
 ```
 
 `--validate` also runs the library's ontology-based validation before SiSi. `--html report.html` writes a

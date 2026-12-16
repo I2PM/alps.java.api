@@ -348,9 +348,10 @@ names in `Ontologies` and `VocabGenerator` and regenerate the vocabulary classes
 ## SiSi
 
 The folder [`sisi`](sisi/README.md) holds a port of the Visio add-in's SiSi (SimpleSim) model check and simulation
-to this library, as a separate Maven project (`alps-sisi`, version 0.1.0). It is complete and verified against
-Visio SiSi on one model, so its API may still change; the release includes `alps-sisi-0.1.0-cli.jar`, which runs
-with `java -jar alps-sisi-0.1.0-cli.jar model.owl`.
+to this library, as a separate Maven project (`alps-sisi`, version 1.1.1, released together with the library). It
+is verified against Visio SiSi, and its results are the reference for the SiSi ports of the other PASS libraries
+(the conformance suite); the release includes `alps-sisi-1.1.1-cli.jar`, which runs with
+`java -jar alps-sisi-1.1.1-cli.jar model.owl`.
 
 ## Related projects
 

@@ -1,0 +1,46 @@
+# Build and test alps.java.api and alps-sisi, then check them against the shared conformance suite: the suite's
+# expected results must not change when they are generated anew with this build.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: alps.java.api
+      - uses: actions/checkout@v4
+        with:
+          repository: I2PM/alps.conformance
+          path: alps.conformance
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and test alps.java.api
+        working-directory: alps.java.api
+        shell: bash
+        run: ./mvnw -B -N install
+      - name: Build and test alps-sisi
+        working-directory: alps.java.api/sisi
+        shell: bash
+        run: ../mvnw -B install
+      - name: Conformance suite
+        working-directory: alps.conformance
+        shell: bash
+        run: |
+          API=$(ls ../alps.java.api/target/alps-java-api-*-all.jar)
+          SISI=$(ls ../alps.java.api/sisi/target/alps-sisi-*.jar | grep -v -- -cli)
+          SEP=':'; [ "$RUNNER_OS" = Windows ] && SEP=';'
+          java -cp "$API$SEP$SISI" generator/Generate.java .
+          git status --porcelain
+          test -z "$(git status --porcelain)"
