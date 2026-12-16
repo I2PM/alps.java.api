@@ -2,6 +2,8 @@
 
 ## 1.1.1 (unreleased)
 
+- Validation findings that tie in severity, rule and element are ordered by their message, so the order no longer
+  depends on Jena's hash order (the same in all PASS libraries).
 - Fix: a document with an `xsd:duration` literal whose seconds exceed 2,147,483,647 (such as `"PT2147483648S"`), or
   with some long fractions of a second, could not be loaded: Jena's parser threw a `NumberFormatException`. Such
   values are now valid, as the same text is as `xsd:dayTimeDuration`; every other duration is still decided by Jena.

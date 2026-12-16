@@ -99,7 +99,10 @@ final class Validator {
         }
         List<ValidationIssue> sorted = v.issues.stream().distinct()
                 .sorted(Comparator.comparing(ValidationIssue::severity).reversed()
-                        .thenComparing(ValidationIssue::rule).thenComparing(ValidationIssue::elementIri))
+                        .thenComparing(ValidationIssue::rule).thenComparing(ValidationIssue::elementIri)
+                        // ties (one element, several findings of a rule) by message, so the order never depends on
+                        // Jena's hash order; strings compare by UTF-16 code units (FORMAT.md in alps.conformance)
+                        .thenComparing(ValidationIssue::message))
                 .toList();
         return new ValidationReport(sorted);
     }
