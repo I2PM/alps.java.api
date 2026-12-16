@@ -55,9 +55,10 @@ The release on GitHub has these files:
 
 | File | For |
 |---|---|
-| `alps-java-api-1.1.0.jar` | Maven/Gradle projects (add Jena 6.3.0 and Gson yourself, or build with Maven as below) |
-| `alps-java-api-1.1.0-all.jar` | Projects without a build tool: the library with all its dependencies in one jar |
-| `alps-java-api-1.1.0-sources.jar`, `-javadoc.jar` | IDEs |
+| `alps-java-api-1.1.1.jar` | Maven/Gradle projects (add Jena 6.3.0 and Gson yourself, or build with Maven as below) |
+| `alps-java-api-1.1.1-all.jar` | Projects without a build tool: the library with all its dependencies in one jar |
+| `alps-java-api-1.1.1-sources.jar`, `-javadoc.jar` | IDEs |
+| `alps-sisi-1.1.1.jar`, `alps-sisi-1.1.1-cli.jar` | SiSi and the model check (see [sisi](sisi/README.md)); the `-cli` jar runs on its own |
 
 The library logs through SLF4J and brings no logging backend. Without one, SLF4J prints a short notice once and
 logs nothing; add `slf4j-simple` or any other backend to see the library's warnings (e.g. about repaired IRIs).
@@ -86,7 +87,7 @@ To use it from another Maven project after `./mvnw install`:
 <dependency>
     <groupId>net.i2pm.alps</groupId>
     <artifactId>alps-java-api</artifactId>
-    <version>1.1.0</version>
+    <version>1.1.1</version>
 </dependency>
 ```
 

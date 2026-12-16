@@ -92,7 +92,7 @@ java -jar alps-sisi-1.1.1-cli.jar model.owl --check [--depth N] [--validate] [--
 The `-cli` jar contains everything it needs. To build it (Maven is downloaded by the wrapper):
 
 ```
-./mvnw install                   # in the parent folder: installs alps-java-api 1.1.0
+./mvnw install                   # in the parent folder: installs alps-java-api 1.1.1
 cd sisi && ./mvnw package        # builds target/alps-sisi-1.1.1.jar and target/alps-sisi-1.1.1-cli.jar
 ```
 
