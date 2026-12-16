@@ -357,9 +357,13 @@ is verified against Visio SiSi, and its results are the reference for the SiSi p
 
 - [Standard PASS ontology](https://github.com/I2PM/Standard-PASS-Ontology)
 - [ALPS_ONT](https://github.com/MatthesElstermann/ALPS_ONT), the Abstract Layered PASS ontology
-- [alps.net.api](https://github.com/I2PM/alps.net.api), the .NET library this project started from
-- [alps.python.api](https://github.com/I2PM/alps.python.api), the Python counterpart (same features and results,
-  including SiSi)
+- [alps.conformance](https://github.com/I2PM/alps.conformance), the shared conformance suite: models, editing
+  scenarios and this library's results for them, which every PASS library must reproduce exactly
+- The counterparts with the same features and results, SiSi included, all version 1.1.1:
+  [alps.python.api](https://github.com/I2PM/alps.python.api) (Python),
+  [alps.typescript.api](https://github.com/I2PM/alps.typescript.api) (TypeScript, Node.js and browsers),
+  [alps.net.api](https://github.com/I2PM/alps.net.api) (.NET; the new library on branch `v2`, the 0.9.x library this
+  project started from on `main`) and [alps.rust.api](https://github.com/I2PM/alps.rust.api) (Rust)
 
 ## License
 
