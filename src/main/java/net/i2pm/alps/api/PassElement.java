@@ -26,10 +26,16 @@ public interface PassElement {
 
     void setId(String id);
 
-    /** The label to show: English if present, else untagged, else any. */
+    /**
+     * The label to show: the English one if present (of several, the one with the first tag: {@code en} before
+     * {@code en-GB}), else the untagged one, else the one with the first language tag.
+     */
     Optional<String> label();
 
-    /** All labels by language tag ({@code ""} for untagged). */
+    /**
+     * All labels by language tag ({@code ""} for untagged), sorted by tag; of several labels with the same tag, the
+     * smallest text. Strings compare by UTF-16 code units, so the result never depends on statement order.
+     */
     Map<String, String> labels();
 
     /** Sets the label for one language ({@code ""} for untagged), replacing any previous label in that language. */

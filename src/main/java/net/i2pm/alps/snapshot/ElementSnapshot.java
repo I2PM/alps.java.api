@@ -3,6 +3,8 @@ package net.i2pm.alps.snapshot;
 import net.i2pm.alps.api.PassElement;
 
 import java.util.List;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -25,7 +27,7 @@ public abstract sealed class ElementSnapshot
     ElementSnapshot(PassElement source) {
         this.iri = source.iri();
         this.id = source.id().orElse(null);
-        this.labels = Map.copyOf(source.labels());
+        this.labels = Collections.unmodifiableMap(new LinkedHashMap<>(source.labels())); // keeps the order by tag
         this.comment = source.comment().orElse(null);
         this.typeIris = Set.copyOf(source.typeIris());
         this.literals = Map.copyOf(source.literals());
@@ -41,7 +43,7 @@ public abstract sealed class ElementSnapshot
         return Optional.ofNullable(id);
     }
 
-    /** The label to show: English if present, else untagged, else any (the same rule as {@code PassElement.label()}). */
+    /** The label to show: the same rule as {@code PassElement.label()} (English, else untagged, else the first tag). */
     public Optional<String> label() {
         for (var e : labels.entrySet()) {
             if (e.getKey().equals("en") || e.getKey().startsWith("en-")) return Optional.of(e.getValue());
@@ -50,7 +52,7 @@ public abstract sealed class ElementSnapshot
         return labels.values().stream().findFirst();
     }
 
-    /** All labels by language tag ({@code ""} for none). */
+    /** All labels by language tag ({@code ""} for none), sorted by tag. */
     public Map<String, String> labels() {
         return labels;
     }

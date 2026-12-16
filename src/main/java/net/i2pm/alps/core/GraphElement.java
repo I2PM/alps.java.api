@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -73,21 +74,35 @@ class GraphElement implements PassElement {
 
     @Override
     public Optional<String> label() {
-        Map<String, String> labels = labels();
-        for (var e : labels.entrySet()) {
-            if (e.getKey().equals("en") || e.getKey().startsWith("en-")) return Optional.of(e.getValue());
-        }
-        if (labels.containsKey("")) return Optional.of(labels.get(""));
-        return labels.values().stream().findFirst();
+        return chooseLabel(labels());
     }
 
+    /**
+     * The label to show from labels sorted by language tag: the first English one ({@code en} or {@code en-*}), else
+     * the untagged one, else the first. The same rule in every PASS library, independent of statement order.
+     */
+    private static Optional<String> chooseLabel(Map<String, String> labelsByTag) {
+        for (var e : labelsByTag.entrySet()) {
+            if (e.getKey().equals("en") || e.getKey().startsWith("en-")) return Optional.of(e.getValue());
+        }
+        if (labelsByTag.containsKey("")) return Optional.of(labelsByTag.get(""));
+        return labelsByTag.values().stream().findFirst();
+    }
+
+    /**
+     * The labels by language tag, sorted by tag; of several labels with the same tag the smallest text (strings
+     * compare by UTF-16 code units), so the result never depends on statement order.
+     */
     @Override
     public Map<String, String> labels() {
-        Map<String, String> labels = new LinkedHashMap<>();
+        Map<String, String> labels = new TreeMap<>();
         for (RDFNode n : resource.listProperties(StandardPass.hasModelComponentLabel).mapWith(Statement::getObject).toList()) {
-            if (n.isLiteral()) labels.putIfAbsent(n.asLiteral().getLanguage(), n.asLiteral().getLexicalForm());
+            if (n.isLiteral()) {
+                labels.merge(n.asLiteral().getLanguage(), n.asLiteral().getLexicalForm(),
+                        (a, b) -> a.compareTo(b) <= 0 ? a : b);
+            }
         }
-        return Collections.unmodifiableMap(labels);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(labels));
     }
 
     @Override

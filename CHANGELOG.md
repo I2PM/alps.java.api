@@ -2,6 +2,11 @@
 
 ## 1.1.1 (unreleased)
 
+- Fix: `label()` and `labels()` depended on statement order when an element had several labels without an English
+  or untagged one, several English ones, or several with the same tag; in snapshots and SiSi the shown label could
+  even change from run to run. Labels are now sorted by language tag, the smallest text wins within a tag, and
+  `label()` takes the first English tag, else the untagged label, else the first tag: the rule of the other PASS
+  libraries. Found by alps.conformance's language-tags.owl.
 - Validation findings that tie in severity, rule and element are ordered by their message, so the order no longer
   depends on Jena's hash order (the same in all PASS libraries).
 - Fix: a document with an `xsd:duration` literal whose seconds exceed 2,147,483,647 (such as `"PT2147483648S"`), or
