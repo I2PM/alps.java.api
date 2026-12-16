@@ -58,6 +58,10 @@ import java.util.Set;
  */
 public final class GraphDocument implements PassDocument {
 
+    static {
+        Durations.register(); // xsd:duration values Jena would throw on are decided instead (see Durations)
+    }
+
     // Jena must initialize itself before any of its classes is used in a static initializer;
     // otherwise its datatype registry can end up half-initialized.
     static {

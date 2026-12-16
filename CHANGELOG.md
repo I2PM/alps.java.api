@@ -2,6 +2,10 @@
 
 ## 1.1.1 (unreleased)
 
+- Fix: a document with an `xsd:duration` literal whose seconds exceed 2,147,483,647 (such as `"PT2147483648S"`), or
+  with some long fractions of a second, could not be loaded: Jena's parser threw a `NumberFormatException`. Such
+  values are now valid, as the same text is as `xsd:dayTimeDuration`; every other duration is still decided by Jena.
+  The rule is written down for all PASS libraries in alps.conformance's FORMAT.md.
 - Fix: after a statement was removed, elements could lose inferred types that other statements still imply. For
   example, a receive state that stopped being the initial state (because another state became initial) was no
   longer recognized as a state: it dropped out of `behavior.states()` and was read as a generic element until the

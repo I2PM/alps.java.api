@@ -78,4 +78,24 @@ class InvalidLiteralTest {
         PassDocument doc = PassDocument.load(LoadFixtureTest.fixtureCopy(tempDir));
         assertTrue(doc.loadIssues().isEmpty(), () -> doc.loadIssues().toString());
     }
+
+    @Test
+    void durationsAreCheckedAsJenaDoesWithoutThrowing() throws IOException {
+        // Jena's xsd:duration threw a NumberFormatException out of the parser for seconds above 2,147,483,647 and for
+        // some long fractions: such values are valid (as the same text as xsd:dayTimeDuration), and the document loads
+        String ttl = """
+                @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+                <http://ex.org/a> <http://ex.org/big> "PT2147483648S"^^xsd:duration .
+                <http://ex.org/a> <http://ex.org/fraction> "PT0.1234567891234S"^^xsd:duration .
+                <http://ex.org/a> <http://ex.org/dayTime> "PT9999999999S"^^xsd:dayTimeDuration .
+                <http://ex.org/a> <http://ex.org/days> "P2147483648D"^^xsd:duration .
+                <http://ex.org/a> <http://ex.org/minutes> "PT2147483648M"^^xsd:dayTimeDuration .
+                <http://ex.org/a> <http://ex.org/years> "P2147483648Y"^^xsd:yearMonthDuration .
+                <http://ex.org/a> <http://ex.org/fine> "P2147483647DT2147483647H"^^xsd:dayTimeDuration .
+                """;
+        PassDocument doc = PassDocument.load(new java.io.ByteArrayInputStream(ttl.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                RdfFormat.TURTLE, "http://ex.org/");
+        List<String> invalid = doc.loadIssues().stream().map(LoadIssue::original).sorted().toList();
+        assertEquals(List.of("P2147483648D", "P2147483648Y", "PT2147483648M"), invalid);
+    }
 }
