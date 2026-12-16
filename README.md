@@ -363,8 +363,8 @@ is verified against Visio SiSi, and its results are the reference for the SiSi p
 - The counterparts with the same features and results, SiSi included, all version 1.1.1:
   [alps.python.api](https://github.com/I2PM/alps.python.api) (Python),
   [alps.typescript.api](https://github.com/I2PM/alps.typescript.api) (TypeScript, Node.js and browsers),
-  [alps.net.api](https://github.com/I2PM/alps.net.api) (.NET; the new library on branch `v2`, the 0.9.x library this
-  project started from on `main`) and [alps.rust.api](https://github.com/I2PM/alps.rust.api) (Rust)
+  [alps.net.api](https://github.com/I2PM/alps.net.api) (.NET; the 0.9.x library this project started from is on the
+  branch `0.9.x`) and [alps.rust.api](https://github.com/I2PM/alps.rust.api) (Rust)
 
 ## License
 
