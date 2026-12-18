@@ -38,6 +38,9 @@ public interface Transition extends PassElement {
     /** {@code hasPriorityNumber}. */
     OptionalInt priority();
 
+    /** Sets {@code hasPriorityNumber} (a positive number), replacing the previous one. */
+    void setPriority(int priority);
+
     Optional<State> source();
 
     void setSource(State source);

@@ -103,6 +103,7 @@ final class SubjectView extends GraphElement implements Subject {
         for (GraphElement container : containerElements()) {
             if (container instanceof ContainerView) container.link(StandardPass.contains, behavior);
         }
+        ((SubjectBehavior) behavior).setPriority(1);   // as the PASS tools write it
         return (SubjectBehavior) behavior;
     }
 

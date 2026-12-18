@@ -145,7 +145,7 @@ yourself for another order). Elements are found by kind or by their `hasModelCom
 
 ```java
 List<MessageExchange> exchanges = doc.elements(MessageExchange.class);
-Optional<Subject> shop = doc.elementById("Shop").flatMap(e -> e.as(Subject.class));
+Optional<Subject> shop = doc.elementById("Shop", Subject.class);
 ```
 
 ### Editing

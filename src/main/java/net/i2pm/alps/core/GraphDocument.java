@@ -264,16 +264,22 @@ public final class GraphDocument implements PassDocument {
 
     @Override
     public Optional<PassElement> elementById(String id) {
+        return elementById(id, PassElement.class);
+    }
+
+    @Override
+    public <T extends PassElement> Optional<T> elementById(String id, Class<T> kind) {
         // With several matches (IDs are only unique by convention) the one with the smallest IRI, so the result
         // does not depend on the order of the statements.
-        Resource found = null;
+        T found = null;
         for (Statement s : raw.listStatements(null, StandardPass.hasModelComponentID, (RDFNode) null).toList()) {
-            if (s.getObject().isLiteral() && id.equals(s.getObject().asLiteral().getLexicalForm())
-                    && (found == null || s.getSubject().getURI().compareTo(found.getURI()) < 0)) {
-                found = s.getSubject();
+            if (!s.getObject().isLiteral() || !id.equals(s.getObject().asLiteral().getLexicalForm())) continue;
+            GraphElement view = view(s.getSubject());
+            if (kind.isInstance(view) && (found == null || view.iri().compareTo(found.iri()) < 0)) {
+                found = kind.cast(view);
             }
         }
-        return Optional.ofNullable(found).map(this::view);
+        return Optional.ofNullable(found);
     }
 
     @Override

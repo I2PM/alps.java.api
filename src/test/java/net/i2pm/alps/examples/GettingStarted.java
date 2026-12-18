@@ -19,7 +19,6 @@ public class GettingStarted {
         PassDocument doc = PassDocument.create("http://example.org/order");
         PassProcessModel model = doc.createProcessModel("OrderProcess");
         ModelLayer layer = model.createLayer("BaseLayer");
-        layer.setPriority(1);
 
         Subject customer = layer.createSubject("Customer");
         customer.setLabel("Customer", "en");
@@ -78,7 +77,7 @@ public class GettingStarted {
         // [/read]
 
         // [find]
-        Subject found = loaded.elementById("Customer").flatMap(e -> e.as(Subject.class)).orElseThrow();
+        Subject found = loaded.elementById("Customer", Subject.class).orElseThrow();
         found.labels().forEach((language, text) -> System.out.println(language + ": " + text));
         for (MessageExchange exchange : loaded.processModels().get(0).messageExchanges()) {
             System.out.println(exchange.messageType().flatMap(PassElement::label).orElse("?")
@@ -88,7 +87,7 @@ public class GettingStarted {
         // [/find]
 
         // [validate]
-        SubjectBehavior shopSbd = loaded.elementById("SBD_Shop").flatMap(e -> e.as(SubjectBehavior.class)).orElseThrow();
+        SubjectBehavior shopSbd = loaded.elementById("SBD_Shop", SubjectBehavior.class).orElseThrow();
         State checkStock = shopSbd.createState("CheckStock", State.Kind.DO);   // not connected yet
         ValidationReport report = loaded.validate();
         System.out.println("conforms: " + report.conforms());
@@ -98,7 +97,7 @@ public class GettingStarted {
         // [/validate]
 
         // [fix]
-        Transition orderReceived = loaded.elementById("OrderReceived").flatMap(e -> e.as(Transition.class)).orElseThrow();
+        Transition orderReceived = loaded.elementById("OrderReceived", Transition.class).orElseThrow();
         State sendDeliveryState = orderReceived.target().orElseThrow();
         orderReceived.setTarget(checkStock);
         shopSbd.createTransition("StockChecked", checkStock, sendDeliveryState);

@@ -71,6 +71,13 @@ public interface PassDocument {
     Optional<PassElement> elementById(String id);
 
     /**
+     * The element of the given kind whose {@code hasModelComponentID} equals {@code id}, for example
+     * {@code elementById("Customer", Subject.class)}; if several have it, the one with the smallest IRI. Empty if no
+     * element of that kind has the ID.
+     */
+    <T extends PassElement> Optional<T> elementById(String id, Class<T> kind);
+
+    /**
      * The label of any resource the document describes, also of what is not a PASS element, such as a class the
      * model defines (element categories): its {@code rdfs:label}, else its {@code hasModelComponentLabel}.
      */

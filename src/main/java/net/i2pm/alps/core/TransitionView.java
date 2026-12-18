@@ -45,6 +45,11 @@ final class TransitionView extends GraphElement implements Transition {
     }
 
     @Override
+    public void setPriority(int priority) {
+        setInteger(StandardPass.hasPriorityNumber, priority, "http://www.w3.org/2001/XMLSchema#positiveInteger");
+    }
+
+    @Override
     public Optional<State> source() {
         return union(objects(StandardPass.hasSourceState, State.class),
                 subjectsWith(StandardPass.hasOutgoingTransition, State.class)).stream().findFirst();

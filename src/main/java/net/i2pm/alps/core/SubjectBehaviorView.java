@@ -39,6 +39,11 @@ final class SubjectBehaviorView extends GraphElement implements SubjectBehavior 
     }
 
     @Override
+    public void setPriority(int priority) {
+        setInteger(StandardPass.hasPriorityNumber, priority, "http://www.w3.org/2001/XMLSchema#positiveInteger");
+    }
+
+    @Override
     public List<State> states() {
         return union(objects(StandardPass.contains, State.class), subjectsWith(StandardPass.belongsTo, State.class));
     }

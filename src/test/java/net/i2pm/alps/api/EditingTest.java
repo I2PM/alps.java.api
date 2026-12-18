@@ -57,7 +57,7 @@ class EditingTest {
     @Test
     void createdStructureReadsBack() {
         assertEquals(ModelLayer.Kind.BASE, layer.kind());
-        assertEquals(Set.of(customer, shop), Set.copyOf(layer.subjects()), "RDF keeps no order");
+        assertEquals(List.of(customer, shop), layer.subjects(), "sorted by IRI");
         // Created in the layer, and listed in the model too, as PASS tools write it
         assertTrue(model.contents().containsAll(List.of(layer, customer, shop, order, customerSbd)));
         assertEquals(List.of(customer), model.startSubjects());
@@ -70,6 +70,36 @@ class EditingTest {
         assertEquals(sendOrder, sent.source().orElseThrow());
         assertEquals(done, sent.target().orElseThrow());
         assertEquals(List.of(sent), sendOrder.outgoingTransitions());
+    }
+
+    @Test
+    void newLayersAndBehaviorsGetPriorities() {
+        // As the PASS tools write it: layers numbered in creation order, behaviors 1
+        assertEquals(1, layer.priority().orElseThrow());
+        ModelLayer second = model.createLayer("Extension", ModelLayer.Kind.EXTENSION);
+        assertEquals(2, second.priority().orElseThrow());
+        layer.setPriority(7);
+        assertEquals(8, model.createLayer("Third").priority().orElseThrow());
+        assertEquals(1, customerSbd.priority().orElseThrow());
+        customerSbd.setPriority(3);
+        assertEquals(3, customerSbd.priority().orElseThrow());
+        sent.setPriority(2);
+        assertEquals(2, sent.priority().orElseThrow());
+        assertTrue(doc.validate().ofRule("behavior-priority").isEmpty());
+        assertTrue(doc.validate().ofRule("layer-priority").isEmpty());
+    }
+
+    @Test
+    void elementByIdWithKind() {
+        assertEquals(customer, doc.elementById("Customer", Subject.class).orElseThrow());
+        assertEquals(customerSbd, doc.elementById("SBD_Customer", SubjectBehavior.class).orElseThrow());
+        assertTrue(doc.elementById("Customer", State.class).isEmpty(), "not of that kind");
+        assertTrue(doc.elementById("Nobody", Subject.class).isEmpty());
+        // Several elements with one ID: of those of the kind, the one with the smallest IRI
+        State dup = customerSbd.createState("Dup", State.Kind.DO);
+        dup.setId("Customer");
+        assertEquals(customer, doc.elementById("Customer", Subject.class).orElseThrow());
+        assertEquals(dup, doc.elementById("Customer", State.class).orElseThrow());
     }
 
     @Test

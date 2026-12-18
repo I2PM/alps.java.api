@@ -8,6 +8,11 @@
   several (such as two targets of a transition), it is the first by IRI. Found while writing the getting-started
   tutorial; alps.conformance now checks the order.
 - New: [Getting started](docs/GETTING_STARTED.md), a tutorial whose program and output a test keeps up to date.
+- New: `doc.elementById(id, Subject.class)` finds an element of a given kind by its ID, without `flatMap(e -> e.as(...))`.
+- New layers and behaviors get a priority number, as the PASS tools write it: layers 1, 2, ... in the order they are
+  created in a process model (the highest existing number + 1), behaviors 1. Validation no longer reports
+  `layer-priority` and `behavior-priority` for models built with the library. New: `setPriority` on behaviors and
+  transitions.
 
 ## 1.1.1 (2026-12-16)
 

@@ -75,8 +75,11 @@ final class ProcessModelView extends ContainerView implements PassProcessModel {
 
     @Override
     public ModelLayer createLayer(String id, ModelLayer.Kind kind) {
+        // The PASS tools number the layers of a model 1, 2, ... in the order they are created.
+        int priority = layers().stream().mapToInt(l -> l.priority().orElse(0)).max().orElse(0) + 1;
         GraphElement layer = document.createElement(id, Kinds.LAYER.get(kind));
         link(StandardPass.contains, layer);
+        ((ModelLayer) layer).setPriority(priority);
         return (ModelLayer) layer;
     }
 

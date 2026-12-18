@@ -26,8 +26,11 @@ public interface SubjectBehavior extends PassElement {
     /** The subject this behavior belongs to. */
     Optional<Subject> subject();
 
-    /** {@code hasPriorityNumber}. */
+    /** {@code hasPriorityNumber}. New behaviors get 1, as the PASS tools write it. */
     OptionalInt priority();
+
+    /** Sets {@code hasPriorityNumber} (a positive number), replacing the previous one. */
+    void setPriority(int priority);
 
     List<State> states();
 
