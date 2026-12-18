@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Lists of elements (`behavior.states()`, `state.outgoingTransitions()`, `subject.behaviors()`, `related(...)`, ...)
+  are sorted by IRI, as in the other PASS libraries. They used to follow Jena's internal storage order: stable, but
+  different from the other libraries and not chosen by anyone. Where one element is returned and a document states
+  several (such as two targets of a transition), it is the first by IRI. Found while writing the getting-started
+  tutorial; alps.conformance now checks the order.
+- New: [Getting started](docs/GETTING_STARTED.md), a tutorial whose program and output a test keeps up to date.
+
 ## 1.1.1 (2026-12-16)
 
 - Fix: `label()` and `labels()` depended on statement order when an element had several labels without an English

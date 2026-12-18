@@ -231,7 +231,7 @@ class GraphElement implements PassElement {
         return document.hasType(resource, type);
     }
 
-    /** Views of the objects of {@code property} that are of the given kind, in a stable order without duplicates. */
+    /** Views of the objects of {@code property} that are of the given kind, sorted by IRI, without duplicates. */
     protected <T extends PassElement> List<T> objects(Property property, Class<T> kind) {
         Set<T> result = new LinkedHashSet<>();
         for (RDFNode n : resource.listProperties(property).mapWith(Statement::getObject).toList()) {
@@ -240,7 +240,7 @@ class GraphElement implements PassElement {
                 if (kind.isInstance(view)) result.add(kind.cast(view));
             }
         }
-        return List.copyOf(result);
+        return sortedByIri(result);
     }
 
     /** The first object of {@code property} of the given kind. */
@@ -255,14 +255,24 @@ class GraphElement implements PassElement {
             GraphElement view = document.view(r);
             if (kind.isInstance(view)) result.add(kind.cast(view));
         }
-        return List.copyOf(result);
+        return sortedByIri(result);
     }
 
-    /** Combines several lists of views into one without duplicates, keeping the order. */
+    /** Combines several lists of views into one without duplicates, sorted by IRI. */
     @SafeVarargs
-    protected static <T> List<T> union(List<? extends T>... lists) {
+    protected static <T extends PassElement> List<T> union(List<? extends T>... lists) {
         Set<T> result = new LinkedHashSet<>();
         for (List<? extends T> l : lists) result.addAll(l);
+        return sortedByIri(result);
+    }
+
+    /**
+     * The views sorted by IRI (by UTF-16 code units, as {@link String#compareTo}): the order of every list of elements,
+     * the same in all PASS libraries and independent of how the statements were stored.
+     */
+    protected static <T extends PassElement> List<T> sortedByIri(java.util.Collection<T> elements) {
+        List<T> result = new ArrayList<>(elements);
+        result.sort(java.util.Comparator.comparing(PassElement::iri));
         return List.copyOf(result);
     }
 

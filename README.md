@@ -7,11 +7,14 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
 [Apache Jena](https://jena.apache.org/). For Python there is [alps.python.api](https://github.com/I2PM/alps.python.api),
 which offers the same features and gives the same results.
 
-> **Version 1.1.0**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
+> **Version 1.1.1**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
 > complete rebuild on Jena with a new API; the earlier code (a 2024 port of alps.net.api, never released) is in
 > the git history under the tag `legacy-2024`. From 1.1.0 on, the packages `api`, `snapshot` and
 > `vocab` keep their compatibility within a major version: minor versions only add. See
 > [CHANGELOG.md](CHANGELOG.md).
+
+**New to the library?** [Getting started](docs/GETTING_STARTED.md) builds, saves, loads, checks and walks through a
+small process model in about 15 minutes.
 
 ## Features
 
@@ -93,6 +96,8 @@ To use it from another Maven project after `./mvnw install`:
 
 ## Quick start
 
+A longer introduction, step by step, is [Getting started](docs/GETTING_STARTED.md).
+
 ```java
 import net.i2pm.alps.api.*;
 import java.nio.file.Path;
@@ -135,7 +140,8 @@ sent.setMessage(shop, order);   // fills the send condition and creates the Cust
 created.save(Path.of("order.owl"));
 ```
 
-Elements are found by kind or by their `hasModelComponentID`:
+Lists of elements are sorted by IRI, the same in every PASS library (not the order of the process; sort them
+yourself for another order). Elements are found by kind or by their `hasModelComponentID`:
 
 ```java
 List<MessageExchange> exchanges = doc.elements(MessageExchange.class);

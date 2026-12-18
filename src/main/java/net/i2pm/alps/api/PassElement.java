@@ -12,6 +12,11 @@ import java.util.Set;
  * Besides the typed methods of the specific interfaces, every element offers generic access to any property by
  * IRI ({@link #values}, {@link #setValue}, {@link #related}), so properties without a typed method (for example
  * SimpleSim or 2D layout values) are still readable and writable.
+ * <p>
+ * Every list of elements (states, transitions, subjects, {@link #related}, ...) is sorted by IRI, comparing UTF-16
+ * code units, and has no duplicates: the same order every time and in every PASS library, whatever order the file
+ * states them in. It is not the order of the process. Where one element is returned and the document states several
+ * (such as two targets of a transition), it is the first in this order.
  */
 public interface PassElement {
 
