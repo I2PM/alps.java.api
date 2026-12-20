@@ -13,7 +13,13 @@ public enum RdfFormat {
     /** N-Triples ({@code .nt}). */
     N_TRIPLES,
     /** JSON-LD ({@code .jsonld}, {@code .json}); Protégé can also write it into {@code .owl} files. */
-    JSON_LD;
+    JSON_LD,
+    /**
+     * Turtle in the canonical form shared by all PASS libraries: one statement per line, sorted, with fixed prefixes,
+     * so that every library writes the same text for the same model and git can diff and merge it line by line.
+     * Reading it is reading Turtle. No file extension selects it; name it when saving.
+     */
+    CANONICAL_TURTLE;
 
     /** Guesses the format from a file name's extension alone. Loading also looks at the content. */
     public static Optional<RdfFormat> fromFileName(Path file) {

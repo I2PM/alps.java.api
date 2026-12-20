@@ -248,6 +248,30 @@ do not write the information yet: `model-without-start-subject` and `link-target
 specifications. The shapes file can also be used without this library, with any SHACL validator, on a file
 saved with links in both directions.
 
+### Canonical Turtle for git, content hash and command line
+
+`RdfFormat.CANONICAL_TURTLE` writes a model as Turtle in a fixed form: one statement per line, sorted, with fixed
+prefixes and names for blank nodes computed from their content. Every PASS library writes exactly the same text for
+the same model, whatever format and statement order it was loaded from. A change to a model is a change of single
+lines, so git shows readable diffs and merges rarely conflict for no reason. The form is ordinary Turtle: every tool
+reads it, and so does `PassDocument.load` (as `.ttl`).
+
+```java
+doc.save(Path.of("order.ttl"), RdfFormat.CANONICAL_TURTLE);
+doc.contentHash();   // SHA-256 of the canonical form: equal models have equal hashes, in every PASS library
+```
+
+The rules are specified in alps.conformance's [FORMAT.md](https://github.com/I2PM/alps.conformance/blob/main/FORMAT.md).
+Blank nodes must form trees (each is used at most once), as in all models seen so far, and language tags must be ones
+Turtle can write (not `en_US`, which RDF/XML allows); otherwise the canonical form and the hash are refused, so the
+form is always Turtle that can be read back. The `-all` jar is also a command line:
+
+```sh
+java -jar alps-java-api-1.1.1-all.jar convert order.owl order.ttl --format canonical
+java -jar alps-java-api-1.1.1-all.jar convert order.ttl order.owl          # format from the extension
+java -jar alps-java-api-1.1.1-all.jar hash order.owl order.ttl             # the same hash for both
+```
+
 ### Snapshots for runtime use
 
 `model.snapshot()` copies a process model into immutable plain Java objects that point to each other directly:

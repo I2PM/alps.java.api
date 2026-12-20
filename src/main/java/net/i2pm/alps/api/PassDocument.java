@@ -128,6 +128,23 @@ public interface PassDocument {
     /** Saves to a file; the format is taken from the file extension. */
     void save(Path file, SaveOptions options) throws IOException;
 
+    /** Saves to a file in the given format, for example {@link RdfFormat#CANONICAL_TURTLE}, with {@link SaveOptions#defaults()}. */
+    default void save(Path file, RdfFormat format) throws IOException {
+        save(file, format, SaveOptions.defaults());
+    }
+
+    /** Saves to a file in the given format. */
+    void save(Path file, RdfFormat format, SaveOptions options) throws IOException;
+
+    /**
+     * The content hash: the lowercase hexadecimal SHA-256 of the document in {@link RdfFormat#CANONICAL_TURTLE} with
+     * {@link SaveOptions#defaults()}. Equal documents have equal hashes, in every PASS library, whatever file format
+     * and statement order they were loaded from; any change of a statement changes it.
+     *
+     * @throws IllegalArgumentException if the document's blank nodes do not form trees (see {@link RdfFormat#CANONICAL_TURTLE})
+     */
+    String contentHash();
+
     /** Writes the document to a stream in the given format, with {@link SaveOptions#defaults()}. */
     default void save(OutputStream out, RdfFormat format) throws IOException {
         save(out, format, SaveOptions.defaults());

@@ -302,6 +302,11 @@ public final class GraphDocument implements PassDocument {
     public void save(Path file, SaveOptions options) throws IOException {
         RdfFormat format = RdfFormat.fromFileName(file).orElseThrow(() ->
                 new IOException("Cannot tell the RDF format from the file name: " + file));
+        save(file, format, options);
+    }
+
+    @Override
+    public void save(Path file, RdfFormat format, SaveOptions options) throws IOException {
         // Write to memory first: a save refused by validation or failing half-way leaves an existing file intact.
         java.io.ByteArrayOutputStream content = new java.io.ByteArrayOutputStream();
         save(content, format, options);
@@ -368,10 +373,23 @@ public final class GraphDocument implements PassDocument {
         }
         Model toWrite = options.links() == SaveOptions.Links.AS_STATED ? raw : withInverseLinks();
         try {
-            RDFDataMgr.write(out, toWrite, writeFormat(format));
+            if (format == RdfFormat.CANONICAL_TURTLE) {
+                out.write(canonicalTurtle(toWrite).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } else {
+                RDFDataMgr.write(out, toWrite, writeFormat(format));
+            }
         } catch (RuntimeException e) {
             throw new IOException("Could not write the document as " + format + ": " + e.getMessage(), e);
         }
+    }
+
+    @Override
+    public String contentHash() {
+        return CanonicalTurtle.sha256(canonicalTurtle(withInverseLinks()));
+    }
+
+    private String canonicalTurtle(Model statements) {
+        return CanonicalTurtle.write(statements, processModels().stream().map(PassElement::iri).toList());
     }
 
     /**
@@ -606,7 +624,7 @@ public final class GraphDocument implements PassDocument {
     private static Lang lang(RdfFormat format) {
         return switch (format) {
             case RDF_XML -> Lang.RDFXML;
-            case TURTLE -> Lang.TURTLE;
+            case TURTLE, CANONICAL_TURTLE -> Lang.TURTLE;
             case N_TRIPLES -> Lang.NTRIPLES;
             case JSON_LD -> Lang.JSONLD;
         };
@@ -617,6 +635,7 @@ public final class GraphDocument implements PassDocument {
             // Plain RDF/XML (one rdf:Description per element) is what other PASS tools read most reliably.
             case RDF_XML -> RDFFormat.RDFXML_PLAIN;
             case TURTLE -> RDFFormat.TURTLE_PRETTY;
+            case CANONICAL_TURTLE -> throw new IllegalArgumentException("written by CanonicalTurtle");
             case N_TRIPLES -> RDFFormat.NTRIPLES;
             case JSON_LD -> RDFFormat.JSONLD_PRETTY;
         };
