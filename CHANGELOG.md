@@ -13,6 +13,8 @@
   statement per line, sorted, fixed prefixes, blank node names from their content), for git diffs and merges; and
   `doc.contentHash()`, the SHA-256 of that form. `doc.save(path, format)` saves to a file in a named format.
 - New: the `-all` jar is a command line: `convert` between all formats including the canonical one, and `hash`.
+- New: `PassMerge.threeWay(base, ours, theirs)`, a three-way merge of PASS models with conflicts (`VALUE`, `DELETED`,
+  `INVALID`), and the command `merge`, usable as git's merge driver (see the README).
 - New layers and behaviors get a priority number, as the PASS tools write it: layers 1, 2, ... in the order they are
   created in a process model (the highest existing number + 1), behaviors 1. Validation no longer reports
   `layer-priority` and `behavior-priority` for models built with the library. New: `setPriority` on behaviors and

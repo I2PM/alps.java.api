@@ -388,6 +388,15 @@ public final class GraphDocument implements PassDocument {
         return CanonicalTurtle.sha256(canonicalTurtle(withInverseLinks()));
     }
 
+    /**
+     * The statements of the canonical form (default save statements) as canonical terms; used by the merge.
+     *
+     * @throws IllegalArgumentException if the canonical form refuses the document
+     */
+    public List<CanonicalTurtle.Terms> canonicalTerms() {
+        return CanonicalTurtle.terms(withInverseLinks());
+    }
+
     private String canonicalTurtle(Model statements) {
         return CanonicalTurtle.write(statements, processModels().stream().map(PassElement::iri).toList());
     }

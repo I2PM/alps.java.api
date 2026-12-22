@@ -82,6 +82,34 @@ public final class CanonicalTurtle {
         return out.toString();
     }
 
+    /** A statement as its three canonical terms (full IRIs, canonical blank node names), as in the sort key. */
+    public record Terms(String subject, String predicate, String object) {
+        /** The sort key: the N-Triples line. */
+        public String line() {
+            return subject + " " + predicate + " " + object + " .";
+        }
+    }
+
+    /**
+     * The statements of {@code model} as canonical terms, with the same refusals as {@link #write}.
+     *
+     * @throws IllegalArgumentException as {@link #write}
+     */
+    public static List<Terms> terms(Model model) {
+        List<Statement> statements = model.listStatements().toList();
+        Map<Resource, String> names = blankNodeNames(statements);
+        List<Terms> result = new ArrayList<>(statements.size());
+        for (Statement s : statements) {
+            result.add(new Terms(term(s.getSubject(), names), iri(s.getPredicate().getURI()), term(s.getObject(), names)));
+        }
+        return result;
+    }
+
+    /** The full term of an IRI, as in the sort key. */
+    public static String iriTerm(String iri) {
+        return iri(iri);
+    }
+
     /** The lowercase hexadecimal SHA-256 of the UTF-8 bytes of {@code text}. */
     public static String sha256(String text) {
         try {

@@ -272,6 +272,41 @@ java -jar alps-java-api-1.1.1-all.jar convert order.ttl order.owl          # for
 java -jar alps-java-api-1.1.1-all.jar hash order.owl order.ttl             # the same hash for both
 ```
 
+### Merging models, and git
+
+`PassMerge.threeWay(base, ours, theirs)` combines two edits of one model: what either side added or removed is added
+or removed, compared statement by statement (the direction of a link, the file format and the statement order do not
+matter). Where the edits collide, it reports conflicts:
+
+- `VALUE`: both sides changed a value that can only have one, differently (a label in one language, a transition's
+  target, a behavior's initial state, a duration, ...);
+- `DELETED`: one side deleted an element the other side changed;
+- `INVALID`: the merged model has a validation error neither side had.
+
+```java
+PassMerge.Result r = PassMerge.threeWay(base, ours, theirs);
+r.conflicts().forEach(System.out::println);   // VALUE <...#Customer> <...#hasModelComponentLabel> @en | base: ... | ours: ... | theirs: ...
+r.merged().save(Path.of("model.ttl"), RdfFormat.CANONICAL_TURTLE);
+```
+
+The `merge` command makes this git's merge driver for PASS models. Keep the models in canonical Turtle (`.ttl`) and
+tell git about the driver:
+
+```sh
+# .gitattributes in the repository
+*.ttl text eol=lf merge=pass
+
+# once per clone (or in ~/.gitconfig)
+git config merge.pass.name "PASS model merge"
+git config merge.pass.driver "java -jar /path/to/alps-java-api-1.1.1-all.jar merge %O %A %B --path %P"
+```
+
+`git merge` and `git pull` then merge models statement by statement. With conflicts, git marks the file as
+conflicted; the file holds the merged model with both values and lists the conflicts in comments at the top. Fix it in
+any tool, save, and `git add` it. Merge buttons on GitHub or GitLab do not run merge drivers: merge such branches
+locally. The rules are specified in alps.conformance's
+[FORMAT.md](https://github.com/I2PM/alps.conformance/blob/main/FORMAT.md), the same in every PASS library.
+
 ### Snapshots for runtime use
 
 `model.snapshot()` copies a process model into immutable plain Java objects that point to each other directly:

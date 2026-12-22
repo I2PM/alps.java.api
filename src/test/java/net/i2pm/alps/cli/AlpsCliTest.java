@@ -1,6 +1,8 @@
 package net.i2pm.alps.cli;
 
 import net.i2pm.alps.api.PassDocument;
+import net.i2pm.alps.api.RdfFormat;
+import net.i2pm.alps.api.Subject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,6 +50,44 @@ class AlpsCliTest {
         String[] lines = hash.out().strip().split("\\R");
         assertEquals(doc.contentHash() + "  " + owl, lines[0]);
         assertEquals(doc.contentHash() + "  " + jsonld, lines[1], "same model, same hash");
+    }
+
+    @Test
+    void mergesAsAGitMergeDriver() throws Exception {
+        PassDocument base = PassDocument.create("http://example.org/m");
+        Subject s = base.createProcessModel("M").createLayer("L").createSubject("S");
+        s.setLabel("Customer", "en");
+        // git's temporary files have no extension: --path tells the format
+        Path b = dir.resolve("b"), o = dir.resolve("o"), t = dir.resolve("t");
+        base.save(b, RdfFormat.CANONICAL_TURTLE);
+        s.setLabel("Client", "en");
+        base.save(o, RdfFormat.CANONICAL_TURTLE);
+        s.setLabel("Customer", "en");
+        s.setLabel("Kunde", "de");
+        base.save(t, RdfFormat.CANONICAL_TURTLE);
+
+        Result clean = run("merge", b.toString(), o.toString(), t.toString(), "--path", "model.ttl");
+        assertEquals(0, clean.code(), clean.err());
+        PassDocument merged = PassDocument.load(new java.io.ByteArrayInputStream(Files.readAllBytes(o)),
+                RdfFormat.TURTLE, "http://example.org/m");
+        assertEquals(java.util.Map.of("de", "Kunde", "en", "Client"),
+                merged.elementById("S", Subject.class).orElseThrow().labels());
+        assertTrue(Files.readString(o, StandardCharsets.UTF_8).startsWith("@prefix : "), "canonical Turtle for .ttl");
+
+        // a conflict: exit code 1, the file still written, the conflict on stderr and as a comment
+        s.setLabel("Buyer", "en");
+        base.save(t, RdfFormat.CANONICAL_TURTLE);
+        Path out = dir.resolve("merged.ttl");
+        Result conflict = run("merge", b.toString(), o.toString(), t.toString(), "--path", "model.ttl", "--output", out.toString());
+        assertEquals(1, conflict.code());
+        assertTrue(conflict.err().startsWith("Conflict: VALUE <http://example.org/m#S>"), conflict.err());
+        assertTrue(Files.readString(out, StandardCharsets.UTF_8).startsWith("# merge conflict: VALUE "));
+
+        // an empty base (added on both sides)
+        Files.write(b, new byte[0]);
+        assertEquals(1, run("merge", b.toString(), o.toString(), t.toString(), "--path", "model.ttl",
+                "--output", out.toString()).code(), "Client and Buyer, both added: a conflict");
+        assertEquals(2, run("merge", b.toString(), o.toString()).code());
     }
 
     @Test
