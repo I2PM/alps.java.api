@@ -272,6 +272,37 @@ java -jar alps-java-api-1.1.1-all.jar convert order.ttl order.owl          # for
 java -jar alps-java-api-1.1.1-all.jar hash order.owl order.ttl             # the same hash for both
 ```
 
+### Files, and other places
+
+`PassDocument.open` opens a model from the place where it is stored, and `save()` writes it back there:
+
+```java
+PassDocument doc = PassDocument.open("order.ttl");   // a file path or file: URI, e.g. from a configuration file
+// ... edit ...
+doc.save();
+```
+
+`save()` never overwrites the work of others. If the stored model has changed since it was opened, it writes nothing
+and throws a `ConcurrentChangeException`; `mergeWithStored()` then combines both versions (see
+[below](#merging-models-and-git)):
+
+```java
+try {
+    doc.save();
+} catch (ConcurrentChangeException e) {
+    PassMerge.Result r = doc.mergeWithStored();      // my changes + what is stored now
+    if (r.clean()) r.merged().save();                // otherwise look at r.conflicts() first
+}
+```
+
+Without changes (`hasUnsavedChanges()`), `save()` leaves the file alone. `.ttl` files are written in canonical Turtle,
+the form made for git. `doc.saveAs(ModelLocation.file(path))` moves a document to another place, replacing what is
+there; `doc.save(path)` writes a copy. For files, the check and the writing are two steps, so a change in the very
+moment between them goes unnoticed.
+
+Other kinds of storage, such as a database, are added by implementing `ModelLocation`: a name, a format, and methods
+that read and write a model as bytes with a revision. The rest of the program stays the same.
+
 ### Merging models, and git
 
 `PassMerge.threeWay(base, ours, theirs)` combines two edits of one model: what either side added or removed is added

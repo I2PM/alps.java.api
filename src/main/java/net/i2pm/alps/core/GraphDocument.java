@@ -3,6 +3,8 @@ package net.i2pm.alps.core;
 import net.i2pm.alps.api.LoadIssue;
 import net.i2pm.alps.api.LoadOptions;
 import net.i2pm.alps.api.PassDocument;
+import net.i2pm.alps.api.PassMerge;
+import net.i2pm.alps.api.ModelLocation;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.RdfFormat;
@@ -185,6 +187,7 @@ public final class GraphDocument implements PassDocument {
         }
         GraphDocument doc = new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, all);
         doc.validationOptions = options.validation();
+        doc.strictIris = options.iriHandling() == LoadOptions.IriHandling.STRICT;
         if (options.validation().validatesOnLoad() && options.validation().isEnabled()) {
             options.validation().reportListener().accept(doc.validate());
         }
@@ -386,6 +389,85 @@ public final class GraphDocument implements PassDocument {
     @Override
     public String contentHash() {
         return CanonicalTurtle.sha256(canonicalTurtle(withInverseLinks()));
+    }
+
+    // ---------------------------------------------------------------- location
+
+    /** The stored state this document started from: where, its revision, and its content as the base of a merge. */
+    private record Origin(ModelLocation location, String revision, byte[] content, RdfFormat format, String baseIri) {
+        Origin {
+            // Without a revision, the next save would overwrite the changes of others unnoticed.
+            if (revision == null || revision.isEmpty()) throw new IllegalStateException("The location gave no revision: " + location.name());
+        }
+    }
+
+    private Origin origin;
+    /** The {@link #revision()} that is stored at the origin; -1 if the document differs from it from the start. */
+    private long storedRevision = -1;
+    private boolean strictIris;
+
+    public static GraphDocument open(ModelLocation location, LoadOptions options) throws IOException {
+        ModelLocation.Stored stored = location.read();
+        GraphDocument doc = load(new java.io.ByteArrayInputStream(stored.content()), stored.format(), stored.baseIri(),
+                options, TypeRegistry.standard(), location.name());
+        doc.origin = new Origin(location, stored.revision(), stored.content(), stored.format(), stored.baseIri());
+        doc.storedRevision = doc.revision;
+        return doc;
+    }
+
+    @Override
+    public Optional<ModelLocation> location() {
+        return Optional.ofNullable(origin).map(Origin::location);
+    }
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return origin == null || storedRevision != revision;
+    }
+
+    @Override
+    public void save() throws IOException {
+        Origin from = requireOrigin();
+        if (hasUnsavedChanges()) store(from.location(), from.revision());
+    }
+
+    @Override
+    public void saveAs(ModelLocation location) throws IOException {
+        store(java.util.Objects.requireNonNull(location, "location"), null);
+    }
+
+    private void store(ModelLocation location, String expectedRevision) throws IOException {
+        RdfFormat format = location.format();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        save(out, format, SaveOptions.defaults());
+        byte[] content = out.toByteArray();
+        String stored = location.write(content, expectedRevision);
+        origin = new Origin(location, stored, content, format, baseIri);
+        storedRevision = revision;
+    }
+
+    @Override
+    public PassMerge.Result mergeWithStored() throws IOException {
+        Origin from = requireOrigin();
+        ModelLocation.Stored now = from.location().read();
+        PassMerge.Result result = PassMerge.threeWay(reload(from.content(), from.format(), from.baseIri()), this,
+                reload(now.content(), now.format(), now.baseIri()));
+        GraphDocument merged = (GraphDocument) result.merged();
+        merged.origin = new Origin(from.location(), now.revision(), now.content(), now.format(), now.baseIri());
+        merged.validationOptions = validationOptions;
+        merged.strictIris = strictIris;
+        return result;
+    }
+
+    /** Reads a stored state for a merge: like the document, but without telling listeners or validating. */
+    private GraphDocument reload(byte[] content, RdfFormat format, String base) throws IOException {
+        LoadOptions options = strictIris ? LoadOptions.defaults().strict() : LoadOptions.defaults();
+        return load(new java.io.ByteArrayInputStream(content), format, base, options);
+    }
+
+    private Origin requireOrigin() {
+        if (origin == null) throw new IllegalStateException("The document has no location; use saveAs");
+        return origin;
     }
 
     /**

@@ -13,6 +13,9 @@
   statement per line, sorted, fixed prefixes, blank node names from their content), for git diffs and merges; and
   `doc.contentHash()`, the SHA-256 of that form. `doc.save(path, format)` saves to a file in a named format.
 - New: the `-all` jar is a command line: `convert` between all formats including the canonical one, and `hash`.
+- New: `PassDocument.open(location)` opens a model from where it is stored and `doc.save()` writes it back, but never
+  over a change by someone else (`ConcurrentChangeException`); `doc.mergeWithStored()` combines both versions.
+  `ModelLocation` stands for the place: files now, own kinds of storage by implementing it.
 - New: `PassMerge.threeWay(base, ours, theirs)`, a three-way merge of PASS models with conflicts (`VALUE`, `DELETED`,
   `INVALID`), and the command `merge`, usable as git's merge driver (see the README).
 - New layers and behaviors get a priority number, as the PASS tools write it: layers 1, 2, ... in the order they are

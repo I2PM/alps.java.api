@@ -44,6 +44,24 @@ public interface PassDocument {
         return GraphDocument.load(in, format, baseIri, options);
     }
 
+    /**
+     * Opens the model stored at a location, given as text: a file path or a {@code file:} URI (see
+     * {@link ModelLocation#of}). {@link #save()} writes it back there.
+     */
+    static PassDocument open(String location) throws IOException {
+        return open(ModelLocation.of(location), LoadOptions.defaults());
+    }
+
+    /** Opens the model stored at a location; {@link #save()} writes it back there. */
+    static PassDocument open(ModelLocation location) throws IOException {
+        return open(location, LoadOptions.defaults());
+    }
+
+    /** Opens the model stored at a location with the given options; {@link #save()} writes it back there. */
+    static PassDocument open(ModelLocation location, LoadOptions options) throws IOException {
+        return GraphDocument.open(location, options);
+    }
+
     /** Creates an empty document whose new elements get IRIs under {@code baseIri}. */
     static PassDocument create(String baseIri) {
         return GraphDocument.create(baseIri);
@@ -116,6 +134,45 @@ public interface PassDocument {
 
     /** Changes the options used by {@link #validate()} and on saving. */
     void setValidationOptions(ValidationOptions options);
+
+    /**
+     * Where the document was opened or last saved with {@link #saveAs}; empty for documents that were created or
+     * loaded with {@code load}.
+     */
+    Optional<ModelLocation> location();
+
+    /**
+     * Whether the document has changes that are not stored at its {@link #location()}. True for a document without a
+     * location.
+     */
+    boolean hasUnsavedChanges();
+
+    /**
+     * Saves the document back to its {@link #location()}. Does nothing without {@link #hasUnsavedChanges() changes}.
+     * Validates first if the {@link #validationOptions()} say so.
+     *
+     * @throws ConcurrentChangeException if someone else changed the stored model since the document was opened or last
+     *                                   saved; nothing is written then, and {@link #mergeWithStored()} helps
+     * @throws IllegalStateException     if the document has no location; use {@link #saveAs}
+     */
+    void save() throws IOException;
+
+    /**
+     * Saves the document to a location, replacing what is stored there, and makes it the document's
+     * {@link #location()}. With the document's own location it overwrites the changes of others.
+     */
+    void saveAs(ModelLocation location) throws IOException;
+
+    /**
+     * Merges this document with the model stored at its {@link #location()} now, after {@link #save()} failed with a
+     * {@link ConcurrentChangeException}: {@code base} is the state that was opened or last saved, {@code ours} this
+     * document, {@code theirs} the stored one (see {@link PassMerge}). This document is not changed. The merged
+     * document has the same location: look at the conflicts, then {@link #save()} it.
+     *
+     * @throws IllegalStateException    if the document has no location
+     * @throws IllegalArgumentException if one of the documents cannot be merged (see {@link PassMerge#threeWay})
+     */
+    PassMerge.Result mergeWithStored() throws IOException;
 
     /**
      * Saves to a file with {@link SaveOptions#defaults()}; the format is taken from the file extension.
