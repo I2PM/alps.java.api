@@ -45,7 +45,7 @@ public interface PassDocument {
     }
 
     /**
-     * Opens the model stored at a location, given as text: a file path or a {@code file:} URI (see
+     * Opens the model stored at a location, given as text: a file path or an {@code https:} address (see
      * {@link ModelLocation#of}). {@link #save()} writes it back there.
      */
     static PassDocument open(String location) throws IOException {

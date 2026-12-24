@@ -300,6 +300,34 @@ the form made for git. `doc.saveAs(ModelLocation.file(path))` moves a document t
 there; `doc.save(path)` writes a copy. For files, the check and the writing are two steps, so a change in the very
 moment between them goes unnoticed.
 
+#### On a server
+
+The location can also be the address of a model on a server; nothing else in the program changes:
+
+```java
+PassDocument doc = PassDocument.open("https://server/dataset/data?graph=http%3A%2F%2Fexample.org%2Forder");
+```
+
+This is a named graph of a triple store that speaks the SPARQL 1.1 Graph Store Protocol, such as
+[Apache Jena Fuseki](https://jena.apache.org/documentation/fuseki2/) or [Oxigraph](https://github.com/oxigraph/oxigraph)
+(both are tested). `HttpLocation.graph` builds the address, and takes a login if the server wants one:
+
+```java
+HttpLocation order = HttpLocation.graph("https://server/dataset/data", "http://example.org/order")
+        .credentials(Credentials.basic(user, password));      // or Credentials.bearer(token)
+PassDocument doc = PassDocument.open(order);
+```
+
+Any other web address of a model file works too; saving needs a server that accepts `PUT` there.
+
+- **Changes of others** are noticed as with files: the library compares the model's content before writing. If the
+  server sends an `ETag`, the write is bound to exactly that state; Fuseki and Oxigraph send none, so a change in the
+  very moment between the check and the writing goes unnoticed.
+- **Logins** are sent over HTTPS only, or to your own computer, and never to another address the server points to. They
+  do not belong into the address. `Credentials` can also be implemented, to ask the user or renew a token.
+- **Values** may come back written differently: Fuseki's database and Oxigraph store `007` as `7`; Oxigraph also stores
+  `PT0H30M` as `PT30M` and `xsd:positiveInteger` as `xsd:integer`. The library does not take that for a change.
+
 Other kinds of storage, such as a database, are added by implementing `ModelLocation`: a name, a format, and methods
 that read and write a model as bytes with a revision. The rest of the program stays the same.
 

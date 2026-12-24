@@ -167,7 +167,7 @@ class ModelLocationTest {
         customer(opened).setLabel("Client", "en");
         opened.save(dir.resolve("copy.ttl"));
         assertTrue(opened.hasUnsavedChanges(), "save(path) writes a copy; the document stays where it was");
-        assertThrows(IllegalArgumentException.class, () -> ModelLocation.of("https://example.org/model"));
+        assertInstanceOf(HttpLocation.class, ModelLocation.of("HTTPS://example.org/model"));
     }
 
     @Test

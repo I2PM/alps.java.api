@@ -11,8 +11,8 @@ import java.nio.file.Path;
  * {@link PassDocument#save()} writes it back to. A program that uses locations does not depend on the kind of storage;
  * {@link #of(String)} chooses it from a text, for example from a configuration file.
  * <p>
- * The library brings files. Other storages (a database, a web service) are added by implementing this interface: three
- * methods that read and write a whole model as bytes, with a revision that tells whether it has changed.
+ * The library brings files and models on a server ({@link HttpLocation}). Other storages, such as a database, are added
+ * by implementing this interface: methods that read and write a whole model as bytes, with a revision that tells whether it has changed.
  */
 public interface ModelLocation {
 
@@ -28,14 +28,15 @@ public interface ModelLocation {
     }
 
     /**
-     * The location a text names: a file path or a {@code file:} URI.
+     * The location a text names: a file path, a {@code file:} URI, or the {@code http:} or {@code https:} address of a
+     * model on a server (see {@link HttpLocation}, also for servers that want a login).
      *
-     * @throws IllegalArgumentException for {@code http:} and {@code https:}, which are not supported yet
+     * @throws IllegalArgumentException if an address is not valid, or contains a user name or password
      */
     static ModelLocation of(String location) {
         String lower = location.toLowerCase(java.util.Locale.ROOT);
-        if (lower.startsWith("http://") || lower.startsWith("https://")) {
-            throw new IllegalArgumentException("Models on a server are not supported yet: " + location);
+        if (lower.startsWith("http:") || lower.startsWith("https:")) {   // also mistyped ones: they are no file names
+            return HttpLocation.at(location);
         }
         return file(lower.startsWith("file:") ? Path.of(URI.create(location)) : Path.of(location));
     }

@@ -155,6 +155,11 @@ public final class GraphDocument implements PassDocument {
 
     private static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options,
                                       TypeRegistry registry, String sourceName) throws IOException {
+        return load(in, format, baseIri, options, registry, sourceName, true);
+    }
+
+    private static GraphDocument load(InputStream in, RdfFormat format, String baseIri, LoadOptions options,
+                                      TypeRegistry registry, String sourceName, boolean logged) throws IOException {
         Model model = ModelFactory.createDefaultModel();
         List<LoadIssue> issues = List.of();
         String text = IriRepair.decode(in.readAllBytes());
@@ -182,7 +187,7 @@ public final class GraphDocument implements PassDocument {
         all.addAll(LiteralCheck.check(model, messages, text));
         if (!all.isEmpty()) {
             all.forEach(options.issueListener());
-            LOG.warn("Loaded {} with {} issue(s): {}; first: {}", sourceName, all.size(), countByKind(all),
+            if (logged) LOG.warn("Loaded {} with {} issue(s): {}; first: {}", sourceName, all.size(), countByKind(all),
                     all.get(0).message());
         }
         GraphDocument doc = new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, all);
@@ -459,10 +464,31 @@ public final class GraphDocument implements PassDocument {
         return result;
     }
 
+    /**
+     * A hash of a model's statements that ignores how values are written: every literal of an XSD type other than string
+     * counts as the same.
+     */
+    static String hashWithoutValues(byte[] content, RdfFormat format, String base) throws IOException {
+        Model raw = loadQuietly(content, format, base, LoadOptions.defaults()).raw;
+        Model result = ModelFactory.createDefaultModel();
+        org.apache.jena.rdf.model.Literal some = result.createTypedLiteral("", "urn:value");
+        String xsd = org.apache.jena.vocabulary.XSD.getURI();
+        for (Statement s : raw.listStatements().toList()) {
+            String type = s.getObject().isLiteral() ? s.getObject().asLiteral().getDatatypeURI() : null;
+            boolean value = type != null && type.startsWith(xsd) && !type.equals(xsd + "string");
+            result.add(s.getSubject(), s.getPredicate(), value ? some : s.getObject());
+        }
+        return CanonicalTurtle.sha256(CanonicalTurtle.write(result, List.of()));
+    }
+
     /** Reads a stored state for a merge: like the document, but without telling listeners or validating. */
     private GraphDocument reload(byte[] content, RdfFormat format, String base) throws IOException {
-        LoadOptions options = strictIris ? LoadOptions.defaults().strict() : LoadOptions.defaults();
-        return load(new java.io.ByteArrayInputStream(content), format, base, options);
+        return loadQuietly(content, format, base, strictIris ? LoadOptions.defaults().strict() : LoadOptions.defaults());
+    }
+
+    /** Loads a stored state for a comparison: its issues were logged when the document was opened. */
+    static GraphDocument loadQuietly(byte[] content, RdfFormat format, String base, LoadOptions options) throws IOException {
+        return load(new java.io.ByteArrayInputStream(content), format, base, options, TypeRegistry.standard(), base, false);
     }
 
     private Origin requireOrigin() {
