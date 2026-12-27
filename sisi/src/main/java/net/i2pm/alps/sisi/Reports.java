@@ -199,8 +199,10 @@ public final class Reports {
     }
 
     private static String csv(String s) {
-        if (s == null) return "";
-        if (s.contains(";") || s.contains("\"") || s.contains("\n")) return "\"" + s.replace("\"", "\"\"") + "\"";
+        if (s == null || s.isEmpty()) return "";
+        // a spreadsheet would run a text that starts like this as a formula; the apostrophe makes it a text
+        if ("=+-@\t\r".indexOf(s.charAt(0)) >= 0) s = "'" + s;
+        if (s.contains(";") || s.contains("\"") || s.contains("\n") || s.contains("\r")) return "\"" + s.replace("\"", "\"\"") + "\"";
         return s;
     }
 

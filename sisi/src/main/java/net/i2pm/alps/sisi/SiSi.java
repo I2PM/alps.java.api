@@ -42,7 +42,12 @@ public final class SiSi {
     private static SimulationResult logged(String model, SiSiSettings settings,
                                            java.util.function.Supplier<SimulationResult> run) {
         long started = System.nanoTime();
-        SimulationResult result = run.get();
+        SimulationResult result;
+        try {
+            result = run.get();
+        } catch (StackOverflowError e) {
+            throw new IllegalStateException("The model cannot be simulated: too many of its subjects or behaviors depend on each other in a row");
+        }
         if (LOG.isInfoEnabled()) {
             LOG.info("SiSi on {} (depth {}): {} subject(s), {} finding(s): {} construction, {} additional, {} runtime chance;"
                     + " {} ms", model, settings.maxRecursionDepth(), result.subjects().size(), result.findings().size(),

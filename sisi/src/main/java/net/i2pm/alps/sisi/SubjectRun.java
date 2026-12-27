@@ -44,6 +44,8 @@ class SubjectRun {
 
     PathTree root;
     boolean rootValid;
+    /** The paths exceeded the limits (see {@link SiSiSettings#maxPathSteps()}): not simulated, and reported as such. */
+    private boolean tooManyPaths;
     private StateSnapshot startState;
     /** Subjects extending this one (ALPS): answers not found here are looked up there. */
     final List<SubjectRun> extendingSubjects = new ArrayList<>();
@@ -112,6 +114,27 @@ class SubjectRun {
             finding(Finding.Severity.WARNING, null, "Warning! No Start State found in SBD of: " + name);
             return;
         }
+        try {
+            buildPaths();
+        } catch (Simulation.TooManyPathsException e) {
+            tooManyPaths = true;
+            root = null;
+            rootValid = false;
+            additionalEntryPaths.clear();
+            responseObjects.clear();
+            firstSendPaths.clear();
+            triggerPaths.clear();
+            finding(Finding.Severity.ERROR, null, "The behavior of " + name + " is not simulated: " + e.getMessage()
+                    + ". Fewer choices in a row, or a smaller recursion depth, reduce the paths.");
+            return;
+        }
+        compareMessagesSentInSIDAndSBD();
+        tryToCalculateAllResponsePaths();
+        tryToCalculateAllFirstSendPaths();
+        tryToCalculateAllTriggerPaths(null);
+    }
+
+    private void buildPaths() {
         root = PathTree.newRoot(this, startState);
         rootValid = root.initialize();
         if (!rootValid) {
@@ -122,10 +145,6 @@ class SubjectRun {
             runtimeClear = false;
         }
         createAdditionalEntryPaths();
-        compareMessagesSentInSIDAndSBD();
-        tryToCalculateAllResponsePaths();
-        tryToCalculateAllFirstSendPaths();
-        tryToCalculateAllTriggerPaths(null);
     }
 
     /**
@@ -304,14 +323,20 @@ class SubjectRun {
 
     /** The paths on which this subject answers {@code inquiry} from {@code sender} with {@code response}. */
     ResponseObject responseObject(String sender, String inquiry, String response) {
+        return responseObject(sender, inquiry, response, new HashSet<>());
+    }
+
+    /** @param asked the subjects asked already, as subjects can extend each other in a circle */
+    private ResponseObject responseObject(String sender, String inquiry, String response, Set<SubjectRun> asked) {
+        asked.add(this);
         ResponseObject found = null;
         var bySubject = responseObjects.get(sender);
         if (bySubject != null) {
             if (bySubject.get(inquiry) != null) found = bySubject.get(inquiry).get(response);
         } else {
             for (SubjectRun e : extendingSubjects) {
-                if (e == this) continue;
-                found = e.responseObject(sender, inquiry, response);
+                if (asked.contains(e)) continue;
+                found = e.responseObject(sender, inquiry, response, asked);
                 if (found != null) break;
             }
         }
@@ -330,6 +355,12 @@ class SubjectRun {
 
     /** The paths on which this subject sends {@code message} to {@code receiver} without being asked. */
     ResponseObject firstSendObject(String receiver, String message) {
+        return firstSendObject(receiver, message, new HashSet<>());
+    }
+
+    /** @param asked the subjects asked already, as subjects can extend each other in a circle */
+    private ResponseObject firstSendObject(String receiver, String message, Set<SubjectRun> asked) {
+        asked.add(this);
         ResponseObject result = null;
         if (firstSendPaths.containsKey(receiver)) {
             result = firstSendPaths.get(receiver).get(message);
@@ -339,8 +370,8 @@ class SubjectRun {
             result.responseMessage = message;
         } else {
             for (SubjectRun e : extendingSubjects) {
-                if (e == this) continue;
-                result = e.firstSendObject(receiver, message);
+                if (asked.contains(e)) continue;
+                result = e.firstSendObject(receiver, message, asked);
                 if (result != null) break;
             }
         }
@@ -529,7 +560,7 @@ class SubjectRun {
             for (ResponseObject r : byReceiver.values()) {
                 double previous = r.averageDuration.mean;
                 r.tryToCalculateChanceAndTime();
-                if (previous != r.averageDuration.mean) {
+                if (Double.compare(previous, r.averageDuration.mean) != 0) {
                     SubjectRun target = simulation.subject(r.targetSubject);
                     if (target != null && target != this) {
                         target.waitingUntilActivation.known = false;
@@ -548,7 +579,7 @@ class SubjectRun {
                     for (ResponseObject r : byTriggered.values()) {
                         double previous = r.averageDuration.mean;
                         r.tryToCalculateChanceAndTime();
-                        if (previous != r.averageDuration.mean) {
+                        if (Double.compare(previous, r.averageDuration.mean) != 0) {
                             SubjectRun target = simulation.subject(r.targetSubject);
                             if (target != null && target.usingTrigger) {
                                 if (triggeredSubjects == null) triggeredSubjects = new ArrayList<>();
@@ -642,7 +673,7 @@ class SubjectRun {
 
     /** Every state and transition should lie on a valid path; group states are containers and do not count. */
     void checkAllStatesAndTransitionsInAPath() {
-        if (behavior == null) return;
+        if (behavior == null || tooManyPaths) return;
         Set<String> inTree = new HashSet<>(visitedTransitions);
         inTree.addAll(statesInTree);
         for (PathTree p : additionalEntryPaths) collectStates(p, inTree);
@@ -672,8 +703,8 @@ class SubjectRun {
         simulation.report(severity, name, element == null ? iri : element.iri(), message);
     }
 
-    SubjectRun macro(SubjectBehaviorSnapshot macroBehavior, StateSnapshot caller) {
-        return simulation.macro(macroBehavior, this, caller);
+    SubjectRun macro(SubjectBehaviorSnapshot macroBehavior, StateSnapshot caller, int pathLength) {
+        return simulation.macro(macroBehavior, this, caller, pathLength);
     }
 
     SubjectResult result() {

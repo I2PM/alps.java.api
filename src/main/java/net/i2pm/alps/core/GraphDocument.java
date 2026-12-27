@@ -1,5 +1,6 @@
 package net.i2pm.alps.core;
 
+import com.apicatalog.jsonld.JsonLdOptions;
 import net.i2pm.alps.api.LoadIssue;
 import net.i2pm.alps.api.LoadOptions;
 import net.i2pm.alps.api.PassDocument;
@@ -29,6 +30,7 @@ import org.apache.jena.riot.RDFDataMgr;
 import org.apache.jena.riot.RDFFormat;
 import org.apache.jena.riot.RDFParser;
 import org.apache.jena.riot.RiotException;
+import org.apache.jena.riot.lang.LangJSONLD11;
 import org.apache.jena.sys.JenaSystem;
 import org.apache.jena.vocabulary.OWL2;
 import org.apache.jena.vocabulary.RDF;
@@ -166,6 +168,8 @@ public final class GraphDocument implements PassDocument {
         LiteralCheck.ParserMessages messages = new LiteralCheck.ParserMessages(sourceName);
         try {
             String toParse = text;
+            if (format == RdfFormat.JSON_LD) DocumentLimits.checkJsonNesting(text);
+            else if (format != RdfFormat.RDF_XML) DocumentLimits.checkTurtleNesting(text);
             if (format == RdfFormat.RDF_XML || format == RdfFormat.JSON_LD) {
                 // The formats PASS tools write; check (and repair) invalid IRIs before Jena sees them.
                 boolean repair = options.iriHandling() == LoadOptions.IriHandling.REPAIR;
@@ -178,7 +182,18 @@ public final class GraphDocument implements PassDocument {
                 }
                 toParse = scan.text();
             }
-            RDFParser.fromString(toParse, lang(format)).base(baseIri).errorHandler(messages).parse(model);
+            if (format == RdfFormat.RDF_XML) {
+                toParse = DocumentLimits.expandEntities(toParse);
+                DocumentLimits.checkXmlNesting(toParse);
+            }
+            var parser = RDFParser.fromString(toParse, lang(format)).base(baseIri).errorHandler(messages);
+            if (format == RdfFormat.JSON_LD && !options.loadsRemoteContexts()) {
+                parser.set(LangJSONLD11.JSONLD_OPTIONS, new JsonLdOptions((address, loaderOptions) -> {
+                    throw new RiotException("it refers to the external context <" + address
+                            + ">, which is only loaded with LoadOptions.allowRemoteContexts()");
+                }));
+            }
+            parser.parse(model);
         } catch (RiotException e) {
             throw new IOException("Not a readable " + format + " document: " + e.getMessage(), e);
         }
@@ -193,6 +208,7 @@ public final class GraphDocument implements PassDocument {
         GraphDocument doc = new GraphDocument(model, declaredOntologyIri(model).orElse(baseIri), registry, all);
         doc.validationOptions = options.validation();
         doc.strictIris = options.iriHandling() == LoadOptions.IriHandling.STRICT;
+        doc.remoteContexts = options.loadsRemoteContexts();
         if (options.validation().validatesOnLoad() && options.validation().isEnabled()) {
             options.validation().reportListener().accept(doc.validate());
         }
@@ -384,10 +400,17 @@ public final class GraphDocument implements PassDocument {
             if (format == RdfFormat.CANONICAL_TURTLE) {
                 out.write(canonicalTurtle(toWrite).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } else {
-                RDFDataMgr.write(out, toWrite, writeFormat(format));
+                java.io.ByteArrayOutputStream written = new java.io.ByteArrayOutputStream();
+                RDFDataMgr.write(written, toWrite, writeFormat(format));
+                // Jena writes blank nodes inside each other; what is saved must be readable again
+                if (format == RdfFormat.TURTLE) DocumentLimits.checkTurtleNesting(written.toString(java.nio.charset.StandardCharsets.UTF_8));
+                if (format == RdfFormat.JSON_LD) DocumentLimits.checkJsonNesting(written.toString(java.nio.charset.StandardCharsets.UTF_8));
+                written.writeTo(out);
             }
         } catch (RuntimeException e) {
             throw new IOException("Could not write the document as " + format + ": " + e.getMessage(), e);
+        } catch (StackOverflowError e) {
+            throw new IOException("Could not write the document as " + format + ": nested too deeply");
         }
     }
 
@@ -410,6 +433,7 @@ public final class GraphDocument implements PassDocument {
     /** The {@link #revision()} that is stored at the origin; -1 if the document differs from it from the start. */
     private long storedRevision = -1;
     private boolean strictIris;
+    private boolean remoteContexts;
 
     public static GraphDocument open(ModelLocation location, LoadOptions options) throws IOException {
         ModelLocation.Stored stored = location.read();
@@ -461,6 +485,7 @@ public final class GraphDocument implements PassDocument {
         merged.origin = new Origin(from.location(), now.revision(), now.content(), now.format(), now.baseIri());
         merged.validationOptions = validationOptions;
         merged.strictIris = strictIris;
+        merged.remoteContexts = remoteContexts;
         return result;
     }
 
@@ -483,7 +508,8 @@ public final class GraphDocument implements PassDocument {
 
     /** Reads a stored state for a merge: like the document, but without telling listeners or validating. */
     private GraphDocument reload(byte[] content, RdfFormat format, String base) throws IOException {
-        return loadQuietly(content, format, base, strictIris ? LoadOptions.defaults().strict() : LoadOptions.defaults());
+        LoadOptions options = strictIris ? LoadOptions.defaults().strict() : LoadOptions.defaults();
+        return loadQuietly(content, format, base, remoteContexts ? options.allowRemoteContexts() : options);
     }
 
     /** Loads a stored state for a comparison: its issues were logged when the document was opened. */

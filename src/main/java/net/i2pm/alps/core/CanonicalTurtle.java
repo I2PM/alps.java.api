@@ -149,19 +149,37 @@ public final class CanonicalTurtle {
         }
         if (blank.isEmpty()) return Map.of();
 
-        Map<Resource, String> content = new HashMap<>();
-        for (Resource b : blank) content(b, outgoing, content, new HashSet<>());
-
-        Map<Resource, String> names = new HashMap<>();
-        // First the blank nodes that hang on nothing or on an IRI, then, level by level, those below named ones.
+        // First the blank nodes that hang on nothing or on an IRI, then, level by level, those below them. As each is
+        // the object of at most one statement, this finds every blank node once, except those on a cycle.
+        List<List<Resource>> levels = new ArrayList<>();
         List<Resource> level = blank.stream()
                 .filter(b -> !incoming.containsKey(b) || !incoming.get(b).getSubject().isAnon()).toList();
-        if (level.isEmpty()) {
+        int reached = 0;
+        while (!level.isEmpty()) {
+            levels.add(level);
+            reached += level.size();
+            List<Resource> next = new ArrayList<>();
+            for (Resource b : level) {
+                for (Statement s : outgoing.getOrDefault(b, List.of())) {
+                    if (s.getObject().isAnon()) next.add(s.getObject().asResource());
+                }
+            }
+            level = next;
+        }
+        if (reached != blank.size()) {
             throw new IllegalArgumentException("Cannot write canonical Turtle: blank nodes that can reach themselves");
         }
-        while (!level.isEmpty()) {
+
+        // from the innermost level outwards, without recursion: nesting may be deeper than the stack
+        Map<Resource, String> content = new HashMap<>();
+        for (int i = levels.size() - 1; i >= 0; i--) {
+            for (Resource b : levels.get(i)) content.put(b, content(b, outgoing, content));
+        }
+
+        Map<Resource, String> names = new HashMap<>();
+        for (List<Resource> named : levels) {
             Map<String, List<Resource>> byKey = new HashMap<>();
-            for (Resource b : level) {
+            for (Resource b : named) {
                 Statement in = incoming.get(b);
                 String key = in == null ? content.get(b)
                         : sha256(term(in.getSubject(), names) + " " + iri(in.getPredicate().getURI()) + " " + content.get(b));
@@ -172,38 +190,20 @@ public final class CanonicalTurtle {
                     names.put(group.get(i), "b" + key.substring(0, 16) + (i == 0 ? "" : "_" + (i + 1)));
                 }
             });
-            List<Resource> next = new ArrayList<>();
-            for (Resource b : level) {
-                for (Statement s : outgoing.getOrDefault(b, List.of())) {
-                    if (s.getObject().isAnon()) next.add(s.getObject().asResource());
-                }
-            }
-            level = next;
-        }
-        if (names.size() != blank.size()) {
-            throw new IllegalArgumentException("Cannot write canonical Turtle: blank nodes that can reach themselves");
         }
         return names;
     }
 
-    private static String content(Resource b, Map<Resource, List<Statement>> outgoing, Map<Resource, String> content,
-                                  Set<Resource> path) {
-        String known = content.get(b);
-        if (known != null) return known;
-        if (!path.add(b)) {
-            throw new IllegalArgumentException("Cannot write canonical Turtle: blank nodes that can reach themselves");
-        }
+    /** The content hash of a blank node, once those of the blank nodes below it are known. */
+    private static String content(Resource b, Map<Resource, List<Statement>> outgoing, Map<Resource, String> content) {
         List<String> lines = new ArrayList<>();
         for (Statement s : outgoing.getOrDefault(b, List.of())) {
             RDFNode o = s.getObject();
-            String object = o.isAnon() ? "_:" + content(o.asResource(), outgoing, content, path) : term(o, Map.of());
+            String object = o.isAnon() ? "_:" + content.get(o.asResource()) : term(o, Map.of());
             lines.add(iri(s.getPredicate().getURI()) + " " + object + "\n");
         }
-        path.remove(b);
         lines.sort(Comparator.naturalOrder());
-        String result = sha256(String.join("", lines));
-        content.put(b, result);
-        return result;
+        return sha256(String.join("", lines));
     }
 
     // ---------------------------------------------------------------- terms

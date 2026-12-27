@@ -24,6 +24,21 @@ final class Simulation {
     /** How many earlier messages to the same subject are tried when looking for the one a message answers. */
     static final int MAXIMUM_RESPONSE_CONTEXT_SKIPS = 5;
 
+    /** How many steps one path may have; the calculation follows a path recursively. */
+    static final int MAXIMUM_PATH_LENGTH = 500;
+
+    /** Thrown while building a behavior's paths when they exceed the limits. */
+    static final class TooManyPathsException extends RuntimeException {
+        TooManyPathsException(String limit) {
+            super(limit, null, false, false);
+        }
+    }
+
+    /** The steps of all paths built so far. */
+    private int pathSteps;
+    /** While a macro is set up: the length of the path to the state calling it. */
+    int callerPathLength;
+
     final ProcessSnapshot model;
     final SiSiSettings settings;
     boolean errorReportRun;
@@ -328,6 +343,18 @@ final class Simulation {
         return d.toNanos() / (24d * 60 * 60 * 1_000_000_000);
     }
 
+    /** Counts a step of a path, {@code length} steps from its start. */
+    void countPathStep(int length) {
+        if (length > MAXIMUM_PATH_LENGTH) {
+            throw new TooManyPathsException("a path has more than " + MAXIMUM_PATH_LENGTH + " steps");
+        }
+        if (pathSteps >= settings.maxPathSteps()) {
+            throw new TooManyPathsException("the paths of the model have more than " + settings.maxPathSteps()
+                    + " steps in total");
+        }
+        pathSteps++;
+    }
+
     Distribution transmissionTime(String messageName) {
         return transmissionTimes.get(messageName);
     }
@@ -345,7 +372,7 @@ final class Simulation {
     }
 
     /** The run of a macro behavior, set up once; {@code null} for a macro that (indirectly) calls itself. */
-    SubjectRun macro(SubjectBehaviorSnapshot macro, SubjectRun caller, StateSnapshot callingState) {
+    SubjectRun macro(SubjectBehaviorSnapshot macro, SubjectRun caller, StateSnapshot callingState, int pathLength) {
         MacroRun done = macros.get(macro.iri());
         if (done != null) return done;
         SubjectRun ofSubject = runsByBehavior.get(macro.iri());
@@ -356,7 +383,10 @@ final class Simulation {
             return null;
         }
         MacroRun run = new MacroRun(macro, this);
+        int outer = callerPathLength;
+        callerPathLength = pathLength;
         run.initializeSubject();
+        callerPathLength = outer;
         macrosInProgress.remove(macro.iri());
         macros.put(macro.iri(), run);
         macroRuns.add(run);

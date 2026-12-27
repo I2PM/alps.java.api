@@ -27,6 +27,8 @@ final class PathTree {
 
     final SubjectRun run;
     final PathTree parent;
+    /** The number of steps from the start of the path to this one, including those of the calling macro states. */
+    final int length;
     final StateSnapshot state;
     /** The transition from the parent's state to this state ({@code null} for the root and terminal paths). */
     final TransitionSnapshot input;
@@ -77,6 +79,7 @@ final class PathTree {
     private PathTree(SubjectRun run, PathTree parent, StateSnapshot state, TransitionSnapshot input, double chance) {
         this.run = run;
         this.parent = parent;
+        this.length = parent == null ? run.simulation.callerPathLength + 1 : parent.length + 1;
         this.state = state;
         this.input = input;
         this.chance = chance;
@@ -113,6 +116,7 @@ final class PathTree {
 
     /** Builds this path and everything after it; false if it leads nowhere. */
     boolean initialize() {
+        sim().countPathStep(length);
         if (occurrences(state) > run.settings.maxRecursionDepth()) {
             // visited too often on this branch without reaching an end: the branch ends here
             cutOffByRecursionDepth = true;
@@ -668,7 +672,7 @@ final class PathTree {
             categoryKey = sim().categoryKeyOf(state);
             if (state.macroBehavior().isPresent()) {
                 macroCalled = true;
-                macro = run.macro(state.macroBehavior().get(), state);
+                macro = run.macro(state.macroBehavior().get(), state, length);
                 if (macro != null) {
                     if (macro.root != null) {
                         internalDuration.add(macro.root.overall);

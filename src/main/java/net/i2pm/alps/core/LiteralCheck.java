@@ -103,9 +103,11 @@ final class LiteralCheck {
                         k -> new Found(s.getPredicate().getLocalName(), element)).count++;
             }
         }
+        int[] lineStarts = found.isEmpty() || sourceText == null ? new int[0] : IriRepair.lineStarts(sourceText);
         List<LoadIssue> issues = new ArrayList<>();
         found.forEach((key, f) -> {
-            int line = messages.literalLines.getOrDefault(key.lexicalForm(), lineOf(sourceText, key.lexicalForm()));
+            Integer noted = messages.literalLines.get(key.lexicalForm());
+            int line = noted != null ? noted : lineOf(sourceText, lineStarts, key.lexicalForm());
             String detail = "for " + shortName(key.datatype()) + " in " + f.property + " of " + f.element;
             issues.add(new LoadIssue(LoadIssue.Kind.LITERAL_INVALID, line, key.lexicalForm(), "", f.count, detail));
         });
@@ -118,12 +120,9 @@ final class LiteralCheck {
         return datatype.startsWith(XSD.NS) ? "xsd:" + datatype.substring(XSD.NS.length()) : "<" + datatype + ">";
     }
 
-    private static int lineOf(String text, String value) {
+    private static int lineOf(String text, int[] lineStarts, String value) {
         if (text == null || value.isEmpty()) return 0;
         int at = text.indexOf(value);
-        if (at < 0) return 0;
-        int line = 1;
-        for (int i = 0; i < at; i++) if (text.charAt(i) == '\n') line++;
-        return line;
+        return at < 0 ? 0 : IriRepair.lineOf(lineStarts, at);
     }
 }

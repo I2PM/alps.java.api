@@ -33,7 +33,11 @@ final class IriRepair {
     private static final Pattern RDF_PREFIX = Pattern.compile(
             "xmlns:([\\w.-]+)\\s*=\\s*([\"'])(?:" + Pattern.quote(RDF_NS) + "|&rdf;)\\2");
 
-    private static final Pattern ENTITY = Pattern.compile("<!ENTITY\\s+[\\w.-]+\\s+([\"'])(.*?)\\1\\s*>", Pattern.DOTALL);
+    private static final Pattern ENTITY = Pattern.compile("<!ENTITY\\s+[^\\s\"'<>&;%]+\\s+(?:\"([^\"]*)\"|'([^']*)')\\s*>");
+
+    /** An attribute that holds an IRI, if group 1 (for those with a prefix) is a prefix of RDF; group 3 is the value. */
+    private static final Pattern IRI_ATTRIBUTE = Pattern.compile("(?<=\\s)(?:([\\w.-]+):(?:about|resource|ID|datatype)"
+            + "|xml:base|xmlns(?::[\\w.-]+)?)\\s*=\\s*([\"'])(.*?)\\2", Pattern.DOTALL);
 
     /** Characters that are never allowed in an IRI (except brackets in an IPv6 host). */
     private static final String FORBIDDEN = " \t\r\n[]{}|\\^`\"<>";
@@ -76,15 +80,28 @@ final class IriRepair {
     static Result scanRdfXml(String text, boolean repair) {
         Map<String, Found> found = new LinkedHashMap<>();
         StringBuilder out = new StringBuilder(text.length() + 64);
-        Pattern iriAttributes = iriAttributePattern(rdfPrefixes(text));
+        Set<String> rdfPrefixes = rdfPrefixes(text);
 
         // Collect all IRI-valued spans (attribute values and entity definitions), then rewrite them in order.
         // span = {start, end, 1 if inside an <!ENTITY> definition}
         List<int[]> spans = new ArrayList<>();
-        Matcher a = iriAttributes.matcher(text);
-        while (a.find()) spans.add(new int[] {a.start(3), a.end(3), 0});
-        Matcher e = ENTITY.matcher(text);
-        while (e.find()) spans.add(new int[] {e.start(2), e.end(2), 1});
+        Matcher a = IRI_ATTRIBUTE.matcher(text);
+        for (boolean more = a.find(); more; ) {
+            if (a.group(1) == null || rdfPrefixes.contains(a.group(1))) {
+                spans.add(new int[] {a.start(3), a.end(3), 0});
+                more = a.find();
+            } else {
+                more = a.find(a.start() + 1);   // another namespace's attribute
+            }
+        }
+        DocumentLimits.Doctype dtd = DocumentLimits.doctype(text);
+        if (dtd != null) {
+            Matcher e = ENTITY.matcher(text).region(dtd.start(), dtd.end());
+            while (e.find()) {
+                int group = e.group(1) != null ? 1 : 2;
+                spans.add(new int[] {e.start(group), e.end(group), 1});
+            }
+        }
         spans.sort((x, y) -> Integer.compare(x[0], y[0]));
 
         int[] lineStarts = lineStarts(text);
@@ -119,8 +136,11 @@ final class IriRepair {
         for (int i = 0; i < iri.length(); i++) {
             char c = iri.charAt(i);
             if (c == '&') {
-                int semi = iri.indexOf(';', i);
-                if (semi > i && iri.substring(i + 1, semi).matches("#?[\\w.:-]+")) {
+                int semi = i + 1;
+                if (semi < iri.length() && iri.charAt(semi) == '#') semi++;
+                int name = semi;
+                while (semi < iri.length() && isReferenceCharacter(iri.charAt(semi))) semi++;
+                if (semi > name && semi < iri.length() && iri.charAt(semi) == ';') {
                     sb.append(iri, i, semi + 1); // &entity; or &#123;
                     i = semi;
                     continue;
@@ -158,13 +178,6 @@ final class IriRepair {
         return prefixes;
     }
 
-    /** Group 3 is the attribute value. */
-    private static Pattern iriAttributePattern(Set<String> rdfPrefixes) {
-        String prefixes = String.join("|", rdfPrefixes.stream().map(Pattern::quote).toList());
-        String names = "(?:" + prefixes + "):(?:about|resource|ID|datatype)|xml:base|xmlns(?::[\\w.-]+)?";
-        return Pattern.compile("(?<=\\s)(" + names + ")\\s*=\\s*([\"'])(.*?)\\2", Pattern.DOTALL);
-    }
-
     /** Start and end index of the bracketed host in "scheme://[...]..." or an empty range. */
     private static int[] ipv6HostRange(String iri) {
         int scheme = iri.indexOf("://");
@@ -175,18 +188,22 @@ final class IriRepair {
         return new int[] {0, 0};
     }
 
+    private static boolean isReferenceCharacter(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || "_.:-".indexOf(c) >= 0;
+    }
+
     private static boolean isHex(char c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
-    private static int[] lineStarts(String text) {
+    static int[] lineStarts(String text) {
         List<Integer> starts = new ArrayList<>();
         starts.add(0);
         for (int i = 0; i < text.length(); i++) if (text.charAt(i) == '\n') starts.add(i + 1);
         return starts.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    private static int lineOf(int[] lineStarts, int offset) {
+    static int lineOf(int[] lineStarts, int offset) {
         int idx = Arrays.binarySearch(lineStarts, offset);
         return (idx >= 0 ? idx : -idx - 2) + 1;
     }

@@ -209,6 +209,37 @@ class SingleSubjectTest {
     }
 
     @Test
+    void tooManyPathsAreReportedInsteadOfUsingUpTheMemory() {
+        State previous = doState("S0", null);
+        for (int i = 1; i <= 40; i++) {
+            State next = doState("S" + i, null);
+            sbd.createTransition("T" + i + "a", previous, next);
+            sbd.createTransition("T" + i + "b", previous, next);
+            previous = next;
+        }
+        previous.setEndState(true);
+
+        SimulationResult result = SiSi.run(model);
+        assertFalse(clerkResult(result).simulated());
+        assertTrue(result.findings().stream().anyMatch(f -> f.severity() == Finding.Severity.ERROR
+                && f.message().startsWith("The behavior of Clerk is not simulated: the paths of the model have more than")),
+                result::report);
+        assertTrue(result.findings().stream().noneMatch(f -> f.message().contains("not in a valid path")), result::report);
+    }
+
+    @Test
+    void theLimitOfPathStepsCanBeChanged() {
+        State a = doState("A", null);
+        State b = doState("B", null);
+        State c = doState("C", null);
+        sbd.createTransition("AB", a, b);
+        sbd.createTransition("BC", b, c);
+        c.setEndState(true);
+        assertFalse(clerkResult(SiSi.run(model, SiSiSettings.defaults().withMaxPathSteps(2))).simulated());
+        assertTrue(clerkResult(SiSi.run(model, SiSiSettings.defaults().withMaxPathSteps(3))).simulated());
+    }
+
+    @Test
     void durationsAreReadLeniently() {
         assertEquals(5.0 / (24 * 60) + 2.4 / (24 * 3600), SimpleSimData.parseDays("PT5M2,4S").orElseThrow(), 1e-12);
         assertEquals(1.5, SimpleSimData.parseDays("P1DT12H").orElseThrow(), 1e-12);

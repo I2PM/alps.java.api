@@ -108,11 +108,14 @@ public final class HttpModels {
         return new Read(new ModelLocation.Stored(content, format, base, revision(content, format, base)), etag);
     }
 
-    /** The content hash; for a model that has none (see {@code contentHash()}) the hash of the bytes. */
-    private static String revision(byte[] content, RdfFormat format, String baseIri) throws IOException {
+    /**
+     * The content hash; the hash of the bytes for a model that has none (see {@code contentHash()}), and for one that
+     * cannot be read with the default options: the caller's options may allow it, or else reading it reports why.
+     */
+    private static String revision(byte[] content, RdfFormat format, String baseIri) {
         try {
             return GraphDocument.loadQuietly(content, format, baseIri, LoadOptions.defaults()).contentHash();
-        } catch (IllegalArgumentException noCanonicalForm) {
+        } catch (IllegalArgumentException | IOException noCanonicalForm) {
             return "bytes:" + CanonicalTurtle.sha256(content);
         }
     }

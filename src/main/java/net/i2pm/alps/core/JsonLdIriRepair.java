@@ -12,6 +12,7 @@ import net.i2pm.alps.api.LoadIssue;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,8 +52,9 @@ final class JsonLdIriRepair {
 
         LoadIssue.Kind kind = repair ? LoadIssue.Kind.IRI_REPAIRED : LoadIssue.Kind.IRI_INVALID;
         List<LoadIssue> issues = new ArrayList<>();
-        counts.forEach((original, n) ->
-                issues.add(new LoadIssue(kind, lineOf(text, original), original, IriRepair.encode(original), n[0])));
+        Map<String, Integer> lines = counts.isEmpty() ? Map.of() : firstLines(text);
+        counts.forEach((original, n) -> issues.add(new LoadIssue(kind, lines.getOrDefault(GSON.toJson(original), 0),
+                original, IriRepair.encode(original), n[0])));
         String out = repair && !issues.isEmpty() ? GSON.toJson(repaired) : text;
         return new IriRepair.Result(out, issues);
     }
@@ -128,12 +130,22 @@ final class JsonLdIriRepair {
         else target.add(value);
     }
 
-    /** Line of the first occurrence of the string (as JSON) in the source, or 0 if it cannot be found literally. */
-    private static int lineOf(String text, String original) {
-        int at = text.indexOf(GSON.toJson(original));
-        if (at < 0) return 0;
+    /** The strings of the source as written, with their quotes, each with the line of its first occurrence. */
+    private static Map<String, Integer> firstLines(String text) {
+        Map<String, Integer> lines = new HashMap<>();
         int line = 1;
-        for (int i = 0; i < at; i++) if (text.charAt(i) == '\n') line++;
-        return line;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\n') line++;
+            if (c != '"') continue;
+            int start = i;
+            int startLine = line;
+            for (i++; i < text.length() && text.charAt(i) != '"'; i++) {
+                if (text.charAt(i) == '\\') i++;
+                else if (text.charAt(i) == '\n') line++;
+            }
+            if (i < text.length()) lines.putIfAbsent(text.substring(start, i + 1), startLine);
+        }
+        return lines;
     }
 }

@@ -1,5 +1,3 @@
-package net.i2pm.alps.examples;
-
 import net.i2pm.alps.api.*;
 import net.i2pm.alps.snapshot.*;
 
@@ -57,7 +55,7 @@ public class GettingStarted {
         // [/save]
 
         // [read]
-        PassDocument loaded = PassDocument.load(folder.resolve("order-process.owl"));
+        PassDocument loaded = PassDocument.open(folder.resolve("order-process.owl"));
         for (PassProcessModel m : loaded.processModels()) {
             for (Subject subject : m.subjects()) {
                 System.out.println("Subject " + subject.label().orElse("?")
@@ -103,7 +101,7 @@ public class GettingStarted {
         shopSbd.createTransition("StockChecked", checkStock, sendDeliveryState);
         report = loaded.validate();
         System.out.println("conforms: " + report.conforms() + ", issues: " + report.issues().size());
-        loaded.save(folder.resolve("order-process.owl"));
+        loaded.save();      // back to the file it was opened from
         // [/fix]
 
         // [snapshot]

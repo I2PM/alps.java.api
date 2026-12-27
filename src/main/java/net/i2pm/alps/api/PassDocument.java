@@ -52,6 +52,11 @@ public interface PassDocument {
         return open(ModelLocation.of(location), LoadOptions.defaults());
     }
 
+    /** Opens the model in a file; {@link #save()} writes it back there. */
+    static PassDocument open(Path file) throws IOException {
+        return open(ModelLocation.file(file), LoadOptions.defaults());
+    }
+
     /** Opens the model stored at a location; {@link #save()} writes it back there. */
     static PassDocument open(ModelLocation location) throws IOException {
         return open(location, LoadOptions.defaults());

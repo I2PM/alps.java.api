@@ -1,30 +1,54 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-27)
 
-- Lists of elements (`behavior.states()`, `state.outgoingTransitions()`, `subject.behaviors()`, `related(...)`, ...)
-  are sorted by IRI, as in the other PASS libraries. They used to follow Jena's internal storage order: stable, but
-  different from the other libraries and not chosen by anyone. Where one element is returned and a document states
-  several (such as two targets of a transition), it is the first by IRI. Found while writing the getting-started
-  tutorial; alps.conformance now checks the order.
-- New: [Getting started](docs/GETTING_STARTED.md), a tutorial whose program and output a test keeps up to date.
-- New: `doc.elementById(id, Subject.class)` finds an element of a given kind by its ID, without `flatMap(e -> e.as(...))`.
-- New: `RdfFormat.CANONICAL_TURTLE`, a Turtle form that every PASS library writes byte for byte the same (one
-  statement per line, sorted, fixed prefixes, blank node names from their content), for git diffs and merges; and
-  `doc.contentHash()`, the SHA-256 of that form. `doc.save(path, format)` saves to a file in a named format.
-- New: the `-all` jar is a command line: `convert` between all formats including the canonical one, and `hash`.
-- New: `PassDocument.open(location)` opens a model from where it is stored and `doc.save()` writes it back, but never
-  over a change by someone else (`ConcurrentChangeException`); `doc.mergeWithStored()` combines both versions.
-  `ModelLocation` stands for the place: files, servers, or own kinds of storage by implementing it.
-- New: models on a server. `PassDocument.open("https://...")` works with triple stores that speak the SPARQL 1.1 Graph
-  Store Protocol (tested with Apache Jena Fuseki and Oxigraph) and with model files at any web address; `HttpLocation`
-  takes `Credentials` for servers with a login.
-- New: `PassMerge.threeWay(base, ours, theirs)`, a three-way merge of PASS models with conflicts (`VALUE`, `DELETED`,
-  `INVALID`), and the command `merge`, usable as git's merge driver (see the README).
+Several people can work on one model now: models are opened from files or servers and saved back without overwriting
+the changes of others, merged, and kept in git. Released together with the libraries for Python, TypeScript, .NET and
+Rust, which give the same results.
+
+New:
+
+- `PassDocument.open(location)` opens a model from where it is stored and `doc.save()` writes it back, but never over a
+  change by someone else (`ConcurrentChangeException`); `doc.mergeWithStored()` combines both versions,
+  `doc.saveAs(location)` moves the document. `ModelLocation` stands for the place: files, servers, or own kinds of
+  storage by implementing it.
+- Models on a server: `PassDocument.open("https://...")` works with triple stores that speak the SPARQL 1.1 Graph Store
+  Protocol (tested with Apache Jena Fuseki and Oxigraph) and with model files at any web address. `HttpLocation` takes
+  `Credentials` for servers with a login.
+- `PassMerge.threeWay(base, ours, theirs)`, a three-way merge of PASS models that reports conflicts (`VALUE`, `DELETED`,
+  `INVALID`).
+- `RdfFormat.CANONICAL_TURTLE`, a Turtle form that every PASS library writes byte for byte the same (one statement per
+  line, sorted, fixed prefixes, blank node names from their content), for git; and `doc.contentHash()`, the SHA-256 of
+  that form. `doc.save(path, format)` saves to a file in a named format.
+- The `-all` jar is a command line: `convert` between all formats, `hash`, and `merge`, which works as git's merge driver.
+- `doc.elementById(id, Subject.class)` finds an element of a given kind by its ID.
+- `setPriority` on behaviors and transitions.
+- Three tutorials: [Getting started](docs/GETTING_STARTED.md), [Working together](docs/WORKING_TOGETHER.md) and
+  [Checking and simulating](docs/CHECK_AND_SIMULATE.md). Tests keep their code and output up to date.
+
+Changed:
+
+- Lists of elements (`behavior.states()`, `state.outgoingTransitions()`, `related(...)`, ...) are sorted by IRI, as in
+  the other PASS libraries. They used to follow Jena's internal storage order. Where one element is returned and a
+  document states several (such as two targets of a transition), it is the first by IRI.
 - New layers and behaviors get a priority number, as the PASS tools write it: layers 1, 2, ... in the order they are
   created in a process model (the highest existing number + 1), behaviors 1. Validation no longer reports
-  `layer-priority` and `behavior-priority` for models built with the library. New: `setPriority` on behaviors and
-  transitions.
+  `layer-priority` and `behavior-priority` for models built with the library.
+- `RdfFormat` has a new constant; a `switch` over it without `default` needs a case for it.
+
+Security (see [SECURITY.md](SECURITY.md); the same in all PASS libraries):
+
+- JSON-LD that refers to an external context is refused by default, because loading it contacts an address the document
+  chooses. `LoadOptions.allowRemoteContexts()` allows it.
+- Limits for files made to do harm: how much XML entities may add, how deep a document may be nested, and how many path
+  steps SiSi calculates (`SiSiSettings.maxPathSteps`). References to external or undefined XML entities make a document
+  unreadable; they used to be left out silently.
+- Fix: with Java 24, RDF/XML with more than 2,500 entity references (`&owl;Thing`), as larger exported models have, could
+  not be loaded. The library now replaces the entities itself, independent of the Java version.
+- Fix: the canonical form and the content hash ran out of stack for blank nodes nested thousands of levels deep.
+- Fix: SiSi ran out of stack for subjects that extend each other in a circle.
+- Fix: loading took minutes for JSON-LD with tens of thousands of invalid IRIs.
+- SiSi's CSV files: texts that a spreadsheet would run as a formula start with an apostrophe.
 
 ## 1.1.1 (2026-12-16)
 

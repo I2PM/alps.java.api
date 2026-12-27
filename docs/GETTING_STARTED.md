@@ -2,7 +2,7 @@
 
 This tutorial builds a small PASS process model in code, saves it, loads it again, reads and changes it, checks it
 for mistakes and walks through it the way a workflow engine would. It takes about 15 minutes. The complete program
-is [GettingStarted.java](../src/test/java/net/i2pm/alps/examples/GettingStarted.java). A test runs it on every
+is [GettingStarted.java](../examples/GettingStarted.java). A test runs it on every
 build, so the code and the output shown here are always up to date.
 
 The same tutorial exists for the other PASS libraries, with the same model and the same output:
@@ -13,16 +13,18 @@ The same tutorial exists for the other PASS libraries, with the same model and t
 
 ## 1. Get the library
 
-You need Java 21 or later. The quickest way needs no build tool: download `alps-java-api-1.1.1-all.jar` from the
-[release](https://github.com/I2PM/alps.java.api/releases/tag/v1.1.1), save the program as `GettingStarted.java`
-and run it directly from its source:
+You need Java 21 or later. The quickest way needs no build tool: download `alps-java-api-1.2.0-all.jar` from the
+[release](https://github.com/I2PM/alps.java.api/releases/tag/v1.2.0), save the program as `GettingStarted.java`
+(on GitHub with the button *Download raw file*) and run it directly from its source:
 
 ```sh
-java -cp alps-java-api-1.1.1-all.jar GettingStarted.java
+java -cp alps-java-api-1.2.0-all.jar GettingStarted.java
 ```
 
+(Java first prints a short notice that no logging is set up, `SLF4J(W): No SLF4J providers were found`. That is fine.)
+
 In a Maven project, build and install the library as described in the [README](../README.md#building) and add the
-dependency `net.i2pm.alps:alps-java-api:1.1.1`. Everything below is in the packages `net.i2pm.alps.api` and
+dependency `net.i2pm.alps:alps-java-api:1.2.0`. Everything below is in the packages `net.i2pm.alps.api` and
 `net.i2pm.alps.snapshot`.
 
 ## 2. The parts of a PASS model
@@ -113,15 +115,15 @@ doc.save(folder.resolve("order-process.ttl"));      // the same model in Turtle
 
 The format is taken from the file extension: `.owl`, `.rdf` and `.xml` for RDF/XML, `.ttl` for Turtle, `.jsonld` for
 JSON-LD and `.nt` for N-Triples. The `.owl` file opens in the other PASS tools, such as the
-[Visio add-in](https://github.com/I2PM/ALPS-Visio-Add-In).
+[Visio add-in](https://github.com/MatthesElstermann/ALPS-Visio-Add-In).
 
-## 5. Load a model and read it
+## 5. Open a model and read it
 
-Loading works the same for any of the formats. This walks through every subject, its states and their transitions:
+`PassDocument.open` reads any of the formats, and remembers where the model came from. This walks through every subject, its states and their transitions:
 
 <!-- snippet: read -->
 ```java
-PassDocument loaded = PassDocument.load(folder.resolve("order-process.owl"));
+PassDocument loaded = PassDocument.open(folder.resolve("order-process.owl"));
 for (PassProcessModel m : loaded.processModels()) {
     for (Subject subject : m.subjects()) {
         System.out.println("Subject " + subject.label().orElse("?")
@@ -219,7 +221,7 @@ checks, switch rules off, and validate automatically on loading or saving.
 ## 8. Change the model
 
 Now connect the new state: the transition `OrderReceived` leads to it instead, and a new transition leads on to
-sending the delivery. Then validate again and save:
+sending the delivery. Then validate again and save. `save()` writes the model back to the file it was opened from:
 
 <!-- snippet: fix -->
 ```java
@@ -229,7 +231,7 @@ orderReceived.setTarget(checkStock);
 shopSbd.createTransition("StockChecked", checkStock, sendDeliveryState);
 report = loaded.validate();
 System.out.println("conforms: " + report.conforms() + ", issues: " + report.issues().size());
-loaded.save(folder.resolve("order-process.owl"));
+loaded.save();      // back to the file it was opened from
 ```
 
 ```text
@@ -311,13 +313,13 @@ Shop: AwaitOrder -> CheckStock -> SendDelivery -> Done
 
 ## Where to go next
 
-- **Your own models.** Load a model from the Visio add-in or another PASS tool with `PassDocument.load(path)` and
+- **[Working together on a model](WORKING_TOGETHER.md)**: several people change one model without losing anything; with
+  git, and on a server.
+- **[Checking and simulating a model](CHECK_AND_SIMULATE.md)**: what is wrong with a model from another tool, and how
+  long the process takes.
+- **Your own models.** Open a model from the Visio add-in or another PASS tool with `PassDocument.open(path)` and
   print it as in step 5. Models with several layers, extensions and interface subjects are described in the
   [README](../README.md#features).
 - **Everything else in a model.** Properties without a typed method, such as SimpleSim values or the 2D layout, are
   read and written by IRI: `state.value(Alps.hasSimpleSimDurationMeanValue)`, `state.setValue(...)`,
   `subject.related(...)`. See [Editing](../README.md#editing).
-- **Simulation and the model check.** [alps-sisi](../sisi/README.md) computes times, chances and costs (SimpleSim)
-  and runs the model check of the Visio add-in.
-- **Files from other tools.** Invalid IRIs and values are repaired or kept and reported, see
-  [Invalid IRIs](../README.md#invalid-iris).

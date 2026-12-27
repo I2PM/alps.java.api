@@ -4,17 +4,21 @@ A Java library to load, inspect, edit and save **subject-oriented process models
 the [Standard PASS ontology](https://github.com/I2PM/Standard-PASS-Ontology), extended by the
 [Abstract Layered PASS ontology (ALPS_ONT)](https://github.com/MatthesElstermann/ALPS_ONT).
 It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.api), built on
-[Apache Jena](https://jena.apache.org/). For Python there is [alps.python.api](https://github.com/I2PM/alps.python.api),
-which offers the same features and gives the same results.
+[Apache Jena](https://jena.apache.org/). The [counterparts](#related-projects) for Python, TypeScript, .NET and Rust offer
+the same features and give the same results.
 
-> **Version 1.1.1**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
+> **Version 1.2.0**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
 > complete rebuild on Jena with a new API; the earlier code (a 2024 port of alps.net.api, never released) is in
 > the git history under the tag `legacy-2024`. From 1.1.0 on, the packages `api`, `snapshot` and
 > `vocab` keep their compatibility within a major version: minor versions only add. See
 > [CHANGELOG.md](CHANGELOG.md).
 
-**New to the library?** [Getting started](docs/GETTING_STARTED.md) builds, saves, loads, checks and walks through a
-small process model in about 15 minutes.
+**New to the library?** Three short tutorials:
+
+1. [Getting started](docs/GETTING_STARTED.md): build, save, open, check and walk through a small model (15 minutes)
+2. [Working together](docs/WORKING_TOGETHER.md): several people on one model, with files, git or a server (10 minutes)
+3. [Checking and simulating](docs/CHECK_AND_SIMULATE.md): find the mistakes in a model from another tool, and how long
+   the process takes (10 minutes)
 
 ## Features
 
@@ -37,6 +41,11 @@ small process model in about 15 minutes.
   so it does not matter whether a file states `hasSourceState` or `hasOutgoingTransition`, `belongsTo` or
   `contains`, `extends` or `isExtendedBy`. This also holds for the generic `related(...)`.
 - A state can be a `DoState` and an initial and end state at the same time, as in real models.
+- Models live in files or on a server: `PassDocument.open` and `save()` work the same with a file, a triple store
+  (Apache Jena Fuseki, Oxigraph and others) or any web address, and never overwrite the changes of others.
+- Merging: two edits of one model are combined, collisions reported; also as git's merge driver. A canonical Turtle
+  form keeps git diffs small, and a content hash tells whether two files hold the same model.
+- A command line to convert, compare and merge models without programming.
 - Validation (`doc.validate()`) finds modelling mistakes and incomplete parts: missing or extra links, types the
   ontologies declare disjoint, links to the wrong kind of element, unreachable states and dead ends, sends
   without a matching receive. It runs only when asked, or on load or save if switched on.
@@ -47,6 +56,8 @@ small process model in about 15 minutes.
   are kept and reported.
 - Few dependencies: Jena 6 (core, file formats and SHACL), plus SLF4J and Gson, which Jena uses anyway. The Standard
   PASS 1.1.0 and ALPS 0.9.0 ontologies are bundled, so no network access is needed.
+- Safe with models from other people: files made to use up memory or to contact other computers are refused, see
+  [SECURITY.md](SECURITY.md).
 
 ## Requirements
 
@@ -58,10 +69,10 @@ The release on GitHub has these files:
 
 | File | For |
 |---|---|
-| `alps-java-api-1.1.1.jar` | Maven/Gradle projects (add Jena 6.3.0 and Gson yourself, or build with Maven as below) |
-| `alps-java-api-1.1.1-all.jar` | Projects without a build tool: the library with all its dependencies in one jar |
-| `alps-java-api-1.1.1-sources.jar`, `-javadoc.jar` | IDEs |
-| `alps-sisi-1.1.1.jar`, `alps-sisi-1.1.1-cli.jar` | SiSi and the model check (see [sisi](sisi/README.md)); the `-cli` jar runs on its own |
+| `alps-java-api-1.2.0.jar` | Maven/Gradle projects (add Jena 6.3.0 and Gson yourself, or build with Maven as below) |
+| `alps-java-api-1.2.0-all.jar` | Projects without a build tool: the library with all its dependencies in one jar |
+| `alps-java-api-1.2.0-sources.jar`, `-javadoc.jar` | IDEs |
+| `alps-sisi-1.2.0.jar`, `alps-sisi-1.2.0-cli.jar` | SiSi and the model check (see [sisi](sisi/README.md)); the `-cli` jar runs on its own |
 
 The library logs through SLF4J and brings no logging backend. Without one, SLF4J prints a short notice once and
 logs nothing; add `slf4j-simple` or any other backend to see the library's warnings (e.g. about repaired IRIs).
@@ -90,20 +101,20 @@ To use it from another Maven project after `./mvnw install`:
 <dependency>
     <groupId>net.i2pm.alps</groupId>
     <artifactId>alps-java-api</artifactId>
-    <version>1.1.1</version>
+    <version>1.2.0</version>
 </dependency>
 ```
 
 ## Quick start
 
-A longer introduction, step by step, is [Getting started](docs/GETTING_STARTED.md).
+Step by step, with explanations: [Getting started](docs/GETTING_STARTED.md).
 
 ```java
 import net.i2pm.alps.api.*;
 import java.nio.file.Path;
 
-// Load a model
-PassDocument doc = PassDocument.load(Path.of("OrderProcess.owl"));
+// Open a model and look around
+PassDocument doc = PassDocument.open("OrderProcess.owl");
 
 for (PassProcessModel model : doc.processModels()) {
     System.out.println("Model " + model.label().orElse(model.iri()));
@@ -119,6 +130,10 @@ for (PassProcessModel model : doc.processModels()) {
         }
     }
 }
+
+// Change something and save it back to where it came from
+doc.processModels().get(0).setLabel("Order process", "en");
+doc.save();
 
 // Create a model from scratch and save it
 PassDocument created = PassDocument.create("http://example.org/models/order");
@@ -267,9 +282,9 @@ Turtle can write (not `en_US`, which RDF/XML allows); otherwise the canonical fo
 form is always Turtle that can be read back. The `-all` jar is also a command line:
 
 ```sh
-java -jar alps-java-api-1.1.1-all.jar convert order.owl order.ttl --format canonical
-java -jar alps-java-api-1.1.1-all.jar convert order.ttl order.owl          # format from the extension
-java -jar alps-java-api-1.1.1-all.jar hash order.owl order.ttl             # the same hash for both
+java -jar alps-java-api-1.2.0-all.jar convert order.owl order.ttl --format canonical
+java -jar alps-java-api-1.2.0-all.jar convert order.ttl order.owl          # format from the extension
+java -jar alps-java-api-1.2.0-all.jar hash order.owl order.ttl             # the same hash for both
 ```
 
 ### Files, and other places
@@ -357,7 +372,7 @@ tell git about the driver:
 
 # once per clone (or in ~/.gitconfig)
 git config merge.pass.name "PASS model merge"
-git config merge.pass.driver "java -jar /path/to/alps-java-api-1.1.1-all.jar merge %O %A %B --path %P"
+git config merge.pass.driver "java -jar /path/to/alps-java-api-1.2.0-all.jar merge %O %A %B --path %P"
 ```
 
 `git merge` and `git pull` then merge models statement by statement. With conflicts, git marks the file as
@@ -473,10 +488,10 @@ names in `Ontologies` and `VocabGenerator` and regenerate the vocabulary classes
 ## SiSi
 
 The folder [`sisi`](sisi/README.md) holds a port of the Visio add-in's SiSi (SimpleSim) model check and simulation
-to this library, as a separate Maven project (`alps-sisi`, version 1.1.1, released together with the library). It
+to this library, as a separate Maven project (`alps-sisi`, version 1.2.0, released together with the library). It
 is verified against Visio SiSi, and its results are the reference for the SiSi ports of the other PASS libraries
-(the conformance suite); the release includes `alps-sisi-1.1.1-cli.jar`, which runs with
-`java -jar alps-sisi-1.1.1-cli.jar model.owl`.
+(the conformance suite); the release includes `alps-sisi-1.2.0-cli.jar`, which runs with
+`java -jar alps-sisi-1.2.0-cli.jar model.owl`.
 
 ## Related projects
 
@@ -484,7 +499,7 @@ is verified against Visio SiSi, and its results are the reference for the SiSi p
 - [ALPS_ONT](https://github.com/MatthesElstermann/ALPS_ONT), the Abstract Layered PASS ontology
 - [alps.conformance](https://github.com/I2PM/alps.conformance), the shared conformance suite: models, editing
   scenarios and this library's results for them, which every PASS library must reproduce exactly
-- The counterparts with the same features and results, SiSi included, all version 1.1.1:
+- The counterparts with the same features and results, SiSi included, all version 1.2.0:
   [alps.python.api](https://github.com/I2PM/alps.python.api) (Python),
   [alps.typescript.api](https://github.com/I2PM/alps.typescript.api) (TypeScript, Node.js and browsers),
   [alps.net.api](https://github.com/I2PM/alps.net.api) (.NET; the 0.9.x library this project started from is on the
