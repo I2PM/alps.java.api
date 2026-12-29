@@ -1,0 +1,80 @@
+package net.i2pm.alps.verification;
+
+import net.i2pm.alps.api.PassProcessModel;
+import net.i2pm.alps.api.State;
+import net.i2pm.alps.api.Subject;
+import net.i2pm.alps.api.SubjectBehavior;
+import net.i2pm.alps.api.Transition;
+import net.i2pm.alps.vocab.StandardPass;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * A guard of a subject, seen from the behavior it guards (rules B20 to B23).
+ *
+ * @param behavior what the guard does
+ * @param first    the state it starts in
+ * @param states   the states it guards; empty if it guards the whole behavior
+ * @param whole    whether it guards the whole behavior
+ * @param returns  whether it can return to the interrupted state
+ * @param jumps    the states of the guarded behavior where it can continue instead
+ * @param ends     whether the process can end inside the guard
+ */
+record Guard(SubjectBehavior behavior, State first, List<State> states, boolean whole, boolean returns, Set<State> jumps,
+             boolean ends) {
+
+    static boolean isGuard(SubjectBehavior b) {
+        return b.kind() == SubjectBehavior.Kind.GUARD
+                || b.subject().filter(s -> s.kind() == Subject.Kind.GUARD_EXTENSION).isPresent();
+    }
+
+    /** The guard behaviors of a subject: its own and those of its guard extensions. */
+    static List<SubjectBehavior> of(Subject subject, PassProcessModel model) {
+        Set<SubjectBehavior> result = new LinkedHashSet<>(subject.behaviors());
+        for (Subject s : model.subjects()) {
+            if (s.extendedSubject().filter(subject::equals).isPresent()) result.addAll(s.behaviors());
+        }
+        return result.stream().filter(b -> isGuard(b) && !b.states().isEmpty()).toList();
+    }
+
+    /** The first state of a guard: its initial state, or its only guard receive state. */
+    static Optional<State> first(SubjectBehavior guard) {
+        return guard.initialState().or(() -> {
+            List<State> receives = guard.states().stream()
+                    .filter(s -> s.typeIris().stream().anyMatch(t -> t.endsWith("#GuardReceiveState"))).toList();
+            return receives.size() == 1 ? Optional.of(receives.getFirst()) : Optional.empty();
+        });
+    }
+
+    /** Reads a guard whose elements are all supported. */
+    static Guard read(SubjectBehavior guard) {
+        boolean returns = false;
+        boolean ends = false;
+        Set<State> jumps = new LinkedHashSet<>();
+        State first = first(guard).orElseThrow();
+        Set<State> seen = new LinkedHashSet<>(Set.of(first));
+        Deque<State> todo = new ArrayDeque<>(seen);
+        while (!todo.isEmpty()) {
+            State s = todo.poll();
+            List<State> next = s.outgoingTransitions().stream().filter(BehaviorCheck::isFlow)
+                    .map(Transition::target).flatMap(Optional::stream).toList();
+            if (s.kind() == State.Kind.RETURN_TO_ORIGIN) returns = true;
+            else if (s.kind() == State.Kind.REFERENCE) s.referencedState().ifPresent(jumps::add);
+            else if (s.isEndState() || next.isEmpty()) ends = true;
+            for (State n : next) {
+                if (seen.add(n)) todo.add(n);
+            }
+        }
+        return new Guard(guard, first, guard.guardedStates(), guard.related(StandardPass.guardsState).isEmpty(), returns, jumps, ends);
+    }
+
+    /** Whether the interrupted state is always resumed, so that the guard changes nothing. */
+    boolean alwaysReturns() {
+        return returns && !ends && jumps.isEmpty();
+    }
+}

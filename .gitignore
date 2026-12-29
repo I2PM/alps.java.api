@@ -1,5 +1,6 @@
 # Project exclude paths
 /target/
 /sisi/target/
+/verification/target/
 /.idea/
 *.iml
