@@ -111,6 +111,18 @@ final class BehaviorCheck {
     /** Guards that implement one of X that cannot be checked. */
     private final Set<Guard> unknownGuards = new HashSet<>();
     private final Map<Integer, Guard> guardOf = new HashMap<>();
+    /**
+     * Something that can interrupt this macro or guard (B24): a guard, or a timeout or cancellation of the state that
+     * calls the macro.
+     *
+     * @param permitted whether X allows that too
+     * @param restarts  whether the macro is always called again afterwards
+     */
+    private record Interrupter(String name, boolean permitted, boolean restarts) { }
+
+    private List<Interrupter> interrupters = List.of();
+    /** The numbers that stand for an interruption after which this macro or guard is not continued. */
+    private final Set<Integer> abandoned = new HashSet<>();
     /** Only when paths are compared: the check of the whole behavior. */
     private BehaviorCheck top = this;
     /** Whether something only Y has can end a segment around the compared paths. */
@@ -163,10 +175,13 @@ final class BehaviorCheck {
     }
 
     void run() {
-        if (!context.compared.add(List.of(xSubject.iri(), ySubject.iri(), xBehavior.iri(), yBehavior.iri()))) return;
+        List<String> pair = new ArrayList<>(List.of(xSubject.iri(), ySubject.iri(), xBehavior.iri(), yBehavior.iri()));
+        interrupters.forEach(i -> pair.add(i.name() + i.permitted() + i.restarts()));
+        if (!context.compared.add(pair)) return;
         boolean supported = isSupported(xBehavior, true);
         if (!readY() || !supported || !readX()) return;
         if (!Context.isProvided(xBehavior) && !Context.isProvided(yBehavior) && !readGuards()) return;
+        readInterrupters();
         if (open) readGaps();
         checkRules();
         checkSegments();
@@ -839,6 +854,74 @@ final class BehaviorCheck {
         return true;
     }
 
+    /** Rule B24: adds the guards that can interrupt this macro or guard. */
+    private void readInterrupters() {
+        if (interrupters.isEmpty()) return;
+        forEveryPlace(y -> {
+            if (isReturn(state(y)) || state(y).kind() == State.Kind.REFERENCE) return true;
+            for (Interrupter i : interrupters) {
+                int n = flow.addGuard(y, !i.restarts(), i.permitted());
+                yStates.add(state(y));
+                guardNames.put(n, i.name());
+                if (i.restarts()) flow.addTransition(n, flow.initial);
+                else abandoned.add(n);
+            }
+            return true;
+        });
+    }
+
+    /** What can interrupt a macro called in a state: every guard that can interrupt this state. */
+    private List<Interrupter> interruptersOf(State y) {
+        Map<String, List<Integer>> nodes = new LinkedHashMap<>();
+        for (int n = 0; n < yStates.size(); n++) {
+            if (guardNames.containsKey(n) || unreached.contains(n) || !state(n).equals(y)) continue;
+            for (int next : flow.next(n)) {
+                if (guardNames.containsKey(next) && !flow.isGap(next)) nodes.computeIfAbsent(guardNames.get(next), k -> new ArrayList<>()).add(next);
+            }
+        }
+        List<Interrupter> result = new ArrayList<>();
+        nodes.forEach((name, all) -> result.add(new Interrupter(name, all.stream().allMatch(flow::isPermitted), comesBack(all, y))));
+        return result;
+    }
+
+    /** A timeout or cancellation of the state that calls a macro ends the macro too, unless X has it as well. */
+    private List<Interrupter> timeoutsOf(State x, State y) {
+        List<Interrupter> result = new ArrayList<>();
+        for (Transition t : Situations.exits(y)) {
+            if (!Situations.isAnytime(t)) continue;
+            boolean permitted = Situations.exits(x).stream().anyMatch(e -> Situations.isAnytime(e) && implementsTransition(t, e));
+            result.add(new Interrupter("transition " + Names.of(t), permitted, comesBack(after(t), y)));
+        }
+        return result;
+    }
+
+    /** Whether a run always enters a state again after each of these numbers. */
+    private boolean comesBack(java.util.Collection<Integer> from, State y) {
+        Predicate<Flow.Step> again = s -> !guardNames.containsKey(s.state()) && state(s.state()).equals(y);
+        return from.stream().allMatch(n -> flow.obligation(n, 0, (s, m) -> 0, again.negate(), again) == null);
+    }
+
+    /** What can interrupt a guard of Y that implements one of X: guards of the whole behavior on a layer above it. */
+    private List<Interrupter> interruptersOf(Guard x, Guard y) {
+        List<Interrupter> result = new ArrayList<>();
+        for (Guard other : yGuards.keySet()) {
+            if (other.equals(y) || !other.whole()) continue;
+            Optional<Boolean> above = other.isAbove(y, context.y);
+            if (above.isPresent() && !above.get()) continue;
+            List<Guard> same = yGuards.get(other).stream().filter(Guard::whole).toList();
+            boolean permitted = unknownGuards.contains(other) || same.stream().anyMatch(g -> g.isAbove(x, context.x).orElse(false));
+            boolean unknown = above.isEmpty() || same.stream().anyMatch(g -> g.isAbove(x, context.x).isEmpty());
+            if (!permitted && unknown) {
+                if (x.behavior().transitions().stream().noneMatch(BehaviorCheck::isFlow)) continue;
+                context.notSupported(false, y.behavior(), "Whether the guard " + Names.quoted(other.behavior()) + " can interrupt the guard "
+                        + Names.quoted(y.behavior()) + " is not known, because a layer or its priority number is missing.");
+                continue;
+            }
+            result.add(new Interrupter("guard " + Names.of(other.behavior()), permitted, false));
+        }
+        return result;
+    }
+
     /** Whether X has the same guard in this place, so that what it skips is allowed. */
     private boolean isPermitted(Guard g, int y) {
         return unknownGuards.contains(g) || yGuards.get(g).stream().anyMatch(x -> isGuardedInX(x, y));
@@ -880,26 +963,16 @@ final class BehaviorCheck {
                     + String.join(", ", open.stream().map(y -> Names.quoted(state(y))).distinct().toList()) + ".");
         }
         for (Guard g : ys) {
-            new BehaviorCheck(context, implementers, xExchanges, xSubject, ySubject, xb, g.behavior()).run();
+            BehaviorCheck check = new BehaviorCheck(context, implementers, xExchanges, xSubject, ySubject, xb, g.behavior());
+            check.interrupters = interruptersOf(x, g);
+            check.run();
             if (!Context.implemented(g.first()).contains(x.first().iri())) {
                 context.error("B22", x.first(), g.first(), "The guard " + Names.quoted(g.behavior()) + " starts with "
                         + Names.quoted(g.first()) + ", which does not implement " + Names.quoted(x.first()) + ", the first state of "
                         + Names.quoted(xb) + ".");
             }
             checkGuardEnds(x, g);
-            noteInterruptions(xb, g.behavior(), other -> other.whole() && !other.equals(g) && this.yGuards.get(other).isEmpty());
         }
-    }
-
-    /**
-     * A macro or guard of X can itself be interrupted by a guard that only Y has. What is skipped then is not checked yet,
-     * so the result must not be "valid".
-     */
-    private void noteInterruptions(SubjectBehavior x, SubjectBehavior y, Predicate<Guard> interrupts) {
-        if (x.transitions().stream().noneMatch(BehaviorCheck::isFlow)) return;
-        top.yGuards.keySet().stream().filter(interrupts).findFirst().ifPresent(g -> context.notSupported(false, y, "The guard "
-                + Names.quoted(g.behavior()) + " can interrupt " + Names.quoted(y) + " without returning. Whether the rules of "
-                + Names.quoted(x) + " still hold then is not checked yet."));
     }
 
     private void checkGuardEnds(Guard x, Guard y) {
@@ -1307,7 +1380,8 @@ final class BehaviorCheck {
         if (known) before.add(y);
         switch (failure.kind()) {
             case ENDS -> context.add(e.rule(), Severity.ERROR, e.transition(), state(y), "After " + leaving
-                    + " the process can end without " + what + ".", names(before, failure.run()));
+                    + (abandoned.contains(failure.run().getLast()) ? " " + Names.quoted(yBehavior) + " is given up" : " the process can end")
+                    + " without " + what + ".", names(before, failure.run()));
             case UNREACHABLE -> context.add("B16", required ? Severity.ERROR : Severity.NOTE, e.transition(), state(y), "After " + leaving + ", "
                     + what + " can never be reached.", names(before, failure.run()));
             case TRAPPED -> context.add("B16", Severity.NOTE, e.transition(), state(y), "After " + leaving
@@ -1634,8 +1708,10 @@ final class BehaviorCheck {
         } else if (!context.implementedProvided(own.get()).contains(macro.iri())) {
             context.error("B18", x, y, start + " calls the macro " + Names.quoted(own.get()) + ", which does not implement it.");
         } else if (context.inX(macro.iri()).orElse(null) instanceof SubjectBehavior xMacro) {
-            new BehaviorCheck(context, implementers, xExchanges, xSubject, parts.get(partOf.get(number.get(y))), xMacro, own.get()).run();
-            noteInterruptions(xMacro, own.get(), g -> top.guards(g, top.number.get(y)) && !top.isPermitted(g, top.number.get(y)));
+            BehaviorCheck check = new BehaviorCheck(context, implementers, xExchanges, xSubject, parts.get(partOf.get(number.get(y))), xMacro, own.get());
+            check.interrupters = new ArrayList<>(top.interruptersOf(y));
+            check.interrupters.addAll(timeoutsOf(x, y));
+            check.run();
         } else {
             context.notSupported(true, x, "The macro that " + Names.quoted(x) + " calls is not available.");
         }

@@ -1,6 +1,8 @@
 package net.i2pm.alps.verification;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -199,15 +201,85 @@ class GuardTest {
                 .replace("x:F a", "x:XG s:contains x:CS . x:CS a")), Models.impl(behavior, LINK + implGuard("M", "F-m1>HK", "")));
     }
 
-    /** Whether a guard that only Y has may interrupt a guard of X depends on their layers, which is not decided yet. */
+    /** The guard on an extension of its own, on a layer with this priority. */
+    private static String onLayer(String prefix, String guard, int priority) {
+        return "%1$s%2$sX a a:GuardExtension ; a:extends %1$sP ; s:containsBehavior %1$s%2$s .\n%1$sL%2$s a a:GuardLayer ; s:contains %1$s%2$sX ; s:hasPriorityNumber %3$d .\n"
+                .formatted(prefix, guard, priority) + "%1$s%3$s s:contains %1$s%2$sX , %1$sL%2$s .\n".formatted(prefix, guard, prefix.equals("x:") ? "X" : "Y");
+    }
+
+    private static String layered(String prefix, String text, String guard, int priority) {
+        String at = prefix + "P s:containsBehavior " + prefix + guard + " .\n";
+        assertTrue(text.contains(at), text);
+        return text.replace(at, "") + onLayer(prefix, guard, priority);
+    }
+
+    private static String rules(String x, String y) {
+        VerificationReport r = Models.verify(x, y);
+        List<Finding> errors = r.findings(Severity.ERROR);
+        return errors.isEmpty() ? r.result().toString() : String.join(" ", new java.util.TreeSet<>(errors.stream().map(Finding::rule).toList())) ;
+    }
+
+    private static final String OWN = Models.implGuard("G", "F1-t8>H1 H1-t9>R", "") + "y:F1 a:implements x:F . y:G a:implements x:G .\n";
+
+    /** Rule B24: a guard interrupts another one if its layer has the higher priority (the smaller number). */
     @Test
     void aGuardInterruptsAGuardOfTheSpecification() {
         String x = Models.spec("A prec:t1 B", Models.specGuard("G", "F std:t8 H; H std:t9 R", ""));
-        String own = Models.implGuard("G", "F1-t8>H1 H1-t9>R", "") + "y:F1 a:implements x:F . y:G a:implements x:G .\n";
         String y = "S>A A-t1>B B>E";
-        assertEquals(VerificationReport.Result.VALID, Models.verify(x, Models.impl(y, own)).result());
-        assertEquals(VerificationReport.Result.NOT_FULLY_CHECKED, Models.verify(x, Models.impl(y, own + Models.implGuard("W", "W1>WK", ""))).result());
-        assertEquals(VerificationReport.Result.VALID, Models.verify(x, Models.impl(y, own + Models.implGuard("W", "W1>R", ""))).result());
-        assertEquals(VerificationReport.Result.VALID, Models.verify(x, Models.impl(y, own + Models.implGuard("W", "W1>WK", "S"))).result());
+        for (String end : new String[] {"W1>WK", "W1>JS", "W1>W2 W2>W1"}) {
+            String own = Models.impl(y, OWN + Models.implGuard("W", end, ""));
+            assertEquals("NOT_FULLY_CHECKED", rules(x, own), end);
+            assertEquals("B7", rules(x, layered("y:", layered("y:", own, "G", 2), "W", 1)).replace("B16", "B7"), end);
+            assertEquals("VALID", rules(x, layered("y:", layered("y:", own, "G", 1), "W", 2)), end);
+            assertEquals("VALID", rules(x, layered("y:", layered("y:", own, "G", 2), "W", 2)), end);
+        }
+        // It returns, or it is active in S only.
+        for (String[] w : new String[][] {{"W1>R", ""}, {"W1>WK", "S"}}) {
+            assertEquals("VALID", rules(x, layered("y:", layered("y:", Models.impl(y, OWN + Models.implGuard("W", w[0], w[1])), "G", 2), "W", 1)));
+        }
+        // Nothing is skipped: X only says that H comes after F, if at all.
+        String loose = Models.spec("A prec:t1 B", Models.specGuard("G", "F prec:t8 H; H prec:t9 R", ""));
+        assertEquals("VALID", rules(loose, layered("y:", layered("y:", Models.impl(y, OWN + Models.implGuard("W", "W1>WK", "")), "G", 2), "W", 1)));
+    }
+
+    @Test
+    void theSpecificationHasBothGuards() {
+        String second = "x:P s:containsBehavior x:V .\nx:V a s:GuardBehavior ; s:hasInitialState x:V1 ; s:contains x:V1 , x:V2 , x:v .\n"
+                + "x:V1 a s:DoState . x:V2 a s:DoState , s:EndState . x:v a s:DoTransition ; s:hasSourceState x:V1 ; s:hasTargetState x:V2 .\n";
+        String x = Models.spec("A prec:t1 B", Models.specGuard("G", "F std:t8 H; H std:t9 R", "") + second);
+        String y = layered("y:", layered("y:", Models.impl("S>A A-t1>B B>E", OWN + Models.implGuard("V", "V1>VK", "")
+                + "y:V a:implements x:V . y:V1 a:implements x:V1 . y:VK a:implements x:V2 . y:VT0 a:implements x:v .\n"), "G", 2), "V", 1);
+        assertEquals("VALID", rules(layered("x:", layered("x:", x, "G", 2), "V", 1), y));
+        assertEquals("B7", rules(layered("x:", layered("x:", x, "G", 1), "V", 2), y));
+        assertEquals("NOT_FULLY_CHECKED", rules(x, y));
+    }
+
+    /** A macro is interrupted together with the state that calls it. */
+    @Test
+    void aGuardInterruptsAMacroOfTheSpecification() {
+        String x = Models.spec("A prec:t1 B", "x:P s:containsBehavior x:M .\nx:A s:referencesMacroBehavior x:M .\n"
+                + "x:M a s:MacroBehavior ; s:hasInitialState x:C ; s:contains x:C , x:D , x:t8 .\nx:C a s:DoState . x:D a s:DoState .\n"
+                + "x:t8 a a:TriggerDoTransition ; s:hasSourceState x:C ; s:hasTargetState x:D .\n");
+        String own = Models.implMacro("M", "C1-t8>D1 D1>R") + Models.calls("A", "M") + "y:M a:implements x:M . y:D1 a:implements x:D .\n";
+        String y = "S>A A-t1>B B>E";
+        assertEquals("VALID", rules(x, Models.impl(y, own)));
+        assertEquals("B5", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>WK", ""))));
+        assertEquals("B5", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>JB", "A"))));
+        // The macro is called again, or it is not interrupted.
+        assertEquals("VALID", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>JA", ""))));
+        assertEquals("VALID", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>JS", "A"))));
+        assertEquals("VALID", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>WK", "S"))));        // A timeout of the calling state ends the macro as well, unless X has it or the macro is called again.
+        String timeout = "y:T3 a s:DayTimeTimerTransition .\n";
+        assertEquals("B5", rules(x, Models.impl(y + " A>B", own + timeout)));
+        assertEquals("VALID", rules(x, Models.impl(y + " A>S", own + timeout)));
+        String too = Models.spec("A prec:t1 B; A std:t5 B", x.substring(x.indexOf("x:P s:containsBehavior"))).replace("x:t5 a s:DoTransition", "x:t5 a s:DayTimeTimerTransition");
+        assertEquals("VALID", rules(too, Models.impl(y + " A-t5>B", own + timeout)));
+        // A macro in a macro is interrupted with it.
+        String inner = "x:P s:containsBehavior x:K .\nx:C s:referencesMacroBehavior x:K .\nx:K a s:MacroBehavior ; s:hasInitialState x:F ; s:contains x:F , x:H , x:t9 .\n"
+                + "x:F a s:DoState . x:H a s:DoState .\nx:t9 a a:TriggerDoTransition ; s:hasSourceState x:F ; s:hasTargetState x:H .\n";
+        String deep = own + Models.implMacro("K", "F1-t9>H1 H1>R2") + Models.calls("C1", "K") + "y:K a:implements x:K .\n";
+        assertEquals("VALID", rules(x + inner, Models.impl(y, deep)));
+        VerificationReport r = Models.verify(x + inner, Models.impl(y + " A>B", deep + timeout));
+        assertTrue(r.toString().contains("\"K\" is given up without \"H\"") && r.toString().contains("\"M\" is given up without \"D\""), r.toString());
     }
 }

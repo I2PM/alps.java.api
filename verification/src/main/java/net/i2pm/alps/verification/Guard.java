@@ -1,5 +1,6 @@
 package net.i2pm.alps.verification;
 
+import net.i2pm.alps.api.ModelLayer;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.State;
 import net.i2pm.alps.api.Subject;
@@ -12,6 +13,7 @@ import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -71,6 +73,21 @@ record Guard(SubjectBehavior behavior, State first, List<State> states, boolean 
             }
         }
         return new Guard(guard, first, guard.guardedStates(), guard.related(StandardPass.guardsState).isEmpty(), returns, jumps, ends);
+    }
+
+    /**
+     * Rule B24: whether this guard is on a layer with a higher priority (a smaller number) than the other one, so that it
+     * can interrupt it. Empty if the model does not say.
+     */
+    Optional<Boolean> isAbove(Guard other, PassProcessModel model) {
+        OptionalInt own = layer(model);
+        OptionalInt theirs = other.layer(model);
+        return own.isEmpty() || theirs.isEmpty() ? Optional.empty() : Optional.of(own.getAsInt() < theirs.getAsInt());
+    }
+
+    private OptionalInt layer(PassProcessModel model) {
+        return behavior.subject().stream().flatMap(s -> model.layers().stream().filter(l -> l.subjects().contains(s)))
+                .map(ModelLayer::priority).filter(OptionalInt::isPresent).mapToInt(OptionalInt::getAsInt).min();
     }
 
     /** Whether the interrupted state is always resumed, so that the guard changes nothing. */
