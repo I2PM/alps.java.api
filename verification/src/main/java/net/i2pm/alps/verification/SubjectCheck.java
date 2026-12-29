@@ -55,6 +55,8 @@ final class SubjectCheck {
         context.checkProvidedLinks();
         checkPriorities(context.x, true);
         checkPriorities(context.y, false);
+        checkDeactivated(context.x, true);
+        checkDeactivated(context.y, false);
         context.messages.checkParents();
         subjects(context.x).stream().filter(s -> isSupported(s, true)).forEach(s -> xSubjects.put(s.iri(), s));
         subjects(context.y).stream().filter(s -> isSupported(s, false)).forEach(ySubjects::add);
@@ -462,7 +464,7 @@ final class SubjectCheck {
         Set<SubjectBehavior> called = new LinkedHashSet<>();
         xSubjects.values().forEach(x -> {
             called.addAll(withMacros(x.behaviors()));
-            called.addAll(withMacros(Guard.of(x, context.x)));
+            called.addAll(withMacros(Guard.all(x, context.x)));
         });
         for (SubjectBehavior b : context.x.elements(SubjectBehavior.class)) {
             if (b.kind() == SubjectBehavior.Kind.MACRO && !called.contains(b)) {
@@ -565,6 +567,23 @@ final class SubjectCheck {
             case EXTENSION -> context.notSupported(spec, b, "The " + b.kind().name().toLowerCase()
                     + " behavior " + Names.quoted(b) + " of " + Names.quoted(s) + " is not supported yet.");
             default -> { }
+        }
+    }
+
+    /** Rule B27: reports guards that never become active because of their priority. */
+    private void checkDeactivated(PassProcessModel model, boolean spec) {
+        for (Subject s : model.subjects()) {
+            if (s.extendedSubject().isPresent()) continue;
+            for (SubjectBehavior b : Guard.all(s, model)) {
+                switch (Guard.status(b, s, model)) {
+                    case DEACTIVATED -> context.add("B27", Severity.WARNING, spec ? b : null, spec ? null : b, "The guard " + Names.quoted(b)
+                            + " is deactivated, because its layer has a lower priority (a greater number) than the normal behavior of "
+                            + Names.quoted(s) + ". " + (spec ? "So nothing follows from it." : "So it was ignored."));
+                    case UNCLEAR -> context.notSupported(spec, b, "Whether the guard " + Names.quoted(b) + " can interrupt the normal behavior of "
+                            + Names.quoted(s) + " everywhere is not clear, because its layer does not have a higher priority than all layers of that behavior.");
+                    default -> { }
+                }
+            }
         }
     }
 

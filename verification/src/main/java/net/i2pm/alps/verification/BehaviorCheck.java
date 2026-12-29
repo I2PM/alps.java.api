@@ -1048,7 +1048,12 @@ final class BehaviorCheck {
         if (ys.isEmpty()) {
             boolean unreadable = Guard.of(ySubject, context.y).stream()
                     .anyMatch(b -> context.implementedProvided(b).contains(xb.iri()));
-            if (!unreadable) {
+            Optional<SubjectBehavior> deactivated = Guard.all(ySubject, context.y).stream()
+                    .filter(b -> context.implementedProvided(b).contains(xb.iri())).findFirst();
+            if (!unreadable && deactivated.isPresent()) {
+                context.error("B22", xb, deactivated.get(), "The guard " + Names.quoted(deactivated.get()) + " implements the guard "
+                        + Names.quoted(xb) + ", but it is deactivated: its layer has a lower priority than the normal behavior.");
+            } else if (!unreadable) {
                 context.error("B22", xb, ySubject, "No guard of " + Names.quoted(ySubject) + " implements the guard "
                         + Names.quoted(xb) + ".");
             }

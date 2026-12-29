@@ -415,4 +415,46 @@ class GuardTest {
         assertEquals("B25", rules(x + only("A"), Models.impl(y, own + Models.implGuard("W", "W1>R", "D1"))));
         assertEquals("VALID", rules(x + only("C"), Models.impl(y, own + Models.implGuard("W", "W1>R", "D1"))));
     }
+
+    /** The normal behavior on a layer with this priority. */
+    private static String base(String prefix, String text, int priority) {
+        return text + "%1$sL0 a s:ModelLayer , a:ModelLayer ; s:contains %1$sP ; s:hasPriorityNumber %2$d .\n%1$s%3$s s:contains %1$sL0 .\n"
+                .formatted(prefix, priority, prefix.equals("x:") ? "X" : "Y");
+    }
+
+    /** Rule B27: a guard below the normal behavior never becomes active. */
+    @Test
+    void aGuardBelowTheNormalBehavior() {
+        String x = Models.spec("A std:t1 B", "");
+        String y = "S>A A-t1>B B>E";
+        String ends = layered("y:", Models.impl(y, Models.implGuard("W", "W1>WK", "")), "W", 5);
+        assertEquals("B7", rules(x, ends));
+        assertEquals("B7", rules(x, base("y:", ends, 6)));
+        assertEquals("VALID", rules(x, base("y:", ends, 4)));
+        assertTrue(Models.verify(x, base("y:", ends, 4)).findings(Severity.WARNING).stream().anyMatch(f -> f.rule().equals("B27")));
+        assertTrue(Models.verify(x, base("y:", ends, 5)).toString().contains("is not clear"));
+        // Another layer of the normal behavior lies above the guard.
+        assertTrue(Models.verify(x, base("y:", ends, 6) + "y:L2 a a:ModelLayer ; s:contains y:P ; s:hasPriorityNumber 2 . y:Y s:contains y:L2 .\n")
+                .toString().contains("is not clear"));
+        // It does not count as an additional guard either.
+        assertEquals("B25", rules(x + only("A"), base("y:", ends, 6)).replace("B25 B7", "B25"));
+        assertEquals("VALID", rules(x + only("A"), base("y:", ends, 4)));
+        assertEquals("VALID", rules("x:X a s:PASSProcessModel ; s:contains x:P .\nx:P a a:AbstractSubject ; a:additionalGuardsAllowed false .\n", base("y:", ends, 4)));
+    }
+
+    @Test
+    void aDeactivatedGuardFulfilsAndDemandsNothing() {
+        String x = layered("x:", Models.spec("A prec:t1 B", Models.specGuard("G", "F std:t8 H; H std:t9 R", "")), "G", 5);
+        String y = "S>A A-t1>B B>E";
+        String own = layered("y:", Models.impl(y, OWN), "G", 5);
+        assertEquals("VALID", rules(base("x:", x, 6), base("y:", own, 6)));
+        assertEquals("B22", rules(base("x:", x, 6), base("y:", own, 4)));
+        assertTrue(Models.verify(base("x:", x, 6), base("y:", own, 4)).toString().contains("but it is deactivated"));
+        assertEquals("B22", rules(base("x:", x, 6), Models.impl(y, "")));
+        assertEquals("VALID", rules(base("x:", x, 4), Models.impl(y, "")));
+        assertEquals("VALID", rules(base("x:", x, 4), base("y:", own, 4)));
+        // X does not really have the guard, so it is an additional one in Y.
+        assertEquals("B25", rules(base("x:", x, 4) + only("A"), base("y:", own, 6)));
+        assertEquals("VALID", rules(base("x:", x, 6) + only("A"), base("y:", own, 6)));
+    }
 }

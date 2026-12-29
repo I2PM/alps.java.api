@@ -35,8 +35,31 @@ record Guard(SubjectBehavior behavior, State first, List<State> states, boolean 
                 || b.subject().filter(s -> s.kind() == Subject.Kind.GUARD_EXTENSION).isPresent();
     }
 
-    /** The guard behaviors of a subject: its own and those of its guard extensions. */
+    /** Whether a guard can interrupt the normal behavior of its subject at all (B27). */
+    enum Status { ACTIVE, DEACTIVATED, UNCLEAR }
+
+    /**
+     * Rule B27: a guard on a layer with a lower priority (a greater number) than the normal behavior is deactivated. With
+     * extension layers the normal behavior can lie on several layers. If a priority is missing, the guard is active.
+     */
+    static Status status(SubjectBehavior guard, Subject subject, PassProcessModel model) {
+        List<ModelLayer> normal = model.layers().stream().filter(l -> l.subjects().contains(subject)).toList();
+        List<ModelLayer> own = model.layers().stream()
+                .filter(l -> guard.subject().filter(s -> !s.equals(subject) && l.subjects().contains(s)).isPresent()).toList();
+        if (own.stream().anyMatch(normal::contains)) return Status.ACTIVE;
+        OptionalInt priority = own.stream().map(ModelLayer::priority).filter(OptionalInt::isPresent).mapToInt(OptionalInt::getAsInt).min();
+        List<Integer> others = normal.stream().map(ModelLayer::priority).filter(OptionalInt::isPresent).map(OptionalInt::getAsInt).toList();
+        if (priority.isEmpty() || others.stream().allMatch(p -> priority.getAsInt() < p)) return Status.ACTIVE;
+        return others.stream().allMatch(p -> priority.getAsInt() > p) ? Status.DEACTIVATED : Status.UNCLEAR;
+    }
+
+    /** The guard behaviors of a subject that can become active: its own and those of its guard extensions. */
     static List<SubjectBehavior> of(Subject subject, PassProcessModel model) {
+        return all(subject, model).stream().filter(b -> status(b, subject, model) != Status.DEACTIVATED).toList();
+    }
+
+    /** The guard behaviors of a subject, including deactivated ones. */
+    static List<SubjectBehavior> all(Subject subject, PassProcessModel model) {
         Set<SubjectBehavior> result = new LinkedHashSet<>(subject.behaviors());
         for (Subject s : model.subjects()) {
             if (s.extendedSubject().filter(subject::equals).isPresent()) result.addAll(s.behaviors());
