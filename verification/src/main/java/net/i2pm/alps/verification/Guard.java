@@ -44,6 +44,22 @@ record Guard(SubjectBehavior behavior, State first, List<State> states, boolean 
         return result.stream().filter(b -> isGuard(b) && !b.states().isEmpty()).toList();
     }
 
+    /** A behavior and all macros it calls, directly or through other macros. */
+    static Set<SubjectBehavior> withMacros(SubjectBehavior behavior) {
+        Set<SubjectBehavior> result = new LinkedHashSet<>();
+        Deque<SubjectBehavior> todo = new ArrayDeque<>(List.of(behavior));
+        while (!todo.isEmpty()) {
+            SubjectBehavior b = todo.poll();
+            if (result.add(b)) BehaviorCheck.states(b).forEach(s -> s.macroBehavior().ifPresent(todo::add));
+        }
+        return result;
+    }
+
+    /** Whether it is limited to certain states and one of them is in this behavior or a macro it calls. */
+    boolean isLimitedTo(SubjectBehavior behavior) {
+        return !whole && withMacros(behavior).stream().flatMap(b -> BehaviorCheck.states(b).stream()).anyMatch(states::contains);
+    }
+
     /** The first state of a guard: its initial state, or its only guard receive state. */
     static Optional<State> first(SubjectBehavior guard) {
         return guard.initialState().or(() -> {

@@ -38,6 +38,10 @@ final class AdditionalGuards {
     private final Map<String, PassElement> protectedStates = new LinkedHashMap<>();
     private final Map<Conflict, Set<String>> conflicts = new LinkedHashMap<>();
     private final Set<List<Object>> visited = new HashSet<>();
+    private List<Guard> yGuards = List.of();
+
+    /** The guard that the checked states belong to, or none: a guard of X and the one of Y that implements it. */
+    private record Host(Guard x, Guard y) { }
 
     AdditionalGuards(Context context, Subject xSubject, SubjectBehavior xBehavior, List<Guard> xGuards) {
         this.context = context;
@@ -57,6 +61,7 @@ final class AdditionalGuards {
 
     /** Checks a behavior of Y that implements the one of X, with the guards of its subject. */
     void check(SubjectBehavior yBehavior, List<Guard> yGuards) {
+        this.yGuards = yGuards;
         Segments segments = Segments.of(yBehavior);
         for (State s : BehaviorCheck.states(yBehavior)) {
             List<State> places = new ArrayList<>(List.of(s));
@@ -66,48 +71,61 @@ final class AdditionalGuards {
             List<Intruder> intruders = yGuards.stream().filter(g -> g.whole() || g.states().contains(s))
                     .filter(g -> !isUnreadable(g) && inX(g).stream().noneMatch(x -> x.whole() || x.states().stream().anyMatch(t -> links.contains(t.iri()))))
                     .map(g -> new Intruder(g, true)).toList();
-            check(s, links, isForbidden(xBehavior) ? xBehavior : null, intruders);
+            check(s, links, isForbidden(xBehavior) ? xBehavior : null, intruders, new Host(null, null));
         }
         for (Guard g : yGuards) {
-            for (Guard x : inX(g)) checkInside(g.behavior(), intruders(x, g, yGuards));
+            for (Guard x : inX(g)) {
+                Host host = new Host(x, g);
+                checkInside(g.behavior(), yGuards.stream().filter(Guard::whole).flatMap(o -> intruder(o, host, Set.of()).stream()).toList(), host, null);
+            }
         }
         report();
     }
 
-    /** The guards that can interrupt a guard of Y (B24), but not the one of X that it implements. */
-    private List<Intruder> intruders(Guard x, Guard y, List<Guard> yGuards) {
-        List<Intruder> result = new ArrayList<>();
-        for (Guard other : yGuards) {
-            if (other.equals(y) || !other.whole() || isUnreadable(other)) continue;
-            Optional<Boolean> above = other.isAbove(y, context.y);
-            if (above.isPresent() && !above.get()) continue;
-            List<Optional<Boolean>> same = inX(other).stream().filter(Guard::whole).map(g -> g.isAbove(x, context.x)).toList();
-            if (same.contains(Optional.of(true))) continue;
-            result.add(new Intruder(other, above.isPresent() && !same.contains(Optional.<Boolean>empty())));
-        }
-        return result;
+    /**
+     * This guard, if it can interrupt states inside a guard or macro (B24) and X does not have it there.
+     *
+     * @param links what the interrupted state implements, if the guard is limited to certain states
+     */
+    private Optional<Intruder> intruder(Guard g, Host host, Set<String> links) {
+        if (g.equals(host.y()) || isUnreadable(g)) return Optional.empty();
+        List<Guard> same = inX(g).stream().filter(x -> x.whole() || x.states().stream().anyMatch(t -> links.contains(t.iri()))).toList();
+        if (host.y() == null) return same.isEmpty() ? Optional.of(new Intruder(g, true)) : Optional.empty();
+        Optional<Boolean> above = g.isAbove(host.y(), context.y);
+        if (above.isPresent() && !above.get()) return Optional.empty();
+        List<Optional<Boolean>> known = same.stream().map(x -> x.isAbove(host.x(), context.x)).toList();
+        if (known.contains(Optional.of(true))) return Optional.empty();
+        return Optional.of(new Intruder(g, above.isPresent() && !known.contains(Optional.<Boolean>empty())));
     }
 
-    /** A macro or guard: all its states are interrupted by the same guards. */
-    private void checkInside(SubjectBehavior provided, List<Intruder> intruders) {
-        if (intruders.isEmpty() || !visited.add(List.of(provided, intruders))) return;
+    /**
+     * A macro or guard: all its states are interrupted by the same guards, and by those that name them.
+     *
+     * @param around what protects the state that calls the macro, or null
+     */
+    private void checkInside(SubjectBehavior provided, List<Intruder> intruders, Host host, PassElement around) {
+        if (!visited.add(java.util.Arrays.asList(provided, intruders, host, around))) return;
         Set<String> links = new LinkedHashSet<>(context.implementedProvided(provided));
         links.add(provided.iri());
-        PassElement source = links.stream().map(context::inX).flatMap(Optional::stream).filter(AdditionalGuards::isForbidden).findFirst().orElse(null);
-        for (State s : BehaviorCheck.states(provided)) check(s, links(s), source, intruders);
+        PassElement source = links.stream().map(context::inX).flatMap(Optional::stream).filter(AdditionalGuards::isForbidden).findFirst().orElse(around);
+        for (State s : BehaviorCheck.states(provided)) {
+            Set<Intruder> all = new LinkedHashSet<>(intruders);
+            yGuards.stream().filter(g -> !g.whole() && g.states().contains(s)).forEach(g -> intruder(g, host, links(s)).ifPresent(all::add));
+            check(s, links(s), source, List.copyOf(all), host);
+        }
     }
 
-    private void check(State s, Set<String> links, PassElement behavior, List<Intruder> intruders) {
-        if (intruders.isEmpty()) return;
+    private void check(State s, Set<String> links, PassElement behavior, List<Intruder> intruders, Host host) {
         PassElement source = links.stream().map(protectedStates::get).filter(java.util.Objects::nonNull).findFirst()
                 .orElse(behavior != null ? behavior : isForbidden(xSubject) ? xSubject : null);
+        PassElement found = source;
         if (source != null) {
             intruders.forEach(i -> conflicts.computeIfAbsent(new Conflict(i, source), k -> new LinkedHashSet<>()).add(Names.quoted(s)));
         }
-        s.macroBehavior().ifPresent(m -> checkInside(m, intruders));
+        s.macroBehavior().ifPresent(m -> checkInside(m, intruders, host, found));
         // Y can also call the macro of X itself.
         for (PassElement m : s.related(StandardPass.referencesMacroBehavior)) {
-            if (context.inX(m.iri()).orElse(null) instanceof SubjectBehavior macro) checkInside(macro, intruders);
+            if (context.inX(m.iri()).orElse(null) instanceof SubjectBehavior macro) checkInside(macro, intruders, host, found);
         }
     }
 

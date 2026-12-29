@@ -250,7 +250,14 @@ class GuardTest {
         String y = layered("y:", layered("y:", Models.impl("S>A A-t1>B B>E", OWN + Models.implGuard("V", "V1>VK", "")
                 + "y:V a:implements x:V . y:V1 a:implements x:V1 . y:VK a:implements x:V2 . y:VT0 a:implements x:v .\n"), "G", 2), "V", 1);
         assertEquals("VALID", rules(layered("x:", layered("x:", x, "G", 2), "V", 1), y));
-        assertEquals("B7", rules(layered("x:", layered("x:", x, "G", 1), "V", 2), y));
+        assertEquals("B26 B7", rules(layered("x:", layered("x:", x, "G", 1), "V", 2), y));
+        // B26: the order alone counts, even if nothing is skipped. X without an order demands none.
+        String loose = Models.spec("A prec:t1 B", Models.specGuard("G", "F prec:t8 H; H prec:t9 R", "") + second);
+        assertEquals("B26", rules(layered("x:", layered("x:", loose, "G", 1), "V", 2), y));
+        assertEquals("VALID", rules(layered("x:", layered("x:", loose, "G", 2), "V", 1), y));
+        assertEquals("VALID", rules(layered("x:", layered("x:", loose, "G", 2), "V", 2), y.replace("s:hasPriorityNumber 2", "s:hasPriorityNumber 1")));
+        assertEquals("B26", rules(layered("x:", layered("x:", loose, "G", 2), "V", 1), y.replace("s:hasPriorityNumber 2", "s:hasPriorityNumber 1")));
+        assertEquals("NOT_FULLY_CHECKED", rules(layered("x:", layered("x:", loose, "G", 2), "V", 1), y.replace(" ; s:hasPriorityNumber 2", "")));
         assertEquals("NOT_FULLY_CHECKED", rules(x, y));
     }
 
@@ -350,5 +357,62 @@ class GuardTest {
         String direct = Models.impl(y, "y:A s:referencesMacroBehavior x:M .\n");
         assertEquals("B25", rules(x + only("M"), direct + Models.implGuard("W", "W1>R", "")));
         assertEquals("NOT_FULLY_CHECKED", rules(x, direct + Models.implGuard("W", "W1>WK", "")));
+    }
+
+    /** Two layers with one number get a warning. */
+    @Test
+    void layersWithTheSamePriority() {
+        String x = Models.spec("A prec:t1 B", Models.specGuard("G", "F std:t8 H; H std:t9 R", ""));
+        String own = Models.impl("S>A A-t1>B B>E", OWN + Models.implGuard("W", "W1>R", ""));
+        for (int g = 1; g <= 2; g++) {
+            VerificationReport r = Models.verify(x, layered("y:", layered("y:", own, "G", g), "W", 2));
+            assertEquals(g == 2, r.findings(Severity.WARNING).stream().anyMatch(f -> f.rule().equals("B24")), r.toString());
+        }
+    }
+
+    /** A guard limited to certain states can name states inside another guard. It is active when one of them is the current state. */
+    @Test
+    void aGuardGuardsStatesOfAnotherGuard() {
+        String x = Models.spec("A prec:t1 B", Models.specGuard("G", "F std:t8 H; H std:t9 R", ""));
+        for (String state : new String[] {"F1", "H1"}) {
+            String own = Models.impl("S>A A-t1>B B>E", OWN + Models.implGuard("W", "W1>WK", state));
+            assertEquals("B7", rules(x, layered("y:", layered("y:", own, "G", 2), "W", 1)), state);
+            assertEquals("VALID", rules(x, layered("y:", layered("y:", own, "G", 1), "W", 2)), state);
+            assertEquals("NOT_FULLY_CHECKED", rules(x, own), state);
+        }
+        String back = Models.impl("S>A A-t1>B B>E", OWN + Models.implGuard("W", "W1>R", "F1"));
+        String above = layered("y:", layered("y:", back, "G", 2), "W", 1);
+        assertEquals("VALID", rules(x, above));
+        assertEquals("B25", rules(x + only("F"), above));
+        assertEquals("VALID", rules(x + only("H"), above));
+        assertEquals("VALID", rules(x + only("F"), layered("y:", layered("y:", back, "G", 1), "W", 2)));
+    }
+
+    @Test
+    void theSpecificationGuardsStatesOfAnotherGuard() {
+        String second = "x:P s:containsBehavior x:V .\nx:V a s:GuardBehavior ; s:hasInitialState x:V1 ; s:contains x:V1 , x:V2 , x:v ; s:guardsState x:F .\n"
+                + "x:V1 a s:DoState . x:V2 a s:DoState , s:EndState . x:v a s:DoTransition ; s:hasSourceState x:V1 ; s:hasTargetState x:V2 .\n";
+        String x = layered("x:", layered("x:", Models.spec("A prec:t1 B", Models.specGuard("G", "F std:t8 H; H std:t9 R", "") + second), "G", 2), "V", 1);
+        String link = "y:V a:implements x:V . y:V1 a:implements x:V1 . y:VK a:implements x:V2 . y:VT0 a:implements x:v .\n";
+        String[][] cases = {{"F1", "VALID"}, {"H1", "B22 B7"}, {"F1,H1", "B7"}, {"A", "B22 B8"}};
+        for (String[] c : cases) {
+            String y = Models.impl("S>A A-t1>B B>E", OWN + Models.implGuard("V", "V1>VK", c[0]) + link);
+            assertTrue(rules(x, layered("y:", layered("y:", y, "G", 2), "V", 1)).startsWith(c[1].split(" ")[0]), c[0] + Models.verify(x, layered("y:", layered("y:", y, "G", 2), "V", 1)));
+        }
+    }
+
+    @Test
+    void aGuardGuardsStatesOfAMacro() {
+        String x = Models.spec("A prec:t1 B", Models.specMacro("M", "A", "C", "C std:t8 D; D std:t9 R"));
+        String own = Models.implMacro("M", "C1-t8>D1 D1-t9>R") + Models.calls("A", "M") + "y:M a:implements x:M . y:C1 a:implements x:C . y:D1 a:implements x:D .\n";
+        String y = "S>A A-t1>B B>E";
+        assertEquals("VALID", rules(x, Models.impl(y, own)));
+        assertEquals("B7", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>WK", "C1"))));
+        assertEquals("B7", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>JB", "D1"))));
+        assertEquals("VALID", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>JA", "D1"))));
+        assertEquals("VALID", rules(x, Models.impl(y, own + Models.implGuard("W", "W1>R", "D1"))));
+        assertEquals("B25", rules(x + only("D"), Models.impl(y, own + Models.implGuard("W", "W1>R", "D1"))));
+        assertEquals("B25", rules(x + only("A"), Models.impl(y, own + Models.implGuard("W", "W1>R", "D1"))));
+        assertEquals("VALID", rules(x + only("C"), Models.impl(y, own + Models.implGuard("W", "W1>R", "D1"))));
     }
 }

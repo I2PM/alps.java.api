@@ -1,5 +1,6 @@
 package net.i2pm.alps.verification;
 
+import net.i2pm.alps.api.ModelLayer;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.State;
@@ -52,6 +53,8 @@ final class SubjectCheck {
         context.checkLinks();
         context.checkCalls();
         context.checkProvidedLinks();
+        checkPriorities(context.x, true);
+        checkPriorities(context.y, false);
         context.messages.checkParents();
         subjects(context.x).stream().filter(s -> isSupported(s, true)).forEach(s -> xSubjects.put(s.iri(), s));
         subjects(context.y).stream().filter(s -> isSupported(s, false)).forEach(ySubjects::add);
@@ -563,6 +566,18 @@ final class SubjectCheck {
                     + " behavior " + Names.quoted(b) + " of " + Names.quoted(s) + " is not supported yet.");
             default -> { }
         }
+    }
+
+    /** Two layers with the same priority: which one comes first is not clear (B24). */
+    private void checkPriorities(PassProcessModel model, boolean spec) {
+        Map<Integer, List<ModelLayer>> layers = new java.util.TreeMap<>();
+        for (ModelLayer l : model.layers()) l.priority().ifPresent(p -> layers.computeIfAbsent(p, k -> new ArrayList<>()).add(l));
+        layers.forEach((p, same) -> {
+            if (same.size() < 2) return;
+            context.add("B24", Severity.WARNING, spec ? same.getFirst() : null, spec ? null : same.getFirst(), "The layers "
+                    + String.join(", ", same.stream().map(Names::quoted).toList()) + " have the same priority number " + p
+                    + ". Every layer of a model should have its own.");
+        });
     }
 
     static Optional<SubjectBehavior> mainBehavior(Subject s) {

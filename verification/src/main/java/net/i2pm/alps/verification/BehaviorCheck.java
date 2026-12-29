@@ -121,6 +121,16 @@ final class BehaviorCheck {
     private record Interrupter(String name, boolean permitted, boolean restarts) { }
 
     private List<Interrupter> interrupters = List.of();
+
+    /**
+     * A guard that is limited to certain states and may name some inside this macro or guard (B24).
+     *
+     * @param inX       the guards of X it implements that can interrupt here
+     * @param permitted whether what X allows is not known
+     */
+    private record Limited(Guard guard, List<Guard> inX, boolean permitted, boolean restarts) { }
+
+    private List<Limited> limited = List.of();
     /** The numbers that stand for an interruption after which this macro or guard is not continued. */
     private final Set<Integer> abandoned = new HashSet<>();
     /** Only when paths are compared: the check of the whole behavior. */
@@ -177,6 +187,7 @@ final class BehaviorCheck {
     void run() {
         List<String> pair = new ArrayList<>(List.of(xSubject.iri(), ySubject.iri(), xBehavior.iri(), yBehavior.iri()));
         interrupters.forEach(i -> pair.add(i.name() + i.permitted() + i.restarts()));
+        limited.forEach(l -> pair.add(l.guard().behavior().iri() + l.permitted() + l.restarts() + l.inX().stream().map(x -> x.behavior().iri()).toList()));
         if (!context.compared.add(pair)) return;
         boolean supported = isSupported(xBehavior, true);
         if (!readY() || !supported || !readX()) return;
@@ -855,15 +866,29 @@ final class BehaviorCheck {
         });
         if (!complete) return false;
         for (Guard x : xGuards) checkGuard(x, all);
+        checkOrder(xGuards, all);
         return true;
     }
 
     /** Rule B24: adds the guards that can interrupt this macro or guard. */
     private void readInterrupters() {
-        if (interrupters.isEmpty()) return;
+        if (interrupters.isEmpty() && limited.isEmpty()) return;
+        List<Limited> here = new ArrayList<>();
+        for (Limited l : limited) {
+            List<String> wrong = new ArrayList<>();
+            Guard g = Segments.of(yBehavior).withInside(l.guard(), wrong);
+            wrong.forEach(w -> context.error("H7", null, l.guard().behavior(), "The guard " + Names.quoted(l.guard().behavior()) + " " + w + "."));
+            if (g != null) here.add(new Limited(g, l.inX(), l.permitted(), l.restarts()));
+        }
         forEveryPlace(y -> {
             if (isReturn(state(y)) || state(y).kind() == State.Kind.REFERENCE) return true;
-            for (Interrupter i : interrupters) {
+            List<Interrupter> all = new ArrayList<>(interrupters);
+            for (Limited l : here) {
+                if (!l.guard().states().contains(state(y))) continue;
+                all.add(new Interrupter("guard " + Names.of(l.guard().behavior()),
+                        l.permitted() || l.inX().stream().anyMatch(x -> isGuardedInX(x, y)), l.restarts()));
+            }
+            for (Interrupter i : all) {
                 int n = flow.addGuard(y, !i.restarts(), i.permitted());
                 yStates.add(state(y));
                 guardNames.put(n, i.name());
@@ -903,6 +928,79 @@ final class BehaviorCheck {
     private boolean comesBack(java.util.Collection<Integer> from, State y) {
         Predicate<Flow.Step> again = s -> !guardNames.containsKey(s.state()) && state(s.state()).equals(y);
         return from.stream().allMatch(n -> flow.obligation(n, 0, (s, m) -> 0, again.negate(), again) == null);
+    }
+
+    /** The guards that may name states inside a macro called in this state. */
+    private List<Limited> limitedIn(State y) {
+        if (Context.isProvided(yBehavior)) return limited.stream().map(l -> new Limited(l.guard(), l.inX(), l.permitted(), false)).toList();
+        return yGuards.keySet().stream().filter(g -> !g.whole()).map(g -> new Limited(g, yGuards.get(g), unknownGuards.contains(g),
+                !g.ends() && g.jumps().stream().allMatch(t -> t.equals(y) || number.containsKey(t) && comesBack(List.of(number.get(t)), y)))).toList();
+    }
+
+    /** The guards limited to certain states that can interrupt a guard of Y in these states. */
+    private List<Limited> limitedIn(Guard x, Guard y) {
+        List<Limited> result = new ArrayList<>();
+        for (Guard other : yGuards.keySet()) {
+            if (other.equals(y) || !other.isLimitedTo(y.behavior())) continue;
+            Optional<Boolean> above = other.isAbove(y, context.y);
+            if (above.isPresent() && !above.get()) continue;
+            if (above.isEmpty() || yGuards.get(other).stream().anyMatch(g -> g.isAbove(x, context.x).isEmpty())) {
+                context.notSupported(false, y.behavior(), "Whether the guard " + Names.quoted(other.behavior()) + " can interrupt the guard "
+                        + Names.quoted(y.behavior()) + " is not known, because a layer or its priority number is missing.");
+                continue;
+            }
+            result.add(new Limited(other, yGuards.get(other).stream().filter(g -> g.isAbove(x, context.x).orElse(false)).toList(),
+                    unknownGuards.contains(other), false));
+        }
+        return result;
+    }
+
+    /** Rule B26: if X gives one guard a higher priority than another, Y must do that too. */
+    private void checkOrder(List<Guard> xGuards, List<Guard> all) {
+        for (Guard first : xGuards) {
+            for (Guard second : xGuards) {
+                if (!first.isAbove(second, context.x).orElse(false)) continue;
+                for (Guard a : all) {
+                    if (!context.implementedProvided(a.behavior()).contains(first.behavior().iri())) continue;
+                    for (Guard b : all) {
+                        if (a.equals(b) || !context.implementedProvided(b.behavior()).contains(second.behavior().iri())) continue;
+                        Optional<Boolean> above = a.isAbove(b, context.y);
+                        if (above.isEmpty()) {
+                            context.notSupported(false, a.behavior(), "Whether the guard " + Names.quoted(a.behavior())
+                                    + " has a higher priority than " + Names.quoted(b.behavior())
+                                    + " is not known, because a layer or its priority number is missing.");
+                        } else if (!above.get()) {
+                            context.error("B26", first.behavior(), a.behavior(), "The guard " + Names.quoted(a.behavior())
+                                    + " must be on a layer with a higher priority (a smaller number) than " + Names.quoted(b.behavior())
+                                    + ", as " + Names.quoted(first.behavior()) + " is in the specification.");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Rule B22 for the states inside macros and other guards that a guard of X covers. */
+    private void addOpenInside(Guard x, List<Guard> ys, List<Guard> all, Set<State> open) {
+        Set<SubjectBehavior> inside = new LinkedHashSet<>(Guard.withMacros(yBehavior));
+        inside.remove(yBehavior);
+        for (Guard host : all) {
+            Set<String> links = context.implementedProvided(host.behavior());
+            Set<SubjectBehavior> own = Guard.withMacros(host.behavior());
+            inside.addAll(own);
+            boolean above = x.whole() && guards(xSubject, xBehavior, true).stream()
+                    .anyMatch(h -> links.contains(h.behavior().iri()) && x.isAbove(h, context.x).orElse(false));
+            if (above) {
+                states(host.behavior()).stream().filter(s -> !isReturn(s) && s.kind() != State.Kind.REFERENCE)
+                        .filter(s -> ys.stream().noneMatch(g -> g.whole() || g.states().contains(s))).forEach(open::add);
+            }
+        }
+        for (SubjectBehavior b : inside) {
+            for (State s : states(b)) {
+                if (x.states().stream().anyMatch(t -> Context.implemented(s).contains(t.iri()))
+                        && ys.stream().noneMatch(g -> g.whole() || g.states().contains(s))) open.add(s);
+            }
+        }
     }
 
     /** What can interrupt a guard of Y that implements one of X: guards of the whole behavior on a layer above it. */
@@ -956,19 +1054,21 @@ final class BehaviorCheck {
             }
             return;
         }
-        Set<Integer> open = new TreeSet<>();
+        Set<State> open = new LinkedHashSet<>();
         for (int y = 0; y < yStates.size(); y++) {
             int n = y;
-            if (!guardNames.containsKey(y) && isGuardedInX(x, y) && ys.stream().noneMatch(g -> guards(g, n))) open.add(y);
+            if (!guardNames.containsKey(y) && isGuardedInX(x, y) && ys.stream().noneMatch(g -> guards(g, n))) open.add(state(y));
         }
+        addOpenInside(x, ys, yGuards, open);
         if (!open.isEmpty()) {
             context.error("B22", xb, ys.getFirst().behavior(), "The guard " + Names.quoted(ys.getFirst().behavior()) + " must guard "
                     + (x.whole() ? "the whole behavior" : "every state that implements a guarded one") + ", but it does not guard "
-                    + String.join(", ", open.stream().map(y -> Names.quoted(state(y))).distinct().toList()) + ".");
+                    + String.join(", ", open.stream().map(Names::quoted).distinct().toList()) + ".");
         }
         for (Guard g : ys) {
             BehaviorCheck check = new BehaviorCheck(context, implementers, xExchanges, xSubject, ySubject, xb, g.behavior());
             check.interrupters = interruptersOf(x, g);
+            check.limited = limitedIn(x, g);
             check.run();
             if (!Context.implemented(g.first()).contains(x.first().iri())) {
                 context.error("B22", x.first(), g.first(), "The guard " + Names.quoted(g.behavior()) + " starts with "
@@ -1722,6 +1822,7 @@ final class BehaviorCheck {
             BehaviorCheck check = new BehaviorCheck(context, implementers, xExchanges, xSubject, parts.get(partOf.get(number.get(y))), xMacro, own.get());
             check.interrupters = new ArrayList<>(top.interruptersOf(y));
             check.interrupters.addAll(timeoutsOf(x, y));
+            check.limited = top.limitedIn(y);
             check.run();
         } else {
             context.notSupported(true, x, "The macro that " + Names.quoted(x) + " calls is not available.");
