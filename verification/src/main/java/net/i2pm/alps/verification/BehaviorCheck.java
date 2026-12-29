@@ -60,7 +60,7 @@ final class BehaviorCheck {
     }
 
     /** More situations in one choice segment are not checked. */
-    private static final int MAX_SITUATIONS = 20_000;
+    private static final int MAX_SITUATIONS = 100_000;
 
     private final Context context;
     /** IRI of a subject of X to the subjects and groups of Y that may be the partner of a message in its place. */
@@ -101,8 +101,22 @@ final class BehaviorCheck {
     private Segments.Path yPath;
     /** Where a run can be right after a transition that lies in a path. */
     private final Map<Transition, Set<Integer>> afterInPath = new HashMap<>();
-    /** All numbers of each choice segment of Y: itself, the states in it and what lies between them. */
-    private final Map<State, Set<Integer>> insideSegment = new HashMap<>();
+    /** The flattened choice segments of Y (without those inside others), and the situation each of their numbers stands for. */
+    private final Map<State, Situations> situations = new LinkedHashMap<>();
+    private final Map<Integer, Situations.Situation> situationOf = new HashMap<>();
+    /** Numbers of states in a segment that no run has reached so far. */
+    private final Set<Integer> unreached = new HashSet<>();
+    /** The guards of Y that do not always return, those of X they implement, and the numbers that stand for them. */
+    private final Map<Guard, List<Guard>> yGuards = new LinkedHashMap<>();
+    /** Guards that implement one of X that cannot be checked. */
+    private final Set<Guard> unknownGuards = new HashSet<>();
+    private final Map<Integer, Guard> guardOf = new HashMap<>();
+    /** Only when paths are compared: the check of the whole behavior. */
+    private BehaviorCheck top = this;
+    /** Whether something only Y has can end a segment around the compared paths. */
+    private boolean interruptedAbove;
+    /** The states of X that stand for all with the same meaning, by their target ("" for a return). */
+    private final Map<String, State> firstOfItsKind = new HashMap<>();
     /** Numbers in {@link #flow} for "a path was just finished", where the run is in no state. */
     private final Set<Integer> between = new HashSet<>();
     private List<Edge> edges = new ArrayList<>();
@@ -134,6 +148,7 @@ final class BehaviorCheck {
         this(whole.context, whole.implementers, whole.xExchanges, whole.xSubject, part, whole.xBehavior, whole.yBehavior);
         this.xPath = xPath;
         this.yPath = yPath;
+        this.top = whole.top;
     }
 
     /** The states of a behavior, including those inside groups and segments. */
@@ -151,7 +166,7 @@ final class BehaviorCheck {
         if (!context.compared.add(List.of(xSubject.iri(), ySubject.iri(), xBehavior.iri(), yBehavior.iri()))) return;
         boolean supported = isSupported(xBehavior, true);
         if (!readY() || !supported || !readX()) return;
-        if (!Context.isProvided(xBehavior) && !Context.isProvided(yBehavior)) readGuards();
+        if (!Context.isProvided(xBehavior) && !Context.isProvided(yBehavior) && !readGuards()) return;
         if (open) readGaps();
         checkRules();
         checkSegments();
@@ -317,7 +332,6 @@ final class BehaviorCheck {
             return false;
         }
         Segments segments = Segments.of(behavior);
-        if (segments.isNested()) kinds.add("choice segments inside each other, which should be avoided anyway");
         boolean open = !guard && (spec || isOpen(behavior));
         if (!spec && open && !segments.isEmpty()) {
             boolean unclear = states(behavior).stream().anyMatch(s -> s.kind() == State.Kind.PLACEHOLDER && segments.pathOf(s) != null)
@@ -395,7 +409,7 @@ final class BehaviorCheck {
             flow.initial = addGap(state(0));
             for (int y = 0; y < count; y++) if (!entered.contains(y)) flow.addTransition(flow.initial, y);
             // A choice segment that nothing leads to can come first too.
-            for (State segment : ySegments.segments()) {
+            for (State segment : situations.keySet()) {
                 int n = number.get(segment);
                 boolean comes = false;
                 for (int y = 0; y < count; y++) comes |= flow.next(y).contains(n);
@@ -407,7 +421,7 @@ final class BehaviorCheck {
     }
 
     private boolean isPartOfSegment(int y) {
-        return insideSegment.values().stream().anyMatch(ys -> ys.contains(y));
+        return situationOf.containsKey(y) || unreached.contains(y);
     }
 
     private int addGap(State near) {
@@ -418,8 +432,12 @@ final class BehaviorCheck {
         return gap;
     }
 
-    /** The two paths are read like small behaviors of their own; reaching the path itself again is their end. */
-    private boolean readPath(boolean open) {
+    /**
+     * The two paths are read like small behaviors of their own; reaching the path itself again is their end.
+     *
+     * @param interrupted whether something only Y has can end the segment before this path is finished
+     */
+    private boolean readPath(boolean open, boolean interrupted) {
         this.open = open;
         xSegments = Segments.of(xBehavior);
         ySegments = Segments.of(yBehavior);
@@ -431,12 +449,101 @@ final class BehaviorCheck {
             partOf.put(yStates.size(), 0);
             yStates.add(s);
         }
-        for (int from = 0; from < yStates.size(); from++) {
+        int count = yStates.size();
+        for (int from = 0; from < count; from++) {
+            if (state(from).kind() == State.Kind.CHOICE_SEGMENT) {
+                if (!readSegment(state(from), 0)) return false;
+                continue;
+            }
             for (Transition t : exits(from)) flow.addTransition(from, targetOf(t));
         }
         flow.initial = number.get(yPath.first());
         mayComeFirst.add(xPath.first().iri());
-        return readX();
+        return readJumps(interrupted) && readX();
+    }
+
+    private boolean liesIn(State s, Segments.Path path) {
+        return ySegments.pathsAround(s).stream().anyMatch(p -> p.state().equals(path.state()));
+    }
+
+    /** Adds what the guards of the whole behavior do to this path. */
+    private boolean readJumps(boolean interrupted) {
+        // Jumps into this path from where none of its states was before.
+        Set<Integer> before = new HashSet<>();
+        List<Integer> todo = new ArrayList<>(List.of(top.flow.initial));
+        while (!todo.isEmpty()) {
+            int n = todo.removeLast();
+            boolean guard = top.guardNames.containsKey(n);
+            if (top.flow.isPermitted(n) || !guard && !top.between.contains(n) && liesIn(top.state(n), yPath) || !before.add(n)) continue;
+            todo.addAll(top.flow.next(n));
+        }
+        int root = -1;
+        for (Guard g : top.yGuards.keySet()) {
+            List<State> jumps = g.jumps().stream().filter(s -> liesIn(s, yPath)).toList();
+            if (jumps.isEmpty()) continue;
+            if (before.stream().anyMatch(n -> g.equals(top.guardOf.get(n)))) {
+                if (root < 0) {
+                    root = flow.addState(false);
+                    yStates.add(yPath.first());
+                    guardNames.put(root, "...");
+                    flow.addTransition(root, flow.initial);
+                    flow.initial = root;
+                }
+                if (!addInterruption(root, "guard " + Names.of(g.behavior()), jumps)) return false;
+            }
+            if (!top.guards(g, top.number.get(yPath.first())) || top.isPermitted(g, top.number.get(yPath.first()))) continue;
+            if (!forEveryPlace(y -> addInterruption(y, "guard " + Names.of(g.behavior()), jumps))) return false;
+        }
+        // The segment must be entered again (H10), so the path starts again, unless it need not start.
+        if (!interrupted || yPath.optionalToEnd()) return true;
+        String name = "timeout or guard at " + Names.of(ySegments.segmentOf(ySegments.pathOf(yPath.state())));
+        return forEveryPlace(y -> {
+            if (state(y).equals(yPath.state())) return true;
+            int n = yStates.size();
+            if (!addInterruption(y, name, List.of(yPath.first()))) return false;
+            if (yPath.optionalToStart()) flow.addTransition(n, number.get(yPath.state()));
+            return true;
+        });
+    }
+
+    /** Runs {@code action} for every number a run can be at, including those it adds, until it returns false. */
+    private boolean forEveryPlace(Predicate<Integer> action) {
+        Set<Integer> done = new HashSet<>();
+        for (boolean more = true; more; ) {
+            more = false;
+            for (int y = 0; y < yStates.size(); y++) {
+                if (guardNames.containsKey(y) || unreached.contains(y) || !done.add(y)) continue;
+                if (!action.test(y)) return false;
+                more = true;
+            }
+        }
+        return true;
+    }
+
+    private boolean addInterruption(int y, String name, List<State> jumps) {
+        int n = flow.addGuard(y, false, false);
+        yStates.add(state(y));
+        guardNames.put(n, name);
+        for (State s : jumps) {
+            int to = jump(y, s);
+            if (to < 0) return false;
+            flow.addTransition(n, to);
+        }
+        return true;
+    }
+
+    /** The number where a run is after a jump from {@code y} to a state; -1 if there are too many situations. */
+    private int jump(int y, State target) {
+        State segment = null;
+        for (Segments.Path p : ySegments.pathsAround(target)) {
+            if (yPath != null && p.state().equals(yPath.state())) break;
+            segment = ySegments.segmentOf(p);
+        }
+        if (segment == null) return number.get(target);
+        Situations s = situations.get(segment);
+        Situations.Situation now = situationOf.get(y);
+        int to = number(s, s.jump(s.known.getOrDefault(now, -1) == y ? now : null, target));
+        return readSituations(s) ? to : -1;
     }
 
     /**
@@ -444,76 +551,73 @@ final class BehaviorCheck {
      * with where all paths are.
      */
     private boolean readSegment(State segment, int part) {
-        List<Segments.Path> paths = ySegments.paths(segment);
-        List<Transition> leaving = segment.outgoingTransitions().stream().filter(BehaviorCheck::isFlow).toList();
-        record Situation(State entered, List<State> at) { }
-        // Where a path is: null before it starts, the path itself when it is finished, else the state in it.
-        Map<Situation, Integer> known = new HashMap<>();
-        List<Situation> todo = new ArrayList<>();
+        Situations s = new Situations(ySegments, segment, part);
+        situations.put(segment, s);
         // A specification need not say what comes after the segment.
-        int gap = open && leaving.isEmpty() && !segment.isEndState() ? addGap(segment) : -1;
-        Set<Integer> inside = insideSegment.computeIfAbsent(segment, k -> new TreeSet<>());
-        inside.add(number.get(segment));
-        Situation start = new Situation(segment, new ArrayList<>(java.util.Collections.nCopies(paths.size(), null)));
-        known.put(start, number.get(segment));
-        todo.add(start);
-        while (!todo.isEmpty()) {
-            Situation now = todo.removeFirst();
-            int from = known.get(now);
-            if (known.size() > MAX_SITUATIONS) {
-                context.notSupported(false, segment, "There are too many ways through the choice segment " + Names.quoted(segment)
-                        + " to check them all.");
+        if (open && yPath == null && Situations.exits(segment).isEmpty() && !segment.isEndState()) s.gap = addGap(segment);
+        Situations.Situation start = s.start();
+        s.known.put(start, number.get(segment));
+        situationOf.put(number.get(segment), start);
+        s.todo.add(start);
+        if (!readSituations(s)) return false;
+        for (State inner : Segments.within(segment)) {
+            if (inner.kind() == State.Kind.GROUP || inner.kind() == State.Kind.CHOICE_SEGMENT_PATH || number.containsKey(inner)) continue;
+            unreached.add(yStates.size());
+            number.put(inner, flow.addState(false));
+            partOf.put(yStates.size(), part);
+            yStates.add(inner);
+        }
+        return true;
+    }
+
+    private int number(Situations s, Situations.Situation situation) {
+        Integer known = s.known.get(situation);
+        if (known != null) return known;
+        State entered = situation.entered();
+        Integer first = entered == null ? null : number.get(entered);
+        int result;
+        if (first != null && unreached.remove(first)) {
+            result = first;
+        } else {
+            result = flow.addState(false);
+            yStates.add(entered == null ? s.segment : entered);
+            partOf.put(result, s.part);
+            if (entered == null) between.add(result);
+            else number.putIfAbsent(entered, result);
+            if (!xStates.isEmpty()) addImplementing(result); // X was read before
+        }
+        s.known.put(situation, result);
+        situationOf.put(result, situation);
+        s.todo.add(situation);
+        return result;
+    }
+
+    private boolean readSituations(Situations s) {
+        List<Transition> leaving = Situations.exits(s.segment);
+        while (!s.todo.isEmpty()) {
+            Situations.Situation now = s.todo.removeFirst();
+            int from = s.known.get(now);
+            if (s.known.size() > MAX_SITUATIONS) {
+                context.notSupported(false, s.segment, "There are too many ways through the choice segment " + Names.quoted(s.segment)
+                        + " to check them all. The behavior rules of " + Names.quoted(yBehavior) + " were not checked.");
                 return false;
             }
-            boolean canLeave = true;
-            for (int p = 0; p < paths.size(); p++) {
-                Segments.Path path = paths.get(p);
-                State at = now.at().get(p);
-                List<Transition> steps = at == null || at.equals(path.state()) ? List.of()
-                        : at.outgoingTransitions().stream().filter(BehaviorCheck::isFlow).toList();
-                // A state without an exit finishes its path.
-                canLeave &= at == null ? path.optionalToStart() : steps.isEmpty() || path.optionalToEnd();
-                List<State> targets = at == null ? List.of(path.first()) : steps.stream().map(t -> t.target().orElseThrow()).toList();
-                for (int i = 0; i < targets.size(); i++) {
-                    State target = targets.get(i);
-                    List<State> then = new ArrayList<>(now.at());
-                    then.set(p, target);
-                    Situation next = new Situation(target.equals(path.state()) ? null : target, then);
-                    Integer to = known.get(next);
-                    if (to == null) {
-                        to = flow.addState(false);
-                        yStates.add(next.entered() == null ? segment : target);
-                        partOf.put(to, part);
-                        inside.add(to);
-                        if (next.entered() == null) between.add(to);
-                        else number.putIfAbsent(target, to);
-                        known.put(next, to);
-                        todo.add(next);
-                    }
-                    flow.addTransition(from, to);
-                    if (at != null) afterInPath.computeIfAbsent(steps.get(i), k -> new TreeSet<>()).add(to);
-                }
+            for (Situations.Step step : s.steps(now)) {
+                int to = number(s, step.to());
+                flow.addTransition(from, to);
+                if (step.by() != null) afterInPath.computeIfAbsent(step.by(), k -> new TreeSet<>()).add(to);
             }
-            if (canLeave && segment.isEndState()) flow.setEnd(from);
-            if (canLeave && gap >= 0) flow.addTransition(from, gap);
+            boolean canLeave = s.canLeave(now);
+            if (canLeave && (s.segment.isEndState() || yPath != null && leaving.isEmpty())) flow.setEnd(from);
+            if (canLeave && s.gap >= 0) flow.addTransition(from, s.gap);
             for (Transition t : leaving) {
-                boolean anytime = t.kind() == Transition.Kind.TIME || t.kind() == Transition.Kind.USER_CANCEL;
-                if (!canLeave && !anytime) continue;
+                if (!canLeave && !Situations.isAnytime(t)) continue;
                 Integer to = number.get(t.target().orElseThrow());
                 if (to == null) {
                     context.notSupported(false, t, "The transition " + Names.quoted(t) + " leaves its behavior.");
                     return false;
                 }
                 flow.addTransition(from, to);
-            }
-        }
-        for (Segments.Path path : paths) {
-            for (State s : path.inner()) {
-                if (s.kind() == State.Kind.GROUP || number.containsKey(s)) continue;
-                inside.add(yStates.size());
-                number.put(s, flow.addState(false)); // never reached
-                partOf.put(yStates.size(), part);
-                yStates.add(s);
             }
         }
         return true;
@@ -577,9 +681,15 @@ final class BehaviorCheck {
 
     /** Where a run can be right after a transition of Y: in its target, or in the gap before it. */
     private Set<Integer> after(Transition t) {
-        if (ySegments.pathOf(t.source().orElseThrow()) != null && yPath == null) return afterInPath.getOrDefault(t, Set.of());
+        if (isFlattened(t.source().orElseThrow())) return afterInPath.getOrDefault(t, Set.of());
         Integer gap = gaps.get(t);
         return Set.of(gap != null ? gap : targetOf(t));
+    }
+
+    /** Whether a state lies in a flattened segment, so that it has several numbers. */
+    private boolean isFlattened(State s) {
+        Segments.Path path = ySegments.pathOf(s);
+        return path != null && (yPath == null || !path.state().equals(yPath.state()));
     }
 
     /** One number for each of the states with these numbers. */
@@ -606,8 +716,25 @@ final class BehaviorCheck {
         return members(s).stream().map(m -> standsFor.getOrDefault(m, m)).distinct().toList();
     }
 
+    /** Adds a number to the states of X that its state implements. */
+    private void addImplementing(int y) {
+        State s = state(y);
+        if (between.contains(y) || guardNames.containsKey(y)) return;
+        if (isReturn(s)) {
+            if (firstOfItsKind.containsKey("")) impl.get(firstOfItsKind.get("").iri()).add(y);
+        } else if (s.kind() == State.Kind.REFERENCE) {
+            for (String iri : Context.implemented(s.referencedState().orElseThrow())) {
+                if (firstOfItsKind.containsKey(iri)) impl.get(firstOfItsKind.get(iri).iri()).add(y);
+            }
+        } else {
+            for (String iri : Context.implemented(s)) {
+                if (impl.containsKey(iri) && !firstOfItsKind.containsValue(xStates.get(iri))) impl.get(iri).add(y);
+            }
+        }
+    }
+
     private boolean readX() {
-        Map<String, State> first = new HashMap<>();
+        Map<String, State> first = firstOfItsKind;
         if (xPath == null) xSegments = Segments.of(xBehavior);
         List<State> own = new ArrayList<>(states(xBehavior));
         if (xPath == null) own.removeIf(s -> xSegments.pathOf(s) != null);
@@ -623,21 +750,7 @@ final class BehaviorCheck {
             xStates.put(s.iri(), s);
             impl.put(s.iri(), new TreeSet<>());
         }
-        for (int y = 0; y < yStates.size(); y++) {
-            State s = state(y);
-            if (between.contains(y) || guardNames.containsKey(y)) continue;
-            if (isReturn(s)) {
-                if (first.containsKey("")) impl.get(first.get("").iri()).add(y);
-            } else if (s.kind() == State.Kind.REFERENCE) {
-                for (String iri : Context.implemented(s.referencedState().orElseThrow())) {
-                    if (first.containsKey(iri)) impl.get(first.get(iri).iri()).add(y);
-                }
-            } else {
-                for (String iri : Context.implemented(s)) {
-                    if (impl.containsKey(iri) && !first.containsValue(xStates.get(iri))) impl.get(iri).add(y);
-                }
-            }
-        }
+        for (int y = 0; y < yStates.size(); y++) addImplementing(y);
         List<Transition> transitions = xPath == null ? xBehavior.transitions().stream().filter(t -> !xSegments.isInside(t)).toList()
                 : xBehavior.transitions().stream().filter(t -> t.source().filter(xPath.inner()::contains).isPresent()
                 && t.target().filter(xPath::contains).isPresent()).toList();
@@ -692,48 +805,59 @@ final class BehaviorCheck {
     }
 
     /** Rules B20 and B22: adds what guards can do to the runs, and compares guards that implement one of X. */
-    private void readGuards() {
+    private boolean readGuards() {
         List<Guard> xGuards = guards(xSubject, xBehavior, true);
-        List<Guard> yGuards = guards(ySubject, yBehavior, false);
+        List<Guard> all = guards(ySubject, yBehavior, false);
         Set<String> readable = new HashSet<>();
         xGuards.forEach(g -> readable.add(g.behavior().iri()));
-        int count = yStates.size();
-        for (Guard g : yGuards) {
+        for (Guard g : all) {
+            if (g.alwaysReturns()) continue;
             Set<String> links = context.implementedProvided(g.behavior());
             // What a guard of X that cannot be checked allows is not known; that it is not checked is reported.
-            boolean unknown = Guard.of(xSubject, context.x).stream()
-                    .anyMatch(b -> links.contains(b.iri()) && !readable.contains(b.iri()));
-            List<Guard> same = xGuards.stream().filter(x -> links.contains(x.behavior().iri())).toList();
-            if (g.alwaysReturns()) continue;
-            for (int y : guarded(g, count)) {
-                boolean permitted = unknown || same.stream().anyMatch(x -> x.whole() || guardedInX(x).contains(y));
-                int n = flow.addGuard(y, g.ends(), permitted);
+            if (Guard.of(xSubject, context.x).stream().anyMatch(b -> links.contains(b.iri()) && !readable.contains(b.iri()))) unknownGuards.add(g);
+            yGuards.put(g, xGuards.stream().filter(x -> links.contains(x.behavior().iri())).toList());
+        }
+        // A jump into a choice segment can add new situations, which are guarded too.
+        boolean complete = forEveryPlace(y -> {
+            for (Guard g : yGuards.keySet()) {
+                if (!guards(g, y)) continue;
+                int n = flow.addGuard(y, g.ends(), isPermitted(g, y));
                 yStates.add(g.first());
                 guardNames.put(n, "guard " + Names.of(g.behavior()));
-                g.jumps().forEach(t -> flow.addTransition(n, number.get(t)));
+                guardOf.put(n, g);
+                for (State t : g.jumps()) {
+                    int to = jump(y, t);
+                    if (to < 0) return false;
+                    flow.addTransition(n, to);
+                }
                 if (!g.ends() && g.jumps().isEmpty()) flow.addTransition(n, n); // it never comes back
             }
-        }
-        for (Guard x : xGuards) checkGuard(x, yGuards, count);
+            return true;
+        });
+        if (!complete) return false;
+        for (Guard x : xGuards) checkGuard(x, all);
+        return true;
     }
 
-    /** The states of Y that implement what a guard of X guards; a choice segment stands for everything in it. */
-    private Set<Integer> guardedInX(Guard x) {
-        Set<Integer> result = impl(x.states().stream().filter(s -> impl.containsKey(s.iri())).toList());
-        for (State s : states(Set.copyOf(result))) result.addAll(insideSegment.getOrDefault(s, Set.of()));
-        return result;
+    /** Whether X has the same guard in this place, so that what it skips is allowed. */
+    private boolean isPermitted(Guard g, int y) {
+        return unknownGuards.contains(g) || yGuards.get(g).stream().anyMatch(x -> isGuardedInX(x, y));
     }
 
-    /** The numbers of the states a guard of Y guards. */
-    private Set<Integer> guarded(Guard g, int count) {
-        Set<Integer> result = new TreeSet<>();
-        for (int y = 0; y < count; y++) {
-            if (g.whole() || g.states().contains(state(y))) result.add(y);
-        }
-        return result;
+    /** Whether a state implements what a guard of X guards; a choice segment stands for everything in it. */
+    private boolean isGuardedInX(Guard x, int y) {
+        if (x.whole()) return true;
+        List<Integer> places = new ArrayList<>(List.of(y));
+        for (Segments.Path p : ySegments.pathsAround(state(y))) places.add(number.get(ySegments.segmentOf(p)));
+        return x.states().stream().filter(s -> impl.containsKey(s.iri())).anyMatch(s -> places.stream().anyMatch(impl.get(s.iri())::contains)
+                || between.contains(y) && impl.get(s.iri()).contains(number.get(state(y))));
     }
 
-    private void checkGuard(Guard x, List<Guard> yGuards, int count) {
+    private boolean guards(Guard g, int y) {
+        return g.whole() || g.states().contains(state(y));
+    }
+
+    private void checkGuard(Guard x, List<Guard> yGuards) {
         SubjectBehavior xb = x.behavior();
         List<Guard> ys = yGuards.stream().filter(g -> context.implementedProvided(g.behavior()).contains(xb.iri())).toList();
         if (ys.isEmpty()) {
@@ -746,12 +870,10 @@ final class BehaviorCheck {
             return;
         }
         Set<Integer> open = new TreeSet<>();
-        if (x.whole()) {
-            for (int y = 0; y < count; y++) open.add(y);
-        } else {
-            open.addAll(guardedInX(x));
+        for (int y = 0; y < yStates.size(); y++) {
+            int n = y;
+            if (!guardNames.containsKey(y) && isGuardedInX(x, y) && ys.stream().noneMatch(g -> guards(g, n))) open.add(y);
         }
-        ys.forEach(g -> open.removeAll(guarded(g, count)));
         if (!open.isEmpty()) {
             context.error("B22", xb, ys.getFirst().behavior(), "The guard " + Names.quoted(ys.getFirst().behavior()) + " must guard "
                     + (x.whole() ? "the whole behavior" : "every state that implements a guarded one") + ", but it does not guard "
@@ -765,7 +887,19 @@ final class BehaviorCheck {
                         + Names.quoted(xb) + ".");
             }
             checkGuardEnds(x, g);
+            noteInterruptions(xb, g.behavior(), other -> other.whole() && !other.equals(g) && this.yGuards.get(other).isEmpty());
         }
+    }
+
+    /**
+     * A macro or guard of X can itself be interrupted by a guard that only Y has. What is skipped then is not checked yet,
+     * so the result must not be "valid".
+     */
+    private void noteInterruptions(SubjectBehavior x, SubjectBehavior y, Predicate<Guard> interrupts) {
+        if (x.transitions().stream().noneMatch(BehaviorCheck::isFlow)) return;
+        top.yGuards.keySet().stream().filter(interrupts).findFirst().ifPresent(g -> context.notSupported(false, y, "The guard "
+                + Names.quoted(g.behavior()) + " can interrupt " + Names.quoted(y) + " without returning. Whether the rules of "
+                + Names.quoted(x) + " still hold then is not checked yet."));
     }
 
     private void checkGuardEnds(Guard x, Guard y) {
@@ -1125,19 +1259,21 @@ final class BehaviorCheck {
      * whole segment while another path goes on. What must come after this state must come anyway.
      */
     private void checkAbandoned(State y, Set<Integer> numbers, List<Edge> demands) {
-        Segments.Path path = yPath != null ? null : ySegments.pathOf(y);
-        if (path == null) return;
-        boolean interrupted = ySegments.segments().stream().filter(s -> ySegments.paths(s).contains(path)).anyMatch(s -> s.outgoingTransitions().stream()
-                .anyMatch(t -> t.kind() == Transition.Kind.TIME || t.kind() == Transition.Kind.USER_CANCEL))
-                || numbers.stream().anyMatch(n -> state(n).equals(y) && !flow.additionalGuards(n).isEmpty());
-        if (!path.optionalToEnd() && !interrupted) return;
+        List<Segments.Path> around = ySegments.pathsAround(y);
+        if (yPath != null) around = around.subList(0, (int) around.stream().takeWhile(p -> !p.state().equals(yPath.state())).count());
+        if (around.isEmpty()) return;
+        boolean guarded = numbers.stream().anyMatch(n -> state(n).equals(y) && !flow.additionalGuards(n).isEmpty());
+        Optional<Segments.Path> given = around.stream().filter(p -> p.optionalToEnd()
+                || Situations.exits(ySegments.segmentOf(p)).stream().anyMatch(Situations::isAnytime)).findFirst();
+        if (given.isEmpty() && !guarded) return;
+        Segments.Path path = given.orElse(around.getFirst());
         List<State> targets = demands.stream().flatMap(e -> e.targets().stream()).distinct().toList();
         if (targets.size() > 30) return; // reported with the exits
         List<Integer> enough = demands.stream().map(e -> e.targets().stream().mapToInt(b -> 1 << targets.indexOf(b))
                 .reduce(0, (a, b) -> a | b)).toList();
         Predicate<Flow.Step> done = s -> enough.stream().anyMatch(m -> (s.memory() & m) == m);
         for (int n : numbers) {
-            if (!state(n).equals(y)) continue;
+            if (!state(n).equals(y) || unreached.contains(n)) continue;
             report(n, n, (path.optionalToEnd() ? "giving up" : "interrupting") + " the path " + Names.quoted(path.state()) + " in " + Names.quoted(y), demands, false,
                     flow.obligation(n, 0, visiting(targets), done.negate(), done));
         }
@@ -1158,20 +1294,21 @@ final class BehaviorCheck {
     }
 
     /**
-     * Endless loops do not break the specification and only give a note, unless a transition of X ({@code known}) leads
+     * Endless loops do not break the specification and only give a note, unless a transition of X ({@code required}) leads
      * nowhere else: then it is not implemented.
      */
-    private void report(int y, int start, String leaving, List<Edge> demands, boolean known, Flow.Failure failure) {
+    private void report(int y, int start, String leaving, List<Edge> demands, boolean required, Flow.Failure failure) {
         if (failure == null) return;
         String what = demanded(demands);
         Edge e = demands.getFirst();
         // In a choice segment the example must also lead to the right situation of the other paths.
-        List<Integer> before = new ArrayList<>(flow.runTo(ySegments.isEmpty() || yPath != null ? y : start));
-        if (ySegments.isEmpty() || yPath != null) before.add(y);
+        boolean known = situations.isEmpty() || !isFlattened(state(y));
+        List<Integer> before = new ArrayList<>(flow.runTo(known ? y : start));
+        if (known) before.add(y);
         switch (failure.kind()) {
             case ENDS -> context.add(e.rule(), Severity.ERROR, e.transition(), state(y), "After " + leaving
                     + " the process can end without " + what + ".", names(before, failure.run()));
-            case UNREACHABLE -> context.add("B16", known ? Severity.ERROR : Severity.NOTE, e.transition(), state(y), "After " + leaving + ", "
+            case UNREACHABLE -> context.add("B16", required ? Severity.ERROR : Severity.NOTE, e.transition(), state(y), "After " + leaving + ", "
                     + what + " can never be reached.", names(before, failure.run()));
             case TRAPPED -> context.add("B16", Severity.NOTE, e.transition(), state(y), "After " + leaving
                     + " the process can get to where " + what + " can no longer be reached.", names(before, failure.run()));
@@ -1351,11 +1488,12 @@ final class BehaviorCheck {
     /** Rules H4 and H5: a choice segment of X is there in Y with the same paths, and each path is compared on its own. */
     private void checkSegments() {
         for (State x : xSegments.segments()) {
+            if (!impl.containsKey(x.iri())) continue; // in a path, compared with that
             for (State y : states(impl.get(x.iri()))) {
                 if (y.kind() == State.Kind.CHOICE_SEGMENT) checkSegment(x, y);
             }
         }
-        if (!xSegments.isEmpty()) checkPlaces();
+        if (!xSegments.isEmpty() && xPath == null) checkPlaces();
     }
 
     /** Rule H8: a choice segment is not split up; one of the parts has it as a whole. */
@@ -1379,23 +1517,63 @@ final class BehaviorCheck {
         }
         for (SubjectBehavior b : yBehaviors) {
             Segments segments = Segments.of(b);
-            for (State s : states(b)) checkPlace(s, segments.pathOf(s), inside);
-            for (Transition t : b.transitions()) checkPlace(t, segments.pathOf(t.source().orElseThrow()), inside);
+            for (State s : states(b)) checkPlace(s, segments.pathsAround(s), inside);
+            for (Transition t : b.transitions()) checkPlace(t, segments.pathsAround(t.source().orElseThrow()), inside);
         }
     }
 
     /** What implements something in a path of X must lie in the path that implements this one. */
-    private void checkPlace(PassElement y, Segments.Path place, Map<String, Segments.Path> inside) {
+    private void checkPlace(PassElement y, List<Segments.Path> places, Map<String, Segments.Path> inside) {
         for (String iri : Context.implemented(y)) {
             Segments.Path path = inside.get(iri);
-            if (path == null || place != null && Context.implemented(place.state()).contains(path.state().iri())) continue;
+            if (path == null || places.stream().anyMatch(p -> Context.implemented(p.state()).contains(path.state().iri()))) continue;
             PassElement x = context.inX(iri).orElseThrow();
             context.error("H4", x, y, Names.quoted(y) + " implements " + Names.quoted(x) + ", but it does not lie in a path that implements "
                     + Names.quoted(path.state()) + ".");
         }
     }
 
+    /**
+     * Rule H10: only what X has too can end a segment of X before its paths are finished. Everything else must come back
+     * to the segment. Returns whether there is something that does.
+     */
+    private boolean checkInterruptions(State x, State y) {
+        if (xSegments.paths(x).stream().allMatch(p -> p.optionalToStart() && p.optionalToEnd())) return false;
+        Map<Integer, Situations.Place> active = new HashMap<>();
+        for (Situations s : situations.values()) {
+            s.known.forEach((situation, n) -> {
+                Situations.Place place = s.find(situation, y);
+                if (place != null) active.put(n, place);
+            });
+        }
+        Set<Integer> allowed = new HashSet<>();
+        for (Transition t : Situations.exits(y)) {
+            if (Situations.isAnytime(t) && Situations.exits(x).stream().anyMatch(e -> Situations.isAnytime(e) && implementsTransition(t, e))) {
+                allowed.addAll(after(t));
+            }
+        }
+        Situations any = situations.values().iterator().next();
+        Predicate<Flow.Step> back = s -> active.containsKey(s.state()) || flow.isGap(s.state());
+        boolean result = false;
+        for (int n : new TreeSet<>(active.keySet())) {
+            for (int next : flow.next(n)) {
+                if (active.containsKey(next) || allowed.contains(next) || flow.isPermitted(next) || flow.isGap(next) || any.isFinished(active.get(n))) continue;
+                result = true;
+                Flow.Failure failure = flow.obligation(next, 0, (s, m) -> 0, back.negate(), back);
+                if (failure == null) continue;
+                List<Integer> before = new ArrayList<>(flow.runTo(n));
+                before.add(n);
+                context.add("H10", Severity.ERROR, x, y, "The choice segment " + Names.quoted(y) + " can be left before its paths are finished, "
+                        + (guardNames.containsKey(next) ? "by the " + guardNames.get(next) : "to " + Names.quoted(state(next)))
+                        + ", without coming back to it. " + Names.quoted(x) + " does not allow that.", names(before, failure.run()));
+                return false; // said once is enough
+            }
+        }
+        return result;
+    }
+
     private void checkSegment(State x, State y) {
+        boolean interrupted = checkInterruptions(x, y) || interruptedAbove;
         List<Segments.Path> yPaths = ySegments.paths(y);
         for (Segments.Path p : xSegments.paths(x)) {
             List<Segments.Path> found = yPaths.stream().filter(q -> Context.implemented(q.state()).contains(p.state().iri())).toList();
@@ -1414,7 +1592,11 @@ final class BehaviorCheck {
                         + " to end, but " + Names.quoted(p.state()) + " is not.");
             }
             BehaviorCheck check = new BehaviorCheck(this, p, q, parts.get(partOf.get(number.get(y))));
-            if (check.readPath(open)) check.checkRules();
+            check.interruptedAbove = interrupted;
+            if (check.readPath(open, interrupted)) {
+                check.checkRules();
+                check.checkSegments();
+            }
         }
         for (Segments.Path q : yPaths) {
             long count = xSegments.paths(x).stream().filter(p -> Context.implemented(q.state()).contains(p.state().iri())).count();
@@ -1453,6 +1635,7 @@ final class BehaviorCheck {
             context.error("B18", x, y, start + " calls the macro " + Names.quoted(own.get()) + ", which does not implement it.");
         } else if (context.inX(macro.iri()).orElse(null) instanceof SubjectBehavior xMacro) {
             new BehaviorCheck(context, implementers, xExchanges, xSubject, parts.get(partOf.get(number.get(y))), xMacro, own.get()).run();
+            noteInterruptions(xMacro, own.get(), g -> top.guards(g, top.number.get(y)) && !top.isPermitted(g, top.number.get(y)));
         } else {
             context.notSupported(true, x, "The macro that " + Names.quoted(x) + " calls is not available.");
         }

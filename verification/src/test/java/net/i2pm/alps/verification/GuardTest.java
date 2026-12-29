@@ -198,4 +198,16 @@ class GuardTest {
         check("not fully checked", Models.spec("A std:t1 B", specGuard("XG", "F std:m1 HK", "") + "x:F a s:ChoiceSegment ."
                 .replace("x:F a", "x:XG s:contains x:CS . x:CS a")), Models.impl(behavior, LINK + implGuard("M", "F-m1>HK", "")));
     }
+
+    /** Whether a guard that only Y has may interrupt a guard of X depends on their layers, which is not decided yet. */
+    @Test
+    void aGuardInterruptsAGuardOfTheSpecification() {
+        String x = Models.spec("A prec:t1 B", Models.specGuard("G", "F std:t8 H; H std:t9 R", ""));
+        String own = Models.implGuard("G", "F1-t8>H1 H1-t9>R", "") + "y:F1 a:implements x:F . y:G a:implements x:G .\n";
+        String y = "S>A A-t1>B B>E";
+        assertEquals(VerificationReport.Result.VALID, Models.verify(x, Models.impl(y, own)).result());
+        assertEquals(VerificationReport.Result.NOT_FULLY_CHECKED, Models.verify(x, Models.impl(y, own + Models.implGuard("W", "W1>WK", ""))).result());
+        assertEquals(VerificationReport.Result.VALID, Models.verify(x, Models.impl(y, own + Models.implGuard("W", "W1>R", ""))).result());
+        assertEquals(VerificationReport.Result.VALID, Models.verify(x, Models.impl(y, own + Models.implGuard("W", "W1>WK", "S"))).result());
+    }
 }

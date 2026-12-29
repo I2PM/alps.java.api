@@ -14,10 +14,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** The choice segments of a behavior (rules H1 to H6): groups of paths that run in any sequence, their steps mixed. */
+/** The choice segments of a behavior (rules H1 to H10): groups of paths that run in any sequence, their steps mixed. */
 final class Segments {
 
-    /** One path: where it starts, and all states inside it. A transition to the path itself finishes it. */
+    /** One path: where it starts, and the states in it, but not what lies in a choice segment among them. A transition to the path itself finishes it. */
     record Path(State state, State first, List<State> inner, boolean optionalToStart, boolean optionalToEnd) {
 
         boolean contains(State s) {
@@ -45,7 +45,6 @@ final class Segments {
     private final Map<State, List<Path>> paths = new LinkedHashMap<>();
     private final Map<State, Path> pathOf = new LinkedHashMap<>();
     private final List<Problem> problems = new ArrayList<>();
-    private boolean nested;
 
     private Segments() { }
 
@@ -60,8 +59,13 @@ final class Segments {
                 result.problems.add(new Problem(s, "The path " + Names.quoted(s) + " lies in no choice segment of its behavior."));
             }
         }
-        if (result.nested) result.problems.clear(); // not supported, so nothing is said about it
-        else if (!result.isEmpty()) result.check(behavior);
+        for (State s : result.paths.keySet()) {
+            if (result.pathsAround(s).stream().anyMatch(p -> result.paths.get(s).contains(p))) {
+                result.problems.add(new Problem(s, "The choice segment " + Names.quoted(s) + " lies in itself."));
+                return result;
+            }
+        }
+        if (!result.isEmpty()) result.check(behavior);
         return result;
     }
 
@@ -73,12 +77,15 @@ final class Segments {
                 continue;
             }
             Set<State> inner = new LinkedHashSet<>();
+            Set<State> deeper = new LinkedHashSet<>(); // some tools list these in the outer path too
             List<State> todo = new ArrayList<>(p.innerStates());
             while (!todo.isEmpty()) {
                 State s = todo.removeFirst();
-                if (s.kind() == State.Kind.CHOICE_SEGMENT || s.kind() == State.Kind.CHOICE_SEGMENT_PATH) nested = true;
-                if (inner.add(s)) todo.addAll(s.innerStates());
+                if (!inner.add(s)) continue;
+                if (s.kind() == State.Kind.CHOICE_SEGMENT) deeper.addAll(within(s));
+                else todo.addAll(s.innerStates());
             }
+            inner.removeAll(deeper);
             Optional<State> first = p.initialInnerState().or(() -> behavior.transitions().stream()
                     .filter(t -> t.source().filter(p::equals).isPresent()).map(Transition::target).flatMap(Optional::stream).findFirst());
             if (first.isEmpty() || !inner.contains(first.get())) {
@@ -93,6 +100,17 @@ final class Segments {
             inner.forEach(s -> pathOf.put(s, path));
         }
         paths.put(segment, own);
+    }
+
+    /** Everything in a state, on all levels. */
+    static Set<State> within(State s) {
+        Set<State> result = new LinkedHashSet<>();
+        List<State> todo = new ArrayList<>(s.innerStates());
+        while (!todo.isEmpty()) {
+            State inner = todo.removeFirst();
+            if (result.add(inner)) todo.addAll(inner.innerStates());
+        }
+        return result;
     }
 
     private static boolean isTrue(State path, String property, String type) {
@@ -114,7 +132,7 @@ final class Segments {
             }
         });
         for (State segment : paths.keySet()) {
-            if (!segment.isEndState() && segment.outgoingTransitions().stream().noneMatch(BehaviorCheck::isFlow)) {
+            if (pathOf.get(segment) == null && !segment.isEndState() && segment.outgoingTransitions().stream().noneMatch(BehaviorCheck::isFlow)) {
                 problems.add(new Problem(segment, "No transition leaves the choice segment " + Names.quoted(segment) + ".", true));
             }
         }
@@ -122,10 +140,6 @@ final class Segments {
 
     boolean isEmpty() {
         return paths.isEmpty();
-    }
-
-    boolean isNested() {
-        return nested;
     }
 
     List<Problem> problems() {
@@ -140,34 +154,52 @@ final class Segments {
         return paths.getOrDefault(segment, List.of());
     }
 
-    /** The path a state lies in or is; null for all others. */
+    /** The paths around a state, from the inside to the outside; more than one if choice segments are nested. */
+    List<Path> pathsAround(State s) {
+        List<Path> result = new ArrayList<>();
+        Path p = pathOf.get(s);
+        while (p != null && !result.contains(p)) {
+            result.add(p);
+            p = pathOf.get(segmentOf(p));
+        }
+        return result;
+    }
+
+    State segmentOf(Path path) {
+        return paths.entrySet().stream().filter(e -> e.getValue().contains(path)).findFirst().orElseThrow().getKey();
+    }
+
+    /** The path a state lies in or is; null for all others. If segments are nested, it is the innermost one. */
     Path pathOf(State s) {
         return pathOf.get(s);
     }
 
     /**
-     * Rule H7: a guard guards a choice segment as a whole or not at all, and cannot continue inside of it. Returns the
-     * guard with the segments and all states in them, or null after adding what is wrong to {@code wrong}.
+     * Rule H7: a guard guards a choice segment as a whole or not at all. Returns the guard with the segments and all
+     * states in them, or null after adding what is wrong to {@code wrong}.
      */
     Guard withInside(Guard guard, List<String> wrong) {
-        guard.jumps().stream().filter(pathOf::containsKey).findFirst().ifPresent(s -> wrong.add("continues in " + Names.quoted(s)
-                + ", which lies in a choice segment. Only the whole segment can be entered"));
         Set<State> states = new LinkedHashSet<>(guard.states());
-        paths.forEach((segment, own) -> {
-            Set<State> inside = new LinkedHashSet<>();
-            Set<State> guarded = new LinkedHashSet<>();
-            for (Path p : own) {
-                List<State> inner = p.inner().stream().filter(s -> s.kind() != State.Kind.GROUP).toList();
-                inside.addAll(inner);
-                inner.stream().filter(s -> guard.states().contains(s) || guard.states().contains(p.state())).forEach(guarded::add);
+        for (State segment : paths.keySet()) {
+            if (pathOf.get(segment) != null) continue; // guarded with the segment around it
+            Set<State> inside = new LinkedHashSet<>(within(segment));
+            // A path or segment that is named stands for all states in it.
+            Set<State> named = new LinkedHashSet<>();
+            for (State s : inside) {
+                if (!guard.states().contains(s)) continue;
+                named.add(s);
+                if (s.kind() != State.Kind.GROUP) named.addAll(within(s));
             }
-            if (!guard.states().contains(segment) && guarded.isEmpty()) return;
-            if (!guard.states().contains(segment) && !guarded.equals(inside)) {
-                wrong.add("guards only a part of the choice segment " + Names.quoted(segment) + ". It must guard all of it or nothing");
+            if (!guard.states().contains(segment)) {
+                if (named.isEmpty()) continue;
+                if (inside.stream().anyMatch(s -> !named.contains(s) && s.kind() != State.Kind.GROUP && s.kind() != State.Kind.CHOICE_SEGMENT
+                        && s.kind() != State.Kind.CHOICE_SEGMENT_PATH)) {
+                    wrong.add("guards only a part of the choice segment " + Names.quoted(segment) + ". It must guard all of it or nothing");
+                }
             }
             states.add(segment);
             states.addAll(inside);
-        });
+        }
         return wrong.isEmpty() ? new Guard(guard.behavior(), guard.first(), List.copyOf(states), guard.whole(), guard.returns(), guard.jumps(), guard.ends())
                 : null;
     }

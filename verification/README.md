@@ -4,7 +4,7 @@ Checks whether a PASS model keeps the rules of the abstract model (the specifica
 [alps-java-api](../README.md).
 
 **Status: 0.1.0-SNAPSHOT, first version.** Not supported yet, and reported as "not checked": a few
-rare combinations, such as an abstract behavior that is split up over several subjects or choice segments inside each other.
+rare combinations, such as an abstract behavior that is split up over several subjects or a guard that interrupts another guard.
 
 ## What it checks
 
