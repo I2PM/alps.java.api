@@ -126,13 +126,13 @@ public final class ProcessSnapshot {
 
     private List<TransitionSnapshot> counterparts(TransitionSnapshot t,
                                                   java.util.function.Predicate<TransitionSnapshot> kind) {
-        Optional<SubjectSnapshot> self = t.behavior().flatMap(SubjectBehaviorSnapshot::subject);
-        if (t.partner().isEmpty() || t.messageType().isEmpty() || self.isEmpty()) return List.of();
+        List<SubjectSnapshot> own = t.behavior().map(b -> b.owners).orElse(List.of());
+        if (t.partner().isEmpty() || t.messageType().isEmpty() || own.isEmpty()) return List.of();
         List<TransitionSnapshot> result = new ArrayList<>();
         for (SubjectBehaviorSnapshot b : t.partner().get().behaviors()) {
             for (TransitionSnapshot other : b.transitions()) {
                 if (kind.test(other) && other.messageType().equals(t.messageType())
-                        && other.partner().map(p -> same(p, self.get())).orElse(true)) {
+                        && other.partner().map(p -> own.stream().anyMatch(s -> same(p, s))).orElse(true)) {
                     result.add(other);
                 }
             }
@@ -186,6 +186,7 @@ public final class ProcessSnapshot {
             for (Subject s : subjectViews) {
                 SubjectSnapshot snap = subjects.get(s.iri());
                 snap.behaviors = all(s.behaviors(), behaviors);
+                for (SubjectBehaviorSnapshot b : snap.behaviors) b.owners.add(snap);
                 snap.baseBehavior = one(s.baseBehavior(), behaviors);
                 snap.incoming = all(s.incomingMessageExchanges(), exchanges);
                 snap.outgoing = all(s.outgoingMessageExchanges(), exchanges);

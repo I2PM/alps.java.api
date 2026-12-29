@@ -1,5 +1,6 @@
 package net.i2pm.alps.sisi;
 
+import net.i2pm.alps.api.SubjectBehavior;
 import net.i2pm.alps.snapshot.SubjectBehaviorSnapshot;
 import net.i2pm.alps.snapshot.MessageSpecificationSnapshot;
 import net.i2pm.alps.snapshot.ProcessSnapshot;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -186,6 +188,14 @@ final class Simulation {
                 s.finding(Finding.Severity.NOTE, null, "Note: " + s.name + " is an extension behavior. It is checked"
                         + " from all its entry points (state extensions with outgoing transitions), but its runtime is"
                         + " not meaningful. For a simulation, change the base behavior instead.");
+            }
+            if (s.subject.kind() == net.i2pm.alps.api.Subject.Kind.GUARD_EXTENSION) continue;
+            for (SubjectBehaviorSnapshot b : s.subject.behaviors()) {
+                // Guards of a guard extension are reported there, even if the extended subject lists them too.
+                if (b.kind() != SubjectBehavior.Kind.GUARD || !b.subject().equals(Optional.of(s.subject))) continue;
+                guardFound = true;
+                s.finding(Finding.Severity.NOTE, null, "Note: " + SubjectRun.nameOf(b) + " is a guard behavior of "
+                        + s.name + ". Its runtime is not part of the runtime of the subject.");
             }
         }
         if (guardFound) {

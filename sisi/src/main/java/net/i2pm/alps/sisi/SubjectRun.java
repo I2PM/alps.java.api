@@ -255,9 +255,9 @@ class SubjectRun {
         for (MessageExchangeSnapshot x : subject.outgoingMessageExchanges()) x.messageType().ifPresent(m -> sentInSID.add(nameOf(m)));
         Set<String> receivedInSID = new LinkedHashSet<>();
         for (MessageExchangeSnapshot x : subject.incomingMessageExchanges()) x.messageType().ifPresent(m -> receivedInSID.add(nameOf(m)));
-        Set<String> sentInSBD = new HashSet<>();
-        Set<String> receivedInSBD = new HashSet<>();
-        collectMessagesInSBD(sentInSBD, receivedInSBD, new HashSet<>());
+        Set<String> sentInSBD = new HashSet<>(messagesSentInSBD);
+        Set<String> receivedInSBD = new HashSet<>(messagesReceivedInSBD);
+        collectMessages(behavior, sentInSBD, receivedInSBD, new HashSet<>());
         for (String m : sentInSID) {
             if (!sentInSBD.contains(m)) {
                 finding(Finding.Severity.WARNING, null, "The message > " + m + " < is defined to be send in the SID but never send in SBD");
@@ -270,12 +270,20 @@ class SubjectRun {
         }
     }
 
-    /** The messages sent and received in this behavior and in the behaviors of the subjects extending it. */
-    private void collectMessagesInSBD(Set<String> sent, Set<String> received, Set<SubjectRun> seen) {
+    /**
+     * The messages sent and received in the behaviors of this subject except {@code simulated} (guards and macros, for
+     * example) and in those of the subjects extending it, read from the model: they may not be simulated yet, or never.
+     */
+    private void collectMessages(SubjectBehaviorSnapshot simulated, Set<String> sent, Set<String> received, Set<SubjectRun> seen) {
         if (!seen.add(this)) return;
-        for (SubjectRun e : extendingSubjects) e.collectMessagesInSBD(sent, received, seen);
-        sent.addAll(messagesSentInSBD);
-        received.addAll(messagesReceivedInSBD);
+        for (SubjectBehaviorSnapshot b : subject.behaviors()) {
+            if (b.equals(simulated)) continue;
+            for (TransitionSnapshot t : b.transitions()) {
+                if (t.isSend()) sent.add(nameOf(t.messageType().orElse(null)));
+                if (t.isReceive()) received.add(nameOf(t.messageType().orElse(null)));
+            }
+        }
+        for (SubjectRun e : extendingSubjects) e.collectMessages(null, sent, received, seen);
     }
 
     // ---------------------------------------------------------------- registering paths

@@ -398,12 +398,12 @@ final class Validator {
         }
         Set<Communication> sent = new HashSet<>();
         Set<Communication> received = new HashSet<>();
-        for (Transition t : sends) communication(t).ifPresent(sent::add);
-        for (Transition t : receives) communication(t).ifPresent(received::add);
+        for (Transition t : sends) sent.addAll(communications(t));
+        for (Transition t : receives) received.addAll(communications(t));
 
         for (Transition t : sends) {
             communication(t).ifPresent(c -> {
-                if (hasBehavior(c.partner()) && !matches(c.partner(), c.subject(), c.message(), received)) {
+                if (hasBehavior(c.partner()) && !matches(t, received)) {
                     report(Check.INTERACTION, "send-without-receive", Severity.WARNING, t,
                             "sends " + describe(c.message()) + " to " + describe(c.partner())
                                     + ", whose behaviors never receive it from " + describe(c.subject()));
@@ -412,7 +412,7 @@ final class Validator {
         }
         for (Transition t : receives) {
             communication(t).ifPresent(c -> {
-                if (hasBehavior(c.partner()) && !matches(c.partner(), c.subject(), c.message(), sent)) {
+                if (hasBehavior(c.partner()) && !matches(t, sent)) {
                     report(Check.INTERACTION, "receive-without-send", Severity.WARNING, t,
                             "receives " + describe(c.message()) + " from " + describe(c.partner())
                                     + ", whose behaviors never send it to " + describe(c.subject()));
@@ -439,6 +439,18 @@ final class Validator {
         Optional<Subject> subject = t.behavior().flatMap(SubjectBehavior::subject);
         if (subject.isEmpty() || t.partner().isEmpty() || t.messageType().isEmpty()) return Optional.empty();
         return Optional.of(new Communication(subject.get(), t.partner().get(), t.messageType().get()));
+    }
+
+    /** The same for every subject that lists the behavior: an extension and the subject it extends may both do. */
+    private static List<Communication> communications(Transition t) {
+        if (t.behavior().isEmpty() || t.partner().isEmpty() || t.messageType().isEmpty()) return List.of();
+        return ((SubjectBehaviorView) t.behavior().get()).owners().stream()
+                .map(s -> new Communication(s, t.partner().get(), t.messageType().get())).toList();
+    }
+
+    /** Whether the partner of a transition has a transition for the same message with one of the transition's subjects. */
+    private static boolean matches(Transition t, Set<Communication> communications) {
+        return communications(t).stream().anyMatch(c -> matches(c.partner(), c.subject(), c.message(), communications));
     }
 
     /** Whether {@code subject} (or a subject it stands for) communicates {@code message} with {@code partner}. */

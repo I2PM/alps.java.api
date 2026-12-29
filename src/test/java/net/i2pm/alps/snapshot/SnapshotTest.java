@@ -252,4 +252,36 @@ class SnapshotTest {
         assertTrue(empty.subjects().isEmpty());
         assertFalse(empty.toString().isEmpty());
     }
+
+    /** Tools list the behavior of an extension in the extended subject too, for tools that only know standard PASS. */
+    @Test
+    void behaviorsListedTwiceBelongToTheExtension() {
+        for (String name : List.of("A_Guard", "Z_Guard")) {   // sorted before and after the shop
+            build();
+            Subject shop = doc.elementById("Shop").flatMap(e -> e.as(Subject.class)).orElseThrow();
+            Subject customer = doc.elementById("Customer").flatMap(e -> e.as(Subject.class)).orElseThrow();
+            MessageSpecification order = doc.elementById("Order").flatMap(e -> e.as(MessageSpecification.class)).orElseThrow();
+            Subject guard = model.createSubject(name, Subject.Kind.GUARD_EXTENSION);
+            guard.setExtendedSubject(shop);
+            SubjectBehavior b = guard.createBehavior("SBD_Guard", SubjectBehavior.Kind.GUARD);
+            shop.addRelated("http://www.i2pm.net/standard-pass-ont#containsBehavior", b);
+            assertEquals(Optional.of(guard), b.subject());
+            assertTrue(shop.behaviors().contains(b));
+
+            State wait = b.createState("GuardWait", State.Kind.RECEIVE);
+            Transition again = b.createTransition("GuardReceive", wait, b.createState("GuardEnd", State.Kind.DO));
+            int exchanges = model.messageExchanges().size();
+            again.setMessage(customer, order);
+            assertEquals(exchanges, model.messageExchanges().size(), "the exchange with the shop serves the guard too");
+
+            ProcessSnapshot snapshot = model.snapshot();
+            TransitionSnapshot receive = snapshot.subject("Shop").orElseThrow().behaviors().stream()
+                    .flatMap(x -> x.transitions().stream()).filter(x -> x.id().equals(Optional.of("GuardReceive")))
+                    .findFirst().orElseThrow();
+            assertEquals(1, snapshot.matchingSends(receive).size());
+            assertEquals(2, snapshot.matchingReceives(snapshot.matchingSends(receive).get(0)).size());
+            assertTrue(doc.validate().issues().stream().noneMatch(i -> i.rule().contains("without-")
+                    && i.toString().contains("GuardReceive")), () -> doc.validate().toString());
+        }
+    }
 }

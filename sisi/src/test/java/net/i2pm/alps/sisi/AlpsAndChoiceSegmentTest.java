@@ -153,4 +153,49 @@ class AlpsAndChoiceSegmentTest {
         assertEquals(1, hours(result.subject("Service").orElseThrow().activeDuration().mean()), EPS,
                 "guards are not part of the guarded subject's runtime");
     }
+
+    /** Standard PASS has no guard extensions: the guard belongs to the subject itself. */
+    @Test
+    void guardsOfTheSubjectItselfAreWarnedAboutToo() {
+        Subject service = layer.createSubject("Service");
+        state(service.createBaseBehavior("SBD_Service"), "Work", State.Kind.DO, Duration.ofHours(1)).setEndState(true);
+        state(service.createBehavior("SBD_Guard", SubjectBehavior.Kind.GUARD), "Handle", State.Kind.DO,
+                Duration.ofMinutes(10)).setEndState(true);
+
+        SimulationResult result = SiSi.run(model);
+        assertTrue(result.findings().stream().anyMatch(f -> f.message().contains("SBD_Guard is a guard behavior of Service")), result::report);
+        assertTrue(result.findings().stream().anyMatch(f -> f.message().startsWith("Warning: the model contains guard behaviors")));
+        assertEquals(1, hours(result.subject("Service").orElseThrow().activeDuration().mean()), EPS);
+    }
+
+    /** What an extension or a guard sends counts for the subject, whether its name sorts before the subject or after it. */
+    @Test
+    void messagesOfExtensionsAndGuardsCountForTheSubject() {
+        for (String name : new String[] {"A_Extension", "Z_Extension", "Service"}) {
+            setUp();
+            Subject customer = layer.createSubject("Customer", Subject.Kind.INTERFACE);
+            Subject service = layer.createSubject("Service");
+            state(service.createBaseBehavior("SBD_Service"), "Work", State.Kind.DO, null).setEndState(true);
+            Subject sender = service;
+            if (!name.equals("Service")) {
+                sender = layer.createSubject(name, Subject.Kind.EXTENSION);
+                sender.setExtendedSubject(service);
+            }
+            SubjectBehavior b = sender.createBehavior("SBD_More", SubjectBehavior.Kind.GUARD);
+            State send = state(b, "Send", State.Kind.SEND, null);
+            State end = state(b, "End", State.Kind.DO, null);
+            end.setEndState(true);
+            b.createTransition("T", send, end).setMessage(customer, layer.createMessageSpecification("Refund"));
+            layer.createMessageExchange("X", service, customer, layer.createMessageSpecification("Never"));
+            if (sender != service) {
+                layer.createMessageExchange("Y", service, customer, doc.elementById("Refund").orElseThrow()
+                        .as(net.i2pm.alps.api.MessageSpecification.class).orElseThrow());
+            }
+
+            SimulationResult result = SiSi.run(model);
+            assertTrue(result.findings().stream().noneMatch(f -> f.message().contains("> Refund <")), result::report);
+            assertTrue(result.findings().stream().anyMatch(f -> f.subject().equals("Service")
+                    && f.message().contains("> Never < is defined to be send in the SID but never send")), result::report);
+        }
+    }
 }

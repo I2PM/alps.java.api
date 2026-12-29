@@ -23,7 +23,10 @@ public interface SubjectBehavior extends PassElement {
 
     Kind kind();
 
-    /** The subject this behavior belongs to. */
+    /**
+     * The subject this behavior belongs to. Tools also list the behavior of an extension in the subject it extends, for
+     * tools that only know standard PASS: it belongs to the extension then.
+     */
     Optional<Subject> subject();
 
     /** {@code hasPriorityNumber}. New behaviors get 1, as the PASS tools write it. */

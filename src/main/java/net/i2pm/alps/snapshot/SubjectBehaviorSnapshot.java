@@ -2,6 +2,7 @@ package net.i2pm.alps.snapshot;
 
 import net.i2pm.alps.api.SubjectBehavior;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -12,6 +13,8 @@ public final class SubjectBehaviorSnapshot extends ElementSnapshot {
     private final SubjectBehavior.Kind kind;
     private final Integer priority;
     SubjectSnapshot subject;
+    /** All subjects that list the behavior: an extension and the subject it extends may both do. */
+    final List<SubjectSnapshot> owners = new ArrayList<>();
     List<StateSnapshot> states = List.of();
     List<TransitionSnapshot> transitions = List.of();
     StateSnapshot initialState;
@@ -28,7 +31,7 @@ public final class SubjectBehaviorSnapshot extends ElementSnapshot {
         return kind;
     }
 
-    /** The subject the behavior belongs to. */
+    /** The subject the behavior belongs to (the extension, if the subject it extends lists the behavior too). */
     public Optional<SubjectSnapshot> subject() {
         return Optional.ofNullable(subject);
     }

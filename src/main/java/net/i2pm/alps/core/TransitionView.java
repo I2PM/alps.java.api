@@ -115,9 +115,15 @@ final class TransitionView extends GraphElement implements Transition {
         Optional<Subject> own = behavior().flatMap(SubjectBehavior::subject);
         MessageExchange exchange = null;
         if (own.isPresent() && partner != null && message != null) {
-            Subject sender = send ? own.get() : partner;
-            Subject receiver = send ? partner : own.get();
-            exchange = findOrCreateExchange(sender, receiver, message);
+            // A message exchange of another subject listing the behavior (the extended one) serves as well.
+            List<Subject> owners = new ArrayList<>(List.of(own.get()));
+            owners.addAll(((SubjectBehaviorView) behavior().get()).owners());
+            for (Subject s : owners) {
+                if (exchange == null) exchange = findExchange(send ? s : partner, send ? partner : s, message);
+            }
+            if (exchange == null) {
+                exchange = createExchange(send ? own.get() : partner, send ? partner : own.get(), message);
+            }
         }
         condition.setLink(StandardPass.requiresPerformedMessageExchange, exchange);
     }
@@ -143,10 +149,14 @@ final class TransitionView extends GraphElement implements Transition {
         return condition;
     }
 
-    private MessageExchange findOrCreateExchange(Subject sender, Subject receiver, MessageSpecification message) {
+    private static MessageExchange findExchange(Subject sender, Subject receiver, MessageSpecification message) {
         for (MessageExchange e : sender.outgoingMessageExchanges()) {
             if (e.receiver().equals(Optional.of(receiver)) && e.messageType().equals(Optional.of(message))) return e;
         }
+        return null;
+    }
+
+    private MessageExchange createExchange(Subject sender, Subject receiver, MessageSpecification message) {
         // Create it where the sending subject lives, preferring its layer over the whole model.
         List<GraphElement> containers = new ArrayList<>(((GraphElement) sender).containerElements());
         containers.sort((a, b) -> Boolean.compare(!(a instanceof ModelLayer), !(b instanceof ModelLayer)));

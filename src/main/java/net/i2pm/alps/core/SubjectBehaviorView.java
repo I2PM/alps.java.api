@@ -28,9 +28,28 @@ final class SubjectBehaviorView extends GraphElement implements SubjectBehavior 
 
     @Override
     public Optional<Subject> subject() {
+        List<Subject> owners = owners();
+        if (owners.size() < 2) return owners.stream().findFirst();
+        List<Subject> extended = owners.stream()
+                .flatMap(s -> s.extendedSubject().filter(e -> !e.equals(s)).stream()).toList();
+        List<Subject> outermost = owners.stream().filter(s -> !extended.contains(s)).toList();
+        if (outermost.isEmpty()) outermost = owners;   // subjects extending each other
+        return outermost.stream().filter(SubjectBehaviorView::isExtension).findFirst()
+                .or(outermost.stream()::findFirst);
+    }
+
+    /** All subjects that list this behavior: an extension and the subject it extends may both do. */
+    List<Subject> owners() {
         return union(objects(StandardPass.belongsTo, Subject.class),
                 subjectsWith(StandardPass.containsBehavior, Subject.class),
-                subjectsWith(StandardPass.containsBaseBehavior, Subject.class)).stream().findFirst();
+                subjectsWith(StandardPass.containsBaseBehavior, Subject.class));
+    }
+
+    private static boolean isExtension(Subject s) {
+        return switch (s.kind()) {
+            case EXTENSION, GUARD_EXTENSION, MACRO_EXTENSION -> true;
+            default -> s.extendedSubject().isPresent();
+        };
     }
 
     @Override
