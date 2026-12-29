@@ -215,6 +215,23 @@ class ChoiceSegmentTest {
 
     // ---------------------------------------------------------------- jumps of guards into a segment, interruptions
 
+    /** Rule B25 in a segment: a state in a path is interrupted together with the whole segment. */
+    @Test
+    void additionalGuardsAreForbidden() {
+        String x = "A std:t1 B; B std:t2 Q1; D std:t3 Q2; Z std:t4 H";
+        String xs = segment("x:", "Q1:A,B", "Q2:D");
+        String y = "S>Z A-t1>B B-t2>Q1 D-t3>Q2 Z-t4>H H>E";
+        String ys = segment("y:", "Q1:A,B", "Q2:D") + LINKS + "y:D a:implements x:D .\n";
+        check("valid", x, xs, y, ys + Models.implGuard("G", "G1>R", ""));
+        for (String place : new String[] {"A", "Q1", "Z", "PB", "P"}) {
+            String no = xs + "x:" + place + " a:additionalGuardsAllowed false .\n";
+            check("B25", x, no, y, ys + Models.implGuard("G", "G1>R", ""));
+            check("B25", x, no, y, ys + Models.implGuard("G", "G1>R", "Z").replace("s:guardsState y:Z", "s:guardsState y:Z , y:A , y:B , y:D , y:Q1 , y:Q2"));
+            check("valid", x, no, y, ys);
+            if (!place.startsWith("P")) check("valid", x, no, y, ys + Models.implGuard("G", "G1>R", "H"));
+        }
+    }
+
     @Test
     void aGuardJumpsIntoTheSegment() {
         String y = "S>Z A-t1>B B>Q1 C>Q2 Z>E";

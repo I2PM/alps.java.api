@@ -221,7 +221,10 @@ final class BehaviorCheck {
                     + Names.quoted(b) + " uses choice segments. This is not supported yet.");
             supported = false;
         }
-        if (!supported || !readY() || !supported || !readX()) return;
+        if (!supported || !readY() || !readX()) return;
+        for (int p = 0; p < parts.size(); p++) {
+            new AdditionalGuards(context, xSubject, xBehavior, List.of()).check(yBehaviors.get(p), guards(parts.get(p), yBehaviors.get(p), false));
+        }
         checkStates();
         checkMergedStates();
         contractLeftOut();
@@ -832,6 +835,7 @@ final class BehaviorCheck {
             if (Guard.of(xSubject, context.x).stream().anyMatch(b -> links.contains(b.iri()) && !readable.contains(b.iri()))) unknownGuards.add(g);
             yGuards.put(g, xGuards.stream().filter(x -> links.contains(x.behavior().iri())).toList());
         }
+        new AdditionalGuards(context, xSubject, xBehavior, xGuards).check(yBehavior, all);
         // A jump into a choice segment can add new situations, which are guarded too.
         boolean complete = forEveryPlace(y -> {
             for (Guard g : yGuards.keySet()) {
@@ -1691,7 +1695,14 @@ final class BehaviorCheck {
 
     private void checkCall(State x, PassElement macro, State y) {
         List<PassElement> called = y.related(StandardPass.referencesMacroBehavior);
-        if (called.stream().anyMatch(c -> c.iri().equals(macro.iri()))) return;
+        if (called.stream().anyMatch(c -> c.iri().equals(macro.iri()))) {
+            boolean demands = context.inX(macro.iri()).orElse(null) instanceof SubjectBehavior m && m.transitions().stream().anyMatch(BehaviorCheck::isFlow);
+            java.util.stream.Stream.concat(top.interruptersOf(y).stream(), timeoutsOf(x, y).stream())
+                    .filter(i -> demands && !i.permitted() && !i.restarts()).findFirst()
+                    .ifPresent(i -> context.notSupported(false, y, "The " + i.name() + " can interrupt the macro " + Names.quoted(macro)
+                            + " of the specification, which " + Names.quoted(y) + " calls directly. Whether its rules still hold then is not checked yet."));
+            return;
+        }
         String start = Names.quoted(x) + " calls the macro " + Names.quoted(macro) + ", but " + Names.quoted(y);
         if (called.isEmpty()) {
             context.error("B18", x, y, start + " calls none.");

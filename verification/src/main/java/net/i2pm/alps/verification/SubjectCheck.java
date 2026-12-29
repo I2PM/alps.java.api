@@ -466,11 +466,15 @@ final class SubjectCheck {
                 context.add("B18", Severity.NOTE, b, null, "The macro " + Names.quoted(b) + " is never called, so nothing follows from it.");
             }
         }
+        AdditionalGuards.checkPlaces(context, xSubjects.keySet(), xSubjects.values().stream().map(SubjectCheck::mainBehavior)
+                .flatMap(Optional::stream).collect(java.util.stream.Collectors.toSet()));
         for (Subject x : xSubjects.values()) {
             for (SubjectBehavior b : x.behaviors()) reportOther(b, x, true);
             for (Subject y : implementers.get(x.iri())) {
                 Optional<SubjectBehavior> xb = mainBehavior(x).filter(b -> !BehaviorCheck.states(b).isEmpty());
                 if (xb.isEmpty()) {
+                    AdditionalGuards.checkWithoutBehavior(context, x, y);
+                    for (Subject inner : Groups.content(y)) AdditionalGuards.checkWithoutBehavior(context, x, inner);
                     if (!Guard.of(x, context.x).isEmpty()) {
                         context.notSupported(true, x, Names.quoted(x) + " has a guard, but no behavior that it could guard.");
                     }

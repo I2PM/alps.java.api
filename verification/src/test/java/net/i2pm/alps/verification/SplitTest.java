@@ -217,6 +217,12 @@ class SplitTest {
         r = verify("A std:t1 B", own.replace("s:DoState , s:EndState", "s:GenericReturnToOriginReference"), "P: A-t1>H H!Done@Q>PK",
                 "Q: W?Done@P>B B>QK");
         assertEquals("valid", broken(r), r.toString());
+        // Unless the specification forbids additional guards (B25).
+        for (String place : new String[] {"P", "PB", "A"}) {
+            r = Models.verify(x.substring(0, x.indexOf("x:P s:containsBehavior")) + "x:" + place + " a:additionalGuardsAllowed false .\n",
+                    parts(own.replace("s:DoState , s:EndState", "s:GenericReturnToOriginReference"), "P: A-t1>H H!Done@Q>PK", "Q: W?Done@P>B B>QK"));
+            assertEquals("B25", broken(r), r.toString());
+        }
     }
 
     /** Services that start again: any number of messages can wait between the parts. */

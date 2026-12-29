@@ -282,4 +282,73 @@ class GuardTest {
         VerificationReport r = Models.verify(x + inner, Models.impl(y + " A>B", deep + timeout));
         assertTrue(r.toString().contains("\"K\" is given up without \"H\"") && r.toString().contains("\"M\" is given up without \"D\""), r.toString());
     }
+
+    private static String only(String element) {
+        return "x:" + element + " a:additionalGuardsAllowed false .\n";
+    }
+
+    /** Rule B25: where the specification says so, only its own guards may interrupt. */
+    @Test
+    void theSpecificationForbidsAdditionalGuards() {
+        String x = Models.spec("A prec:t1 B", "");
+        String y = "S>A A-t1>B B>E";
+        String returns = Models.impl(y, Models.implGuard("W", "W1>R", ""));
+        assertEquals("VALID", rules(x, returns));
+        assertEquals("VALID", rules(x + only("A").replace("false", "true"), returns));
+        assertEquals("VALID", rules(x + only("A"), Models.impl(y, "")));
+        for (String place : new String[] {"A", "PB", "P"}) {
+            assertEquals("B25", rules(x + only(place), returns), place);
+            // S implements nothing, so it is protected only with the behavior or subject.
+            assertEquals(place.equals("A") ? "VALID" : "B25", rules(x + only(place), Models.impl(y, Models.implGuard("W", "W1>R", "S"))), place);
+            assertEquals("B25", rules(x + only(place), Models.impl(y, Models.implGuard("W", "W1>R", "A"))), place);
+        }
+        VerificationReport r = Models.verify(x + only("PB"), returns);
+        assertEquals(1, r.findings(Severity.ERROR).size(), r.toString());
+        // A subject without a behavior can forbid guards, too.
+        String empty = "x:X a s:PASSProcessModel ; s:contains x:P .\nx:P a a:AbstractSubject .\n";
+        assertEquals("B25", rules(empty + only("P"), returns));
+        // Where the property is not understood, the result is not "valid".
+        assertEquals("NOT_FULLY_CHECKED", rules(x + only("t1"), returns));
+    }
+
+    /** Rule B25: guards of X stay allowed, but only where X has them. */
+    @Test
+    void guardsOfTheSpecificationStayAllowed() {
+        String y = "S>A A-t1>B B>E";
+        String guard = "F std:t8 H; H std:t9 R";
+        String whole = Models.impl(y, OWN);
+        for (String place : new String[] {"A", "PB", "P", "G", "F"}) {
+            assertEquals("VALID", rules(Models.spec("A prec:t1 B", Models.specGuard("G", guard, "")) + only(place), whole), place);
+        }
+        String onA = Models.spec("A prec:t1 B", Models.specGuard("G", guard, "A"));
+        assertEquals("VALID", rules(onA + only("A"), whole));
+        assertEquals("B25", rules(onA + only("B"), whole));
+        // The guard itself is protected against guards on a higher layer.
+        String x = Models.spec("A prec:t1 B", Models.specGuard("G", guard, ""));
+        String both = Models.impl(y, OWN + Models.implGuard("W", "W1>R", ""));
+        for (String place : new String[] {"G", "F"}) {
+            assertEquals("B25", rules(x + only(place), layered("y:", layered("y:", both, "G", 2), "W", 1)), place);
+            assertEquals("VALID", rules(x + only(place), layered("y:", layered("y:", both, "G", 1), "W", 2)), place);
+            assertEquals("NOT_FULLY_CHECKED", rules(x + only(place), both), place);
+        }
+    }
+
+    /** Rule B25: a macro is protected with the state that calls it, or on its own. */
+    @Test
+    void aProtectedMacro() {
+        String x = Models.spec("A prec:t1 B", Models.specMacro("M", "A", "C", "C std:t8 R"));
+        String own = Models.implMacro("M", "C1-t8>R") + Models.calls("A", "M") + "y:M a:implements x:M . y:C1 a:implements x:C .\n";
+        String y = "S>A A-t1>B B>E";
+        String all = Models.impl(y, own + Models.implGuard("W", "W1>R", ""));
+        assertEquals("VALID", rules(x, all));
+        for (String place : new String[] {"A", "M", "C"}) {
+            assertEquals("B25", rules(x + only(place), all), place);
+            assertEquals("B25", rules(x + only(place), Models.impl(y, own + Models.implGuard("W", "W1>R", "A"))), place);
+            assertEquals("VALID", rules(x + only(place), Models.impl(y, own + Models.implGuard("W", "W1>R", "S"))), place);
+        }
+        // Y calls the macro of X itself.
+        String direct = Models.impl(y, "y:A s:referencesMacroBehavior x:M .\n");
+        assertEquals("B25", rules(x + only("M"), direct + Models.implGuard("W", "W1>R", "")));
+        assertEquals("NOT_FULLY_CHECKED", rules(x, direct + Models.implGuard("W", "W1>WK", "")));
+    }
 }
