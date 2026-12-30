@@ -234,16 +234,16 @@ public final class Alps {
     /** {@code SystemInterfaceSubject} */
     public static final Resource SystemInterfaceSubject = resource("SystemInterfaceSubject");
 
-    /** A MUST-COME-BEFORE B AND IF A THAN B MUST COME An abstract transition Arc, that denotes that a target state must also be visited IF the origin State was executed. */
+    /** IF A THEN B MUST COME An abstract transition arc that denotes that the target state or state group must also be visited IF the origin state or state group was executed. */
     public static final Resource TriggerDoTransition = resource("TriggerDoTransition");
 
     /** Declarative (ALPS) POL transition with the meaning of a TriggerTransitionType, applied to the lifecycle of the object: if the object was in the source state, it must also reach the target state; before the target state comes the source state. */
     public static final Resource TriggerPOLTransition = resource("TriggerPOLTransition");
 
-    /** A MUST-COME-BEFORE B AND IF A THAN B MUST COME An abstract receive transition arc, that denotes that a target state must also be visited IF the origin State was executed. */
+    /** IF A THEN B MUST COME An abstract receive transition arc that denotes that the target state or state group must also be visited IF the origin state or state group was executed. */
     public static final Resource TriggerReceiveTransition = resource("TriggerReceiveTransition");
 
-    /** A MUST-COME-BEFORE B AND IF A THAN B MUST COME An abstract send transition arc, that denotes that a target state must also be visited IF the origin State was executed. */
+    /** IF A THEN B MUST COME An abstract send transition arc that denotes that the target state or state group must also be visited IF the origin state or state group was executed. */
     public static final Resource TriggerSendTransition = resource("TriggerSendTransition");
 
     /** {@code TriggerTransitionType} */
@@ -321,6 +321,9 @@ public final class Alps {
 
     /** {@code abstractLayerDataPropertie} */
     public static final Property abstractLayerDataPropertie = property("abstractLayerDataPropertie");
+
+    /** Denotes whether an implementing model may add guards that can interrupt the implementation of this state, behavior or subject. */
+    public static final Property additionalGuardsAllowed = property("additionalGuardsAllowed");
 
     /** {@code ALPSDataProperty} */
     public static final Property ALPSDataProperty = property("ALPSDataProperty");

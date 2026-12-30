@@ -222,16 +222,16 @@ public final class Alps {
     /** {@code SystemInterfaceSubject} */
     public static final String SystemInterfaceSubject = NS + "SystemInterfaceSubject";
 
-    /** A MUST-COME-BEFORE B AND IF A THAN B MUST COME An abstract transition Arc, that denotes that a target state must also be visited IF the origin State was executed. */
+    /** IF A THEN B MUST COME An abstract transition arc that denotes that the target state or state group must also be visited IF the origin state or state group was executed. */
     public static final String TriggerDoTransition = NS + "TriggerDoTransition";
 
     /** Declarative (ALPS) POL transition with the meaning of a TriggerTransitionType, applied to the lifecycle of the object: if the object was in the source state, it must also reach the target state; before the target state comes the source state. */
     public static final String TriggerPOLTransition = NS + "TriggerPOLTransition";
 
-    /** A MUST-COME-BEFORE B AND IF A THAN B MUST COME An abstract receive transition arc, that denotes that a target state must also be visited IF the origin State was executed. */
+    /** IF A THEN B MUST COME An abstract receive transition arc that denotes that the target state or state group must also be visited IF the origin state or state group was executed. */
     public static final String TriggerReceiveTransition = NS + "TriggerReceiveTransition";
 
-    /** A MUST-COME-BEFORE B AND IF A THAN B MUST COME An abstract send transition arc, that denotes that a target state must also be visited IF the origin State was executed. */
+    /** IF A THEN B MUST COME An abstract send transition arc that denotes that the target state or state group must also be visited IF the origin state or state group was executed. */
     public static final String TriggerSendTransition = NS + "TriggerSendTransition";
 
     /** {@code TriggerTransitionType} */
@@ -309,6 +309,9 @@ public final class Alps {
 
     /** {@code abstractLayerDataPropertie} */
     public static final String abstractLayerDataPropertie = NS + "abstractLayerDataPropertie";
+
+    /** Denotes whether an implementing model may add guards that can interrupt the implementation of this state, behavior or subject. */
+    public static final String additionalGuardsAllowed = NS + "additionalGuardsAllowed";
 
     /** {@code ALPSDataProperty} */
     public static final String ALPSDataProperty = NS + "ALPSDataProperty";
