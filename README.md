@@ -7,7 +7,7 @@ It is the Java counterpart of [alps.net.api](https://github.com/I2PM/alps.net.ap
 [Apache Jena](https://jena.apache.org/). The [counterparts](#related-projects) for Python, TypeScript, .NET and Rust offer
 the same features and give the same results.
 
-> **Version 1.2.0**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0. It is a
+> **Version 1.2.0**, named after Standard PASS 1.1.0, which it implements together with ALPS 0.9.0 (unreleased changes: 0.9.1). It is a
 > complete rebuild on Jena with a new API; the earlier code (a 2024 port of alps.net.api, never released) is in
 > the git history under the tag `legacy-2024`. From 1.1.0 on, the packages `api`, `snapshot` and
 > `vocab` keep their compatibility within a major version: minor versions only add. See
@@ -55,7 +55,7 @@ the same features and give the same results.
   and reported, or refused in strict mode. Values that do not match their datatype (such as a duration `P1DT`)
   are kept and reported.
 - Few dependencies: Jena 6 (core, file formats and SHACL), plus SLF4J and Gson, which Jena uses anyway. The Standard
-  PASS 1.1.0 and ALPS 0.9.0 ontologies are bundled, so no network access is needed.
+  PASS 1.1.0 and ALPS 0.9.1 ontologies are bundled, so no network access is needed.
 - Safe with models from other people: files made to use up memory or to contact other computers are refused, see
   [SECURITY.md](SECURITY.md).
 

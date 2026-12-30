@@ -18,7 +18,7 @@ final class Ontologies {
     /** Bundled Standard PASS ontology file. */
     public static final String STANDARD_PASS_FILE = "standard_PASS_ont_v_1.1.0.owl";
     /** Bundled ALPS ontology file. */
-    public static final String ALPS_FILE = "ALPS_ont_v_0.9.0.owl";
+    public static final String ALPS_FILE = "ALPS_ont_v_0.9.1.owl";
 
     /** Ontology IRI of Standard PASS, as used in {@code owl:imports}. */
     public static final String STANDARD_PASS_IRI = withoutHash(StandardPass.NS);

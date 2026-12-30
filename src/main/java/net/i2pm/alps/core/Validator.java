@@ -173,7 +173,7 @@ final class Validator {
             if (isDefinedClass(s.getResource())) continue;
             String iri = s.getSubject().getURI();
             report(Check.STRUCTURE, "unknown-class", Severity.WARNING, iri, describe(iri) + ": is typed "
-                    + s.getResource().getLocalName() + ", which Standard PASS " + "1.1.0 and ALPS 0.9.0 do not define"
+                    + s.getResource().getLocalName() + ", which Standard PASS " + "1.1.0 and ALPS 0.9.1 do not define"
                     + " (in the namespace <" + s.getResource().getNameSpace() + ">)");
         }
     }

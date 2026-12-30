@@ -39,7 +39,7 @@ public final class VocabGenerator {
     private static final List<Spec> SPECS = List.of(
             new Spec("StandardPass", "standard_PASS_ont_v_1.1.0.owl", "http://www.i2pm.net/standard-pass-ont#",
                     "Standard PASS ontology"),
-            new Spec("Alps", "ALPS_ont_v_0.9.0.owl", "http://www.imi.kit.edu/abstract-pass-ont#",
+            new Spec("Alps", "ALPS_ont_v_0.9.1.owl", "http://www.imi.kit.edu/abstract-pass-ont#",
                     "Abstract Layered PASS (ALPS) ontology"));
 
     private VocabGenerator() { }
