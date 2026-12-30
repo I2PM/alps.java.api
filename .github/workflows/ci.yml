@@ -1,5 +1,5 @@
-# Build and test alps.java.api and alps-sisi, then check them against the shared conformance suite: the suite's
-# expected results must not change when they are generated anew with this build.
+# Build and test alps.java.api, alps-sisi and alps-verification, then check the first two against the shared conformance
+# suite: the suite's expected results must not change when they are generated anew with this build.
 name: CI
 
 on:
@@ -34,6 +34,10 @@ jobs:
         working-directory: alps.java.api/sisi
         shell: bash
         run: ../mvnw -B install
+      - name: Build and test alps-verification
+        working-directory: alps.java.api/verification
+        shell: bash
+        run: ../mvnw -B verify
       - name: Conformance suite
         working-directory: alps.conformance
         shell: bash
