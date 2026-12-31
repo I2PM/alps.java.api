@@ -97,7 +97,12 @@ final class Segments {
                     StandardPass.OptionalToEndChoiceSegmentPath));
             own.add(path);
             pathOf.put(p, path);
-            inner.forEach(s -> pathOf.put(s, path));
+            for (State s : inner) {
+                Path other = pathOf.put(s, path);
+                if (other != null) {
+                    problems.add(new Problem(s, Names.quoted(s) + " lies in the paths " + Names.quoted(other.state()) + " and " + Names.quoted(p) + "."));
+                }
+            }
         }
         paths.put(segment, own);
     }

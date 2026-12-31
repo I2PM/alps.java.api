@@ -86,7 +86,7 @@ public final class ModelVerifier {
             if (!names.isEmpty()) renamed.put(d, Extensions.combine(d, models, without, names));
         });
         Map<PassDocument, PassDocument> ready = new IdentityHashMap<>();
-        renamed.forEach((d, result) -> ready.put(d, result.document()));
+        renamed.forEach((d, result) -> ready.put(d, Extensions.withOpenTargets(result.document(), documents.get(d), specifications)));
         List<PassProcessModel> all = current(given, ready);
         if (specifications.size() > 1) {
             Map<String, Set<String>> links = linksThroughOthers(all);

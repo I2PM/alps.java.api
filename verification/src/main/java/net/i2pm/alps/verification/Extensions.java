@@ -51,6 +51,8 @@ final class Extensions {
     /** A transition that leaves a state in the combined behavior, and how deep the extension is that it comes from (base: 0). */
     private record Exit(Transition transition, Subject from, int depth) { }
 
+    private static final String TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+
     /** What an extension hands over to the subject it extends. */
     private static final Set<String> SUBJECT_KEEPS = Set.of(Alps.implements_, StandardPass.contains, StandardPass.containsBehavior,
             StandardPass.hasMessageExchange, StandardPass.hasIncomingMessageExchange, StandardPass.hasOutgoingMessageExchange);
@@ -107,6 +109,40 @@ final class Extensions {
     static PassDocument withLinks(PassDocument document, Map<String, Set<String>> links) {
         Set<Triple> triples = read(document);
         links.forEach((from, targets) -> targets.forEach(to -> triples.add(new Triple(term(from), term(Alps.implements_), term(to)))));
+        return write(document, triples);
+    }
+
+    /**
+     * A copy of a document in which every transition without a target leads to a placeholder of its own: where it leads is
+     * open (rule B28). This holds for all behaviors of a specification, and for those of abstract subjects in other models. A
+     * flow restrictor needs its target, and a target that is named but not there is a mistake.
+     */
+    static PassDocument withOpenTargets(PassDocument document, List<PassProcessModel> models, Collection<PassProcessModel> specifications) {
+        Map<Transition, SubjectBehavior> open = new LinkedHashMap<>();
+        for (PassProcessModel m : same(document, models)) {
+            boolean specification = specifications.stream().anyMatch(s -> s.iri().equals(m.iri()));
+            for (Subject s : m.subjects()) {
+                if (!specification && !s.isAbstract()) continue;
+                for (SubjectBehavior b : s.behaviors()) {
+                    b.transitions().stream().filter(t -> t.source().isPresent() && t.target().isEmpty())
+                            .filter(t -> t.alpsType() != AlpsType.FLOW_RESTRICTOR).forEach(t -> open.put(t, b));
+                }
+            }
+        }
+        if (open.isEmpty()) return document;
+        Set<Triple> triples = read(document);
+        open.keySet().removeIf(t -> triples.stream().anyMatch(x -> x.s().equals(term(t.iri())) && x.p().equals(term(StandardPass.hasTargetState))
+                || x.o().equals(term(t.iri())) && x.p().equals(term(StandardPass.hasIncomingTransition))));
+        open.forEach((t, b) -> {
+            String placeholder = term(t.iri() + "-open-target");
+            triples.add(new Triple(placeholder, term(TYPE), term(Alps.StatePlaceHolder)));
+            triples.add(new Triple(placeholder, term(StandardPass.hasModelComponentLabel), "\"anywhere\""));
+            triples.add(new Triple(term(t.iri()), term(StandardPass.hasTargetState), placeholder));
+            triples.add(new Triple(term(b.iri()), term(StandardPass.contains), placeholder));
+            // Inside a path of a choice segment, it leads anywhere in this path.
+            BehaviorCheck.states(b).stream().filter(p -> p.kind() == State.Kind.CHOICE_SEGMENT_PATH && p.innerStates().contains(t.source().orElseThrow()))
+                    .forEach(p -> triples.add(new Triple(term(p.iri()), term(StandardPass.contains), placeholder)));
+        });
         return write(document, triples);
     }
 

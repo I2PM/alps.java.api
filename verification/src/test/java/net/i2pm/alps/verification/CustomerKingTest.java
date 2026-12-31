@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * "The customer is king": an abstract customer process and a king with a butler who implement it. A model from
  * 2016, written in today's vocabulary. As there, the partner of the customer is left open, and so is what follows
- * after the answer: a placeholder says so here, while the transitions of 2016 had no target. Two other things differ: the king's transitions implement the customer's transitions (there they named the
+ * after the answer: the transitions that receive it have no target. Two things differ: the king's transitions implement the customer's transitions (there they named the
  * message exchanges), and the messages of the transitions stand in transition conditions.
  */
 class CustomerKingTest {
@@ -81,29 +81,22 @@ class CustomerKingTest {
             y:c6 a s:SendTransitionCondition ; s:requiresMessageSentTo y:King ; s:requiresSendingOfMessage y:Republic .
             """;
 
-    /** The customer as in 2016: the transitions that receive the answer lead nowhere. */
-    private static final String WITHOUT_TARGET = CUSTOMER;
-
-    /** The same with a placeholder: what follows is left open. */
+    /** The same with a placeholder instead of no target (rule B28). */
     private static final String WITH_PLACEHOLDER = CUSTOMER.replace("s:hasSourceState x:Wait ;", "s:hasSourceState x:Wait ; s:hasTargetState x:Anything ;")
             + "x:CustomerBehavior s:contains x:Anything . x:Anything a a:StatePlaceHolder .\n";
 
     private static void check(String expected, String from, String to) {
         String king = KING.replace(from, to);
         assertEquals(from.equals(to), king.equals(KING), from);
-        VerificationReport report = Models.verify(WITH_PLACEHOLDER, king);
-        assertEquals(expected, broken(report), report.toString());
+        for (String customer : new String[] {CUSTOMER, WITH_PLACEHOLDER}) {
+            VerificationReport report = Models.verify(customer, king);
+            assertEquals(expected, broken(report), report.toString());
+        }
     }
 
     @Test
     void theCustomerIsKing() {
         check("valid", "", "");
-    }
-
-    @Test
-    void transitionsWithoutTargetAreNotChecked() {
-        VerificationReport report = Models.verify(WITHOUT_TARGET, KING);
-        assertEquals("not fully checked", broken(report), report.toString());
     }
 
     @Test

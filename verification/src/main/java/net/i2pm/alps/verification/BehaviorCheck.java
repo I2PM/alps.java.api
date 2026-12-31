@@ -349,9 +349,30 @@ final class BehaviorCheck {
                 default -> { }
             }
         }
-        for (Transition t : behavior.transitions()) {
+        Set<State> own = new HashSet<>(states(behavior));
+        for (State s : states(behavior)) {
+            if (s.kind() == State.Kind.GROUP && Segments.within(s).contains(s)) {
+                context.notSupported(spec, s, "The group " + Names.quoted(s) + " contains itself.");
+                return false;
+            }
+        }
+        Set<Transition> transitions = new LinkedHashSet<>(behavior.transitions());
+        for (State s : states(behavior)) {
+            for (Transition t : s.outgoingTransitions()) {
+                if (t.source().filter(s::equals).isEmpty()) {
+                    context.notSupported(spec, t, "The transition " + Names.quoted(t) + " has more than one origin.");
+                    return false;
+                }
+                transitions.add(t);
+            }
+        }
+        for (Transition t : transitions) {
             if (t.source().isEmpty() || t.target().isEmpty()) {
                 context.notSupported(spec, t, "The transition " + Names.quoted(t) + " has no origin or no target.");
+                return false;
+            }
+            if (!own.contains(t.source().get()) || !own.contains(t.target().get())) {
+                context.notSupported(spec, t, "The transition " + Names.quoted(t) + " leaves its behavior.");
                 return false;
             }
             if (!spec && guard && isLoose(t)) kinds.add("trigger, precedence or group transitions in a guard of the implementing model");
@@ -715,6 +736,17 @@ final class BehaviorCheck {
         return Set.of(gap != null ? gap : targetOf(t));
     }
 
+    /** A state and the one that its transition leads to, as an example run. The end of a path has no number, and a group can be empty. */
+    private List<Integer> step(int y, Transition t) {
+        List<Integer> result = new ArrayList<>(List.of(y));
+        List<State> targets = members(t.target().orElseThrow());
+        if (targets.isEmpty()) return result;
+        State target = targets.getFirst();
+        if (number.containsKey(target)) result.add(number.get(target));
+        else numbersOf(Set.of(target)).stream().findFirst().ifPresent(result::add);
+        return result;
+    }
+
     /** Whether a state lies in a flattened segment, so that it has several numbers. */
     private boolean isFlattened(State s) {
         Segments.Path path = ySegments.pathOf(s);
@@ -799,7 +831,47 @@ final class BehaviorCheck {
             }
             edges.add(e);
         }
+        for (State x : own) if (x.kind() == State.Kind.PLACEHOLDER && impl.get(x.iri()).isEmpty()) findPlaceholder(x);
         return true;
+    }
+
+    /**
+     * A placeholder is a state like any other, only that any state can stand for it. So Y need not name it: it is where the
+     * transitions of Y begin that implement its exits, and if none of them can be reached, the state that a transition to it leads
+     * to. Without any rule for the placeholder itself nothing is looked for, as every way to go on is fine then.
+     */
+    private void findPlaceholder(State x) {
+        boolean matters = edges.stream().anyMatch(e -> e.type() != AlpsType.ADVICE && e.origins().contains(x)
+                || e.type() == AlpsType.FLOW_RESTRICTOR && e.targets().contains(x));
+        if (!matters) return;
+        Set<State> found = new LinkedHashSet<>();
+        flowsAt(x, true).forEach(t -> found.addAll(members(t.source().orElseThrow())));
+        Set<State> exits = Set.copyOf(found);
+        for (Transition t : flowsAt(x, false)) {
+            for (State target : members(t.target().orElseThrow())) {
+                // Several subjects can hand over to each other, so any exit counts there.
+                boolean reached = parts.size() > 1 ? !exits.isEmpty()
+                        : states(flow.reachable(numbersOf(Set.of(target)))).stream().anyMatch(exits::contains);
+                if (!reached) found.add(target);
+            }
+        }
+        impl.get(x.iri()).addAll(numbersOf(found));
+    }
+
+    /** All numbers of these states; inside choice segments a state has several. */
+    private Set<Integer> numbersOf(Set<State> ys) {
+        Set<Integer> result = new TreeSet<>();
+        for (int y = 0; y < yStates.size(); y++) {
+            if (ys.contains(state(y)) && !between.contains(y) && !guardNames.containsKey(y)) result.add(y);
+        }
+        return result;
+    }
+
+    /** The transitions of Y that implement those of X from or to a state. */
+    private List<Transition> flowsAt(State x, boolean from) {
+        List<Transition> rules = edges.stream().filter(e -> isFlow(e.transition()) && e.type() != AlpsType.ADVICE)
+                .filter(e -> (from ? e.origins() : e.targets()).contains(x)).map(Edge::transition).toList();
+        return yTransitions().filter(t -> isFlow(t) && rules.stream().anyMatch(r -> implementsTransition(t, r))).toList();
     }
 
     // ---------------------------------------------------------------- guards
@@ -1285,7 +1357,7 @@ final class BehaviorCheck {
                 }
                 continue;
             }
-            if (!isImplemented(e.origins())) continue; // a missing state is reported, a placeholder has no exits
+            if (!isImplemented(e.origins())) continue; // a missing state is reported; a placeholder that nothing leads to demands nothing
             boolean any = false;
             for (int y : onePerState(origins)) {
                 List<Transition> found = exits(y).stream().filter(t -> implementsTransition(t, x)).toList();
@@ -1620,7 +1692,7 @@ final class BehaviorCheck {
                     if (implementsTransition(t, e.transition())
                             && members(t.target().orElseThrow()).stream().noneMatch(states(targets)::contains)) {
                         context.add("B9", Severity.ERROR, e.transition(), t, "The final transition " + describe(e)
-                                + " must lead directly to " + namesOf(e.targets()) + ".", names(List.of(y, targetsOf(t).getFirst())));
+                                + " must lead directly to " + namesOf(e.targets()) + ".", names(step(y, t)));
                     }
                 }
             }
@@ -1701,7 +1773,7 @@ final class BehaviorCheck {
         for (SubjectBehavior b : yBehaviors) {
             Segments segments = Segments.of(b);
             for (State s : states(b)) checkPlace(s, segments.pathsAround(s), inside);
-            for (Transition t : b.transitions()) checkPlace(t, segments.pathsAround(t.source().orElseThrow()), inside);
+            for (Transition t : b.transitions()) t.source().ifPresent(s -> checkPlace(t, segments.pathsAround(s), inside));
         }
     }
 
