@@ -62,6 +62,28 @@ class FaultyElementsTest {
         assertEquals(List.of("a", "b", "c"), state.literals().get(PASS + "hasModelComponentID"));
     }
 
+    private static List<String> ignored(String statements) throws IOException {
+        return load(statements).validate().issues().stream().filter(i -> i.rule().equals("ignored-number"))
+                .map(ValidationIssue::toString).toList();
+    }
+
+    @Test
+    void ignoredNumbersAreReported() throws IOException {
+        assertEquals(List.of("WARNING [ignored-number] ModelLayer 'L': hasPriorityNumber is ignored: \"1.0\" is not a whole"
+                + " number in the digits 0-9 that fits into 32 bits (http://example.org/faulty#L)"),
+                ignored(":L a alps:ModelLayer ; pass:hasPriorityNumber 1.0 ."));
+        assertTrue(ignored(":L a alps:ModelLayer ; pass:hasPriorityNumber :x .").get(0).contains(": <http://example.org/faulty#x> is not"));
+        assertEquals(1, ignored(":L a alps:ModelLayer ; pass:hasPriorityNumber \"*\" .").size());
+        assertEquals(List.of(), ignored(":L a alps:ModelLayer ; pass:hasPriorityNumber 1 ."));
+        assertEquals(List.of(), ignored(":L a alps:ModelLayer ."));
+        // the Visio stencils write * for an unlimited number of instances
+        assertEquals(List.of(), ignored(":S a pass:Subject ; pass:hasMaximumSubjectInstanceRestriction \"*\" ."));
+        assertEquals(1, ignored(":S a pass:Subject ; pass:hasMaximumSubjectInstanceRestriction \"many\" .").size());
+        assertEquals(1, ignored("""
+                :C a pass:SendTransitionCondition ; pass:hasMultiSendLowerBound "*" ; pass:hasMultiSendUpperBound "*" .
+                """).size());
+    }
+
     @Test
     void numbersAreWholeNumbersInPlainDigits() throws IOException {
         assertEquals(OptionalInt.of(7), priority("\"+7\""));

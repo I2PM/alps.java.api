@@ -1227,11 +1227,14 @@ final class BehaviorCheck {
 
     private static int bound(State x, String property, int otherwise) {
         for (String v : x.values(property)) {
+            String text = v.strip();
+            // Only the digits 0-9, as in all PASS libraries; parseInt would also read those of other scripts.
+            if (!text.matches("[+-]?[0-9]+")) continue;
             try {
-                int n = Integer.parseInt(v.strip());
+                int n = Integer.parseInt(text);
                 if (n >= 0) return n;
             } catch (NumberFormatException e) {
-                // Not a number: no bound, as for "*".
+                // Out of range: no bound, as for "*" and everything else that is not a number.
             }
         }
         return otherwise;

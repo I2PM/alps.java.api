@@ -125,6 +125,15 @@ class BehaviorRulesTest {
         assertEquals("not fully checked", check("A", "x:A a:implementationLowerBound 3 ; a:implementationUpperBound 2 .", "S>A A>E", ""));
     }
 
+    /** B2: a bound is a whole number in the digits 0-9, whatever its datatype; anything else is no bound. */
+    @Test
+    void boundsInPlainDigits() {
+        assertEquals("B2", check("A", "x:A a:implementationLowerBound \" +2 \" .", "S>A A>E", ""));
+        for (String noNumber : List.of("\u0662", "\uFF12", "2.0", "2_0", "99999999999")) {
+            assertEquals("valid", check("A", "x:A a:implementationLowerBound \"" + noNumber + "\" .", "S>A A>E", ""), noNumber);
+        }
+    }
+
     /** B2: an optional state may be left out; the order of its neighbours still holds. */
     @Test
     void optionalState() {

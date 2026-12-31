@@ -37,9 +37,11 @@ class GraphElement implements PassElement {
     static final List<Property> CONTAINMENT = List.of(
             StandardPass.contains, StandardPass.containsBehavior, StandardPass.containsBaseBehavior);
 
-    /** A whole number, with the white space around it that JavaScript's trim removes (the same in all PASS libraries). */
-    private static final Pattern INTEGER = Pattern.compile("[%s]*+([+-]?[0-9]++)[%s]*+".replace("%s",
-            "\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF"));
+    /** The white space around a number: what JavaScript's trim removes (the same in all PASS libraries). */
+    private static final String SPACE =
+            "[\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*+";
+    private static final Pattern INTEGER = Pattern.compile(SPACE + "([+-]?[0-9]++)" + SPACE);
+    private static final Pattern UNLIMITED = Pattern.compile(SPACE + "\\*" + SPACE);
 
     protected final GraphDocument document;
     protected final Resource resource;
@@ -301,6 +303,11 @@ class GraphElement implements PassElement {
         } catch (NumberFormatException outOfRange) {
             return OptionalInt.empty();
         }
+    }
+
+    /** Whether the value of {@link #string} is {@code *}, with white space around it as for {@link #integer}. */
+    boolean isUnlimited(Property property) {
+        return UNLIMITED.matcher(string(property).orElse("")).matches();
     }
 
     /** The elements that contain this one directly, in either direction of containment. */

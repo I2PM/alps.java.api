@@ -2,6 +2,7 @@ package net.i2pm.alps.core;
 
 import net.i2pm.alps.api.MessageExchange;
 import net.i2pm.alps.api.MessageSpecification;
+import net.i2pm.alps.api.ModelLayer;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.State;
@@ -18,6 +19,7 @@ import net.i2pm.alps.core.vocab.Alps;
 import net.i2pm.alps.core.vocab.StandardPass;
 import org.apache.jena.graph.Node;
 import org.apache.jena.rdf.model.Model;
+import org.apache.jena.rdf.model.Property;
 import org.apache.jena.rdf.model.RDFNode;
 import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.rdf.model.Statement;
@@ -91,6 +93,7 @@ final class Validator {
             if (options.checks().contains(Check.STRUCTURE)) {
                 v.structure();
                 v.unknownClasses();
+                v.ignoredNumbers();
             }
             if (options.checks().contains(Check.CONTRADICTIONS)) v.contradictions();
             if (options.checks().contains(Check.LINK_TYPES)) v.linkTypes();
@@ -176,6 +179,40 @@ final class Validator {
                     + s.getResource().getLocalName() + ", which Standard PASS " + "1.1.0 and ALPS 0.9.1 do not define"
                     + " (in the namespace <" + s.getResource().getNameSpace() + ">)");
         }
+    }
+
+    /**
+     * Values that should be a number but are read as none, so that nobody loses a priority without noticing. The Visio
+     * stencils write {@code *} for "unlimited", which is fine as a maximum or an upper bound.
+     */
+    private void ignoredNumbers() {
+        for (PassElement element : doc.elements(PassElement.class)) {
+            GraphElement e = (GraphElement) element;
+            if (!e.resource().isURIResource()) continue;
+            if (e instanceof ModelLayer || e instanceof SubjectBehavior || e instanceof Transition) {
+                checkNumber(e, StandardPass.hasPriorityNumber, false);
+            } else if (e instanceof Subject) {
+                checkNumber(e, StandardPass.hasMaximumSubjectInstanceRestriction, true);
+            } else if (e instanceof TransitionCondition) {
+                checkNumber(e, StandardPass.hasMultiSendLowerBound, false);
+                checkNumber(e, StandardPass.hasMultiSendUpperBound, true);
+                checkNumber(e, StandardPass.hasMultiReceiveLowerBound, false);
+                checkNumber(e, StandardPass.hasMultiReceiveUpperBound, true);
+            }
+        }
+    }
+
+    private void checkNumber(GraphElement e, Property property, boolean unlimitedAllowed) {
+        if (e.integer(property).isPresent() || unlimitedAllowed && e.isUnlimited(property)) return;
+        String value = e.string(property).map(text -> '"' + text + '"').orElse(null);
+        if (value == null) {  // no literal: a link, or nothing at all
+            List<RDFNode> links = doc.model().listObjectsOfProperty(e.resource(), property).toList();
+            if (links.isEmpty()) return;
+            value = links.stream().filter(RDFNode::isURIResource).map(n -> n.asResource().getURI()).sorted().findFirst()
+                    .map(iri -> "<" + iri + ">").orElse("a blank node");
+        }
+        report(Check.STRUCTURE, "ignored-number", Severity.WARNING, e, property.getLocalName() + " is ignored: " + value
+                + " is not a whole number in the digits 0-9 that fits into 32 bits");
     }
 
     // ---------------------------------------------------------------- CONTRADICTIONS
