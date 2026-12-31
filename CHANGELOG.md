@@ -15,9 +15,19 @@ Changed:
 
 - The descriptions of the trigger transitions in the ALPS ontology no longer say that the origin must come before the
   target; that is the meaning of the precedence transitions, which are no longer called weaker than a trigger.
+- Models with mistakes are read the same way in all PASS libraries (FORMAT.md of alps.conformance, "Faulty elements"):
+  - An element with two unrelated types is read as the one that contains the other: process model, layer, subject, behavior,
+    state, transition, condition, message exchange, message, in this order.
+  - Of several values of a property only literals count, and the smallest text wins.
+  - A number is an optional sign and the digits 0-9, within 32 bits.
+
+  So far this library preferred the contents (a process model also typed as a state was not found as a model), took
+  whichever value came first, and read `1.0` as 1. `values`, `value` and `literals` are sorted now, too.
 
 Fixed:
 
+- `priority()`, `maximumInstances()` and the multi bounds no longer throw an exception for a number that is too large for an
+  `int`; there is no number then.
 - A behavior that is listed both in an extension and in the subject it extends (as the Visio add-in writes it, for tools
   that only know standard PASS) belongs to the extension. So far `behavior.subject()` gave whichever subject came first by
   IRI. The extended subject still lists the behavior; validation, `matchingSends`/`matchingReceives` and `setMessage`

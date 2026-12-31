@@ -39,18 +39,22 @@ final class TypeRegistry {
 
     private final List<Entry> entries = new ArrayList<>();
 
-    /** A registry with the views this library provides. */
+    /**
+     * A registry with the views this library provides. The last registration wins for an element with two unrelated
+     * types (a mistake in the model), so the containers come last: a process model that is also typed as a state stays a
+     * process model and keeps its contents. All PASS libraries use this order (alps.conformance, FORMAT.md).
+     */
     public static TypeRegistry standard() {
         TypeRegistry r = new TypeRegistry();
-        r.register(StandardPass.PASSProcessModel, PassProcessModel.class, ProcessModelView::new);
-        r.register(Alps.ModelLayer, ModelLayer.class, ModelLayerView::new);
-        r.register(StandardPass.Subject, Subject.class, SubjectView::new);
-        r.register(StandardPass.SubjectBehavior, SubjectBehavior.class, SubjectBehaviorView::new);
-        r.register(StandardPass.State, State.class, StateView::new);
-        r.register(StandardPass.Transition, Transition.class, TransitionView::new);
-        r.register(StandardPass.TransitionCondition, TransitionCondition.class, TransitionConditionView::new);
-        r.register(StandardPass.MessageExchange, MessageExchange.class, MessageExchangeView::new);
         r.register(StandardPass.MessageSpecification, MessageSpecification.class, MessageSpecificationView::new);
+        r.register(StandardPass.MessageExchange, MessageExchange.class, MessageExchangeView::new);
+        r.register(StandardPass.TransitionCondition, TransitionCondition.class, TransitionConditionView::new);
+        r.register(StandardPass.Transition, Transition.class, TransitionView::new);
+        r.register(StandardPass.State, State.class, StateView::new);
+        r.register(StandardPass.SubjectBehavior, SubjectBehavior.class, SubjectBehaviorView::new);
+        r.register(StandardPass.Subject, Subject.class, SubjectView::new);
+        r.register(Alps.ModelLayer, ModelLayer.class, ModelLayerView::new);
+        r.register(StandardPass.PASSProcessModel, PassProcessModel.class, ProcessModelView::new);
         return r;
     }
 

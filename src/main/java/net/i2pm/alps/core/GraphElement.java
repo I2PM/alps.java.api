@@ -3,9 +3,7 @@ package net.i2pm.alps.core;
 import net.i2pm.alps.api.PassDocument;
 import net.i2pm.alps.api.PassElement;
 import net.i2pm.alps.core.vocab.StandardPass;
-import org.apache.jena.datatypes.DatatypeFormatException;
 import org.apache.jena.datatypes.TypeMapper;
-import org.apache.jena.rdf.model.Literal;
 import org.apache.jena.rdf.model.Property;
 import org.apache.jena.rdf.model.RDFNode;
 import org.apache.jena.rdf.model.Resource;
@@ -24,6 +22,8 @@ import java.util.TreeMap;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Base class of all element views: a {@link PassElement} backed by one resource of a {@link GraphDocument}.
@@ -36,6 +36,10 @@ class GraphElement implements PassElement {
     /** Properties that lead from a container to the elements inside it. */
     static final List<Property> CONTAINMENT = List.of(
             StandardPass.contains, StandardPass.containsBehavior, StandardPass.containsBaseBehavior);
+
+    /** A whole number, with the white space around it that JavaScript's trim removes (the same in all PASS libraries). */
+    private static final Pattern INTEGER = Pattern.compile("[%s]*+([+-]?[0-9]++)[%s]*+".replace("%s",
+            "\\t\\n\\x0B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF"));
 
     protected final GraphDocument document;
     protected final Resource resource;
@@ -136,7 +140,7 @@ class GraphElement implements PassElement {
                         .add(s.getObject().asLiteral().getLexicalForm());
             }
         }
-        result.replaceAll((k, v) -> List.copyOf(v));
+        result.replaceAll((k, v) -> v.stream().sorted().toList());
         return Collections.unmodifiableMap(result);
     }
 
@@ -171,6 +175,7 @@ class GraphElement implements PassElement {
         for (Statement s : resource.listProperties(property(propertyIri)).toList()) {
             if (s.getObject().isLiteral()) result.add(s.getObject().asLiteral().getLexicalForm());
         }
+        Collections.sort(result);
         return List.copyOf(result);
     }
 
@@ -276,23 +281,25 @@ class GraphElement implements PassElement {
         return List.copyOf(result);
     }
 
+    /**
+     * The literal value of {@code property}; of several the smallest text (strings compare by UTF-16 code units), so the
+     * result never depends on statement order. Objects that are not literals do not count.
+     */
     protected Optional<String> string(Property property) {
-        Statement s = resource.getProperty(property);
-        return s != null && s.getObject().isLiteral() ? Optional.of(s.getObject().asLiteral().getLexicalForm()) : Optional.empty();
+        return values(property.getURI()).stream().findFirst();
     }
 
+    /**
+     * The value of {@link #string} as a number, whatever its datatype: an optional sign and the digits 0-9, with white
+     * space around them, in the range of an {@code int}. Anything else (also {@code 1.0}) is no number.
+     */
     protected OptionalInt integer(Property property) {
-        Statement s = resource.getProperty(property);
-        if (s == null || !s.getObject().isLiteral()) return OptionalInt.empty();
-        Literal l = s.getObject().asLiteral();
+        Matcher m = INTEGER.matcher(string(property).orElse(""));
+        if (!m.matches()) return OptionalInt.empty();
         try {
-            return OptionalInt.of(l.getInt());
-        } catch (DatatypeFormatException | NumberFormatException e) {
-            try {
-                return OptionalInt.of(Integer.parseInt(l.getLexicalForm().strip()));
-            } catch (NumberFormatException e2) {
-                return OptionalInt.empty();
-            }
+            return OptionalInt.of(Integer.parseInt(m.group(1)));
+        } catch (NumberFormatException outOfRange) {
+            return OptionalInt.empty();
         }
     }
 

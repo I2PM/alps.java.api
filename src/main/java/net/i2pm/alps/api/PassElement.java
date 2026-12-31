@@ -66,7 +66,7 @@ public interface PassElement {
 
     // ---------------------------------------------------------------- generic property access
 
-    /** The lexical forms of all literal values of a property, e.g. a SimpleSim duration. */
+    /** The lexical forms of all literal values of a property, e.g. a SimpleSim duration, sorted. */
     List<String> values(String propertyIri);
 
     /**
@@ -75,7 +75,7 @@ public interface PassElement {
      */
     Map<String, List<String>> literals();
 
-    /** The first literal value of a property. */
+    /** The literal value of a property; of several the first of {@link #values}. */
     Optional<String> value(String propertyIri);
 
     /** Replaces all values of a property with one plain string; {@code null} removes the values. */
