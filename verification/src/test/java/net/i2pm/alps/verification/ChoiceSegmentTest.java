@@ -398,6 +398,7 @@ class ChoiceSegmentTest {
     }
 
     @Test
+    @RandomModels
     void sameAsAllRuns() {
         Random random = new Random(7);
         int good = 0;
@@ -515,6 +516,7 @@ class ChoiceSegmentTest {
     }
 
     @Test
+    @RandomModels
     void nestedSegmentsAreTheSameAsAllRuns() {
         Random random = new Random(11);
         int good = 0;

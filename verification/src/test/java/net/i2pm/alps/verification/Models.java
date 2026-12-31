@@ -1,13 +1,16 @@
 package net.i2pm.alps.verification;
 
 import net.i2pm.alps.api.PassDocument;
+import net.i2pm.alps.api.PassProcessModel;
 import net.i2pm.alps.api.RdfFormat;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -26,8 +29,8 @@ final class Models {
 
     static PassDocument load(String turtle) {
         try {
-            return PassDocument.load(new ByteArrayInputStream((PREFIXES + turtle).getBytes(StandardCharsets.UTF_8)),
-                    RdfFormat.TURTLE, "http://example.org/base");
+            return SharedCases.loaded(PassDocument.load(new ByteArrayInputStream((PREFIXES + turtle).getBytes(StandardCharsets.UTF_8)),
+                    RdfFormat.TURTLE, "http://example.org/base"), PREFIXES + turtle);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -35,7 +38,17 @@ final class Models {
 
     /** Verifies two models given as Turtle: {@code x:X} and {@code y:Y}. */
     static VerificationReport verify(String x, String y, Mode mode) {
-        return ModelVerifier.verify(ModelVerifier.choose(load(x), null), ModelVerifier.choose(load(y), null), mode);
+        return verify(ModelVerifier.choose(load(x), null), ModelVerifier.choose(load(y), null), mode);
+    }
+
+    static VerificationReport verify(PassProcessModel x, PassProcessModel y, Mode mode, String... withoutLayers) {
+        return verifyAll(List.of(x), y, mode, withoutLayers).getFirst();
+    }
+
+    /** All tests verify through this method, so that their cases can be shared with other languages. */
+    static List<VerificationReport> verifyAll(List<PassProcessModel> specifications, PassProcessModel y, Mode mode, String... withoutLayers) {
+        return SharedCases.verified(specifications, y, mode, List.of(withoutLayers),
+                ModelVerifier.verifyAll(specifications, y, mode, List.of(withoutLayers)));
     }
 
     static VerificationReport verify(String x, String y) {
@@ -52,7 +65,7 @@ final class Models {
     static String spec(String rules, String extra) {
         StringBuilder sb = new StringBuilder();
         Set<String> contents = rules(rules, extra, sb);
-        return """
+        return "# Rules: " + rules + "\n" + """
                 x:X a s:PASSProcessModel ; s:contains x:P .
                 x:P a a:AbstractSubject ; s:containsBaseBehavior x:PB .
                 x:PB a s:SubjectBaseBehavior ; s:contains %s .
@@ -98,7 +111,7 @@ final class Models {
             return text;
         }
         String id = "G_" + text.replaceAll("\\W", "");
-        Set<String> members = new LinkedHashSet<>(Set.of(text.substring(1, text.length() - 1).split(",")));
+        Set<String> members = new LinkedHashSet<>(List.of(text.substring(1, text.length() - 1).split(",")));
         members.forEach(m -> state(m, contents, sb, extra));
         if (contents.add(id)) sb.append("x:%s a a:GroupState ; s:contains %s .\n".formatted(id, join("x:", members)));
         return id;
@@ -117,7 +130,7 @@ final class Models {
     static String impl(String transitions, String extra) {
         StringBuilder sb = new StringBuilder();
         Set<String> contents = transitions(transitions, "T", extra, sb);
-        return """
+        return "# Behavior: " + transitions + "\n" + """
                 y:Y a s:PASSProcessModel ; s:contains y:P .
                 y:P a s:FullySpecifiedSubject ; a:implements x:P ; s:containsBaseBehavior y:PB .
                 y:PB a s:SubjectBaseBehavior ; s:hasInitialState y:S ; s:contains %s .
@@ -151,7 +164,7 @@ final class Models {
     }
 
     private static String guards(String prefix, String id, String guarded) {
-        return guarded.isEmpty() ? "" : "%s%s s:guardsState %s .\n".formatted(prefix, id, join(prefix, Set.of(guarded.split(","))));
+        return guarded.isEmpty() ? "" : "%s%s s:guardsState %s .\n".formatted(prefix, id, join(prefix, List.of(guarded.split(","))));
     }
 
     static String calls(String state, String macro) {
@@ -170,7 +183,7 @@ final class Models {
                 if (!extra.contains("y:" + s + " a ")) sb.append((s.startsWith("R") ? "y:%s a s:GenericReturnToOriginReference %s .\n"
                         : s.startsWith("J") ? "y:%s a s:StateReference ; s:references y:" + s.substring(1) + " %s .\n" : "y:%s a s:DoState %s .\n").formatted(s, s.equals("S") ? ", s:InitialStateOfBehavior"
                         : s.equals("E") || s.endsWith("K") ? ", s:EndState" : ""));
-                if (s.matches("[ABCFGH].*")) sb.append("y:%s a:implements %s .\n".formatted(s, join("x:", Set.of(s.replaceAll("\\d", "").split("_")))));
+                if (s.matches("[ABCFGH].*")) sb.append("y:%s a:implements %s .\n".formatted(s, join("x:", List.of(s.replaceAll("\\d", "").split("_")))));
             }
             String id = prefix + count++;
             contents.add(id);
@@ -183,7 +196,7 @@ final class Models {
         return contents;
     }
 
-    private static String join(String prefix, Set<String> names) {
+    private static String join(String prefix, Collection<String> names) {
         return String.join(" , ", new TreeSet<>(names).stream().map(n -> prefix + n).toList());
     }
 }

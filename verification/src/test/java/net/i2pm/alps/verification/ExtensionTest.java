@@ -135,7 +135,7 @@ class ExtensionTest {
     }
 
     private static VerificationReport without(PassDocument x, PassDocument y, String... layers) {
-        return ModelVerifier.verify(x.processModels().getFirst(), y.processModels().getFirst(), Mode.OPEN_WORLD, List.of(layers));
+        return Models.verify(x.processModels().getFirst(), y.processModels().getFirst(), Mode.OPEN_WORLD, layers);
     }
 
     @Test
@@ -177,7 +177,7 @@ class ExtensionTest {
         assertEquals("valid", broken(Models.verify(x, y)));
         // Both in one document.
         PassDocument one = Models.load(x + "\n" + y);
-        VerificationReport r = ModelVerifier.verify(ModelVerifier.choose(one, "http://example.org/x#X"), ModelVerifier.choose(one, "http://example.org/y#Y"));
+        VerificationReport r = Models.verify(ModelVerifier.choose(one, "http://example.org/x#X"), ModelVerifier.choose(one, "http://example.org/y#Y"), Mode.OPEN_WORLD);
         assertEquals("valid", broken(r), r.toString());
     }
 

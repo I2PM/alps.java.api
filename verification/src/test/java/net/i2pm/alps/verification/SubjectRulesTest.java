@@ -320,8 +320,8 @@ class SubjectRulesTest {
         assertTrue(assertThrows(IllegalArgumentException.class, () -> ModelVerifier.choose(both, null)).getMessage().contains("name one"));
         PassProcessModel x = ModelVerifier.choose(both, "http://example.org/x#X");
         PassProcessModel y = ModelVerifier.choose(both, "http://example.org/y#Y");
-        assertEquals("valid", broken(ModelVerifier.verify(x, y)));
-        assertEquals("M1", broken(ModelVerifier.verify(y, x)));
+        assertEquals("valid", broken(Models.verify(x, y, Mode.OPEN_WORLD)));
+        assertEquals("M1", broken(Models.verify(y, x, Mode.OPEN_WORLD)));
         assertThrows(IllegalArgumentException.class, () -> ModelVerifier.verify(x, x));
     }
 

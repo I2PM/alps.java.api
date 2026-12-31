@@ -47,3 +47,13 @@ codes: 0 valid, 1 not valid, 3 not fully checked, 2 wrong use or unreadable file
 
 `PaperChartTest` runs the chart of the paper "Revisiting the ALPS" (16 rules, 6 behaviors). The other tests hold the
 examples of the design document and random behaviors that must be valid implementations of themselves.
+`CustomerKingTest` is the example "The customer is king".
+
+The same cases are files in [alps.conformance](https://github.com/I2PM/alps.conformance), folder `verification`, for the
+libraries in other languages. `SharedCasesTest` checks them if the suite lies next to this repository (or where the
+environment variable `ALPS_CONFORMANCE` says). After changing a test, write them anew:
+
+```sh
+rm -r ../../alps.conformance/verification/cases
+../mvnw test -Dalps.conformance.export=../../alps.conformance/verification/cases
+```

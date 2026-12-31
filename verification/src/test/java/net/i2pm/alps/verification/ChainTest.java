@@ -114,6 +114,7 @@ class ChainTest {
      * of Y may be reported as an error then.
      */
     @Test
+    @RandomModels
     void noContradictionIfOneModelKeepsBoth() {
         Random random = new Random(20261229);
         String states = "ABCF";
@@ -161,7 +162,7 @@ class ChainTest {
         PassProcessModel x = one(b);
         PassProcessModel y = one(c);
         PassProcessModel z = one(i.replace("y:", "z:").replace("x:", "y:"));
-        return ModelVerifier.verifyAll(List.of(x, y), z, Mode.OPEN_WORLD, List.of()).toArray(VerificationReport[]::new);
+        return Models.verifyAll(List.of(x, y), z, Mode.OPEN_WORLD).toArray(VerificationReport[]::new);
     }
 
     private static PassProcessModel one(String turtle) {
@@ -212,10 +213,10 @@ class ChainTest {
     void aMissingSpecificationIsReported() {
         PassProcessModel c = one(detailed("A std:t1 B", ""));
         PassProcessModel i = one(Models.impl("S>A A-t1>B B>E", "").replace("y:", "z:").replace("x:", "y:"));
-        VerificationReport r = ModelVerifier.verify(c, i);
+        VerificationReport r = Models.verify(c, i, Mode.OPEN_WORLD);
         assertEquals("valid", broken(r));
         assertTrue(r.findings(Severity.WARNING).stream().anyMatch(f -> f.rule().equals("C1")), r.toString());
-        assertEquals(VerificationReport.Result.NOT_FULLY_CHECKED, ModelVerifier.verify(c, i, Mode.STRICT).result());
+        assertEquals(VerificationReport.Result.NOT_FULLY_CHECKED, Models.verify(c, i, Mode.STRICT).result());
         assertThrows(IllegalArgumentException.class, () -> ModelVerifier.verifyAll(List.of(c, c), i, Mode.STRICT, List.of()));
         assertThrows(IllegalArgumentException.class, () -> ModelVerifier.verifyAll(List.of(), i, Mode.STRICT, List.of()));
     }

@@ -264,6 +264,7 @@ class SplitTest {
 
     /** One part alone must give the same result as the check of a single subject. */
     @Test
+    @RandomModels
     void onePartIsLikeASingleSubject() {
         Random random = new Random(20261229);
         String[] kinds = {"std", "trigger", "prec", "restrict"};
@@ -300,6 +301,7 @@ class SplitTest {
 
     /** Random pairs of parts, compared with a simple simulation of all their runs that knows nothing of the verifier. */
     @Test
+    @RandomModels
     void randomPairsLikeASimulation() {
         Random random = new Random(7);
         int valid = 0;

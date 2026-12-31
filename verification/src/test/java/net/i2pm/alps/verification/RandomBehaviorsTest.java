@@ -14,6 +14,7 @@ class RandomBehaviorsTest {
     private static final String[] NAMES = {"A", "B", "C", "F", "G", "H"};
 
     @Test
+    @RandomModels
     void copiesAreValid() {
         Random random = new Random(20261228);
         for (int round = 0; round < 150; round++) {
